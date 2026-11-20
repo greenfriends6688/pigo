@@ -33,6 +33,9 @@ type PiSessionSource struct {
 
 	mu       sync.RWMutex
 	snapshot []pigoui.LocalPiSession
+	// 子代理会话快照单独一把锁：刷新在后台，渲染帧只读副本。
+	subagentMu       sync.RWMutex
+	subagentSnapshot []pigoui.SubagentSession
 	// onChange 在快照更新后通知各窗口失效侧栏缓存；由 UI 注入，调用时不持 p.mu。
 	onChange []func()
 
@@ -159,6 +162,7 @@ func (p *PiSessionSource) rebuildSnapshot() {
 			UpdatedAt:    info.Modified,
 		})
 	}
+	p.rebuildSubagentSnapshot()
 	p.mu.Lock()
 	p.snapshot = items
 	notify := make([]func(), len(p.onChange))

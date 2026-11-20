@@ -19,8 +19,28 @@ import (
 	pigoui "pigo/internal/ui"
 )
 
-// SubagentSessions 返回可浏览的子代理会话快照。
+// SubagentSessions 返回只读快照副本；渲染帧只读缓存，不直接扫磁盘。
 func (p *PiSessionSource) SubagentSessions() []pigoui.SubagentSession {
+	if p == nil {
+		return nil
+	}
+	p.subagentMu.RLock()
+	out := make([]pigoui.SubagentSession, len(p.subagentSnapshot))
+	copy(out, p.subagentSnapshot)
+	p.subagentMu.RUnlock()
+	return out
+}
+
+// rebuildSubagentSnapshot 重建子代理会话快照，由本地会话刷新流程一并触发。
+func (p *PiSessionSource) rebuildSubagentSnapshot() {
+	out := p.buildSubagentSessions()
+	p.subagentMu.Lock()
+	p.subagentSnapshot = out
+	p.subagentMu.Unlock()
+}
+
+// buildSubagentSessions 真正扫描磁盘；只在后台刷新流程里调用。
+func (p *PiSessionSource) buildSubagentSessions() []pigoui.SubagentSession {
 	out := make([]pigoui.SubagentSession, 0)
 	if p != nil {
 		byKey := make(map[string]sessions.Info)
