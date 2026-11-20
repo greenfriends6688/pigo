@@ -6,6 +6,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"log"
 	"strings"
 
 	"pigo/internal/remote/wire"
@@ -48,23 +49,21 @@ func (c *Client) OpenSideChat(ctx context.Context, threadID string) (string, err
 	return c.backend.AdoptPiSession(ctx, sidePath, info.Cwd, title+" · 侧聊", msgs)
 }
 
-// sideChatMessages 读取侧聊文件的全部可见消息并镜像给时间线。
-// 边界说明（pi-web:side-boundary）display 为 false，ReadMessages 本就不会当正文读出。
+// sideChatMessages 读取侧聊文件的激活分支切片并映射成结构化消息
+// （思考块/工具卡/压缩行都保留），与主会话采纳走同一条保真映射。
+// 边界说明（pi-web:side-boundary）display 为 false，不会当正文读出。
 func sideChatMessages(path string) ([]wire.ThreadMessage, error) {
 	var warnings []string
-	msgs, err := sessions.ReadMessages(path, &warnings)
+	page, err := sessions.ReadAll(path, &warnings)
+	for _, w := range warnings {
+		log.Printf("读取侧聊历史时跳过坏行: %s: %s", path, w)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("读取侧聊历史失败: %w", err)
 	}
-	out := make([]wire.ThreadMessage, 0, len(msgs))
-	for _, m := range msgs {
-		out = append(out, wire.ThreadMessage{
-			ID:        m.ID,
-			Role:      m.Role,
-			Text:      m.Text,
-			CreatedAt: m.CreatedAt,
-			TurnIndex: m.TurnIndex,
-		})
+	out := make([]wire.ThreadMessage, 0, len(page.Messages))
+	for _, m := range page.Messages {
+		out = append(out, piMessageToWire(m))
 	}
 	return out, nil
 }
