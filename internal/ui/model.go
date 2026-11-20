@@ -254,6 +254,11 @@ type chatState struct {
 	// localPiSource 是本地 pi 历史会话的只读来源，由 WithLocalPiSource 注入；
 	// nil 时侧栏不显示「本地 Pi 历史」分组。
 	localPiSource LocalPiSource
+	// 子代理会话面板：当前选中的会话与其只读转录，均由 s.mu 保护。
+	subagentSelectedID, subagentSelectedTitle string
+	subagentMessages                          []Message
+	subagentLoading                           bool
+	subagentLoadErr                           string
 	// services 由 servicesMu 单独保护，不要直接读写，统一走 uiServices / setUIServices。
 	// 单独一把锁是因为 invalidate 会从后台 goroutine 调用，而调用方可能已经持有 s.mu
 	// （如 selectThread 起的 goroutine），不能在 invalidate 里再去取 s.mu。

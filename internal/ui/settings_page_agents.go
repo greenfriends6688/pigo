@@ -212,7 +212,6 @@ func renderAgentDialogs(c *ui.Context, st *SettingsState) {
 	renderAgentEditDialog(c, st)
 	renderAgentViewDialog(c, st)
 	renderAgentDeleteDialog(c, st)
-	renderAgentSessionsDialog(c, st)
 }
 
 // renderAgentNewDialog 新建 Agent：名字写成 markdown frontmatter，文件落在 <agentDir>/agents。
@@ -336,39 +335,6 @@ func renderAgentDeleteDialog(c *ui.Context, st *SettingsState) {
 			st.mu.Lock()
 			if st.subagentsPage != nil {
 				st.subagentsPage.deleteAgent = nil
-			}
-			st.mu.Unlock()
-			st.invalidate()
-		},
-	})
-}
-
-// renderAgentSessionsDialog 子代理会话的降级提示：pigo 没有会话面板，改为列目录与已配置 Agent。
-func renderAgentSessionsDialog(c *ui.Context, st *SettingsState) {
-	st.mu.Lock()
-	page := getSubagentsPageLocked(st)
-	open := page.sessionsOpen
-	agents := append([]resources.Agent(nil), page.agents...)
-	st.mu.Unlock()
-	if !open {
-		modalDragReset("agent-sessions")
-		return
-	}
-	detail := []string{"目录：" + subagentAgentsDir()}
-	for _, a := range agents {
-		detail = append(detail, "· "+a.Name)
-	}
-	RenderConfirmDialog(c, ConfirmDialog{
-		Key: "agent-sessions", Open: true, Tone: ConfirmSafe,
-		Title:        "子代理会话",
-		Body:         "当前客户端没有移植子代理会话面板，这里改为打开 pi 的 agents 目录并列出已配置的 Agent。",
-		Detail:       detail,
-		ConfirmLabel: "打开 agents 目录", CancelLabel: "取消",
-		OnConfirm: func() { openDirectoryPath(subagentAgentsDir()) },
-		OnCancel: func() {
-			st.mu.Lock()
-			if st.subagentsPage != nil {
-				st.subagentsPage.sessionsOpen = false
 			}
 			st.mu.Unlock()
 			st.invalidate()

@@ -25,9 +25,9 @@ func IsLocalPiID(id string) bool { return strings.HasPrefix(id, LocalPiIDPrefix)
 // LocalPiSession 是侧栏展示一条本地 pi 会话所需的全部信息，全部为值类型。
 // ProjectKey / ProjectTitle 来自 jsonl 头部的 cwd，用来按项目分组（与 pigo-mygo 一致）。
 type LocalPiSession struct {
-	ID, Path, Title, Preview, Cwd  string
-	ProjectKey, ProjectTitle        string
-	UpdatedAt                      time.Time
+	ID, Path, Title, Preview, Cwd string
+	ProjectKey, ProjectTitle      string
+	UpdatedAt                     time.Time
 }
 
 // localPiGroup 是一个项目（cwd）下的本地 pi 会话集合。
@@ -184,7 +184,7 @@ func renderSidebarLocalPiSection(c *ui.Context, s *chatState, snap *sidebarSnaps
 		isCollapsed := s.collapsedLocalPi[groupKey] && query == ""
 		s.mu.Unlock()
 
-		groupRow := ui.Row(c.Key("local-pi-grp-" + groupKey)).
+		groupRow := ui.Row(c.Key("local-pi-grp-"+groupKey)).
 			Height(m.rowHeight).
 			Padding(0, m.padX).
 			Margin(1, ListInset, 1, ListInset).

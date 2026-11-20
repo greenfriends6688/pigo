@@ -134,6 +134,10 @@ func (p *PiSessionSource) rebuildSnapshot() {
 	}
 	items := make([]pigoui.LocalPiSession, 0, len(infos))
 	for _, info := range infos {
+		// 子会话/侧聊归右侧「子代理」面板，不在「本地 Pi 历史」里重复展示。
+		if info.ParentSession != "" || info.Side {
+			continue
+		}
 		// 已被采用的会话已经有 pigo 线程，不再在本地段重复展示。
 		if p.backend != nil {
 			if _, ok := p.backend.PiSessionThread(info.Path); ok {

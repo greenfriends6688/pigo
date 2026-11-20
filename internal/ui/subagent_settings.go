@@ -313,11 +313,14 @@ func (st *SettingsState) viewBuiltinAgent(agent resources.Agent) {
 	st.invalidate()
 }
 
-// openSubagentSessions 打开子代理会话的降级提示框。
+// openSubagentSessions 打开主窗口右侧栏的「子代理」页签，浏览只读会话转录。
 func (st *SettingsState) openSubagentSessions() {
+	if st.chat != nil {
+		toggleSubagentPane(st.chat)
+	}
 	st.mu.Lock()
 	page := getSubagentsPageLocked(st)
-	page.sessionsOpen = true
+	page.sessionsOpen = false
 	st.mu.Unlock()
 	st.invalidate()
 }
