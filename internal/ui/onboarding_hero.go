@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"pigo/internal/i18n"
 )
 
 const (
@@ -107,7 +108,7 @@ func onboardingBadge(c *ui.Context, key, text string, tone Tone) {
 		row.Opacity(k)
 	}
 	row.Children(func() {
-		if text == "检查中" {
+		if text == i18n.T("onboarding.checking") {
 			accent := ThemeAccent(c)
 			reduced := reduceMotion(c)
 			ui.Box(c.Key(key + "-checking")).Width(Space2).Height(Space2).Radius(RadiusPill).Draw(func(p *ui.Painter, r ui.Rect) {

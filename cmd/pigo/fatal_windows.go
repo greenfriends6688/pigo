@@ -6,6 +6,7 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+	"pigo/internal/i18n"
 )
 
 // MB_OK | MB_ICONERROR | MB_SETFOREGROUND：弹窗置前，双击启动失败时用户才看得到。
@@ -19,7 +20,7 @@ var procMessageBoxW = windows.NewLazySystemDLL("user32.dll").NewProc("MessageBox
 func showFatal(msg string) {
 	text := msg
 	if hint := fatalLogHint(); hint != "" {
-		text += "\n\n日志：" + hint
+		text += i18n.Tf("fatal.logHint", hint)
 	}
 	title, err := windows.UTF16PtrFromString("Pigo")
 	if err != nil {

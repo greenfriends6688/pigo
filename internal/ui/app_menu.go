@@ -1,7 +1,6 @@
 package pigoui
 
 import (
-	"fmt"
 	"runtime"
 	"strings"
 	"sync/atomic"
@@ -9,21 +8,16 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 )
 
-// 应用菜单里「记忆」入口的文案：本地记忆后端只提供文档与规则，入口就叫「记忆」；
-// 接入 Nowledge 时保留原名，便于和 Nowledge Mem 对应。
-const (
-	memoryEntryLabelDefault = "记忆 (Nowledge)"
-	memoryEntryLabelLocal   = "记忆"
-)
-
-// memoryEntryLabel 返回记忆入口在当前后端下的文案；没有 client 时保持原文案。
+// memoryEntryLabel 返回记忆入口在当前后端下的文案；没有 client 时保持默认文案。
+// Nowledge 是产品名，保留原文；「记忆」按当前语种取通用文案。
 func memoryEntryLabel(client Client) string {
 	if client != nil && client.MemoryBackend() == config.MemoryBackendLocal {
-		return memoryEntryLabelLocal
+		return i18n.T("menu.memory")
 	}
-	return memoryEntryLabelDefault
+	return i18n.T("menu.memoryNowledge")
 }
 
 // memoryMenuClient 返回构建原生菜单时可用于判断记忆后端的 client：
@@ -190,6 +184,9 @@ func actionNeedsLoadedProjects(id string) bool {
 // BuildAppMenu 构建应用原生菜单，菜单项只负责把动作 ID 交给 DispatchMenuAction，
 // 具体行为仍由各窗口的渲染循环执行。
 func BuildAppMenu() *mygo.Menu {
+	// 菜单在启动时构建一次：此时数据目录已由 main 导出，重新读取一次语言偏好，
+	// 让通过 -data 指定数据目录的场景也能用上保存的语言。
+	i18n.Reload()
 	if appMenuGOOS == "windows" {
 		return buildWindowsAppMenu()
 	}
@@ -203,22 +200,22 @@ func buildDarwinAppMenu() *mygo.Menu {
 			Role:  mygo.RoleAppMenu,
 			Label: "Pigo",
 			Submenu: []*mygo.MenuItem{
-				{Label: "关于 Pigo", Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("open-about", 0) }},
-				{Label: "检查更新…", Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("check-update", 0) }},
+				{Label: i18n.T("menu.about"), Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("open-about", 0) }},
+				{Label: i18n.T("menu.checkUpdate"), Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("check-update", 0) }},
 				mygo.Separator(),
 				settingsMenuItem(),
 				mygo.Separator(),
-				{Role: mygo.RoleServices, Label: "服务"},
+				{Role: mygo.RoleServices, Label: i18n.T("menu.services")},
 				mygo.Separator(),
-				{Role: mygo.RoleHide, Label: "隐藏 Pigo"},
-				{Role: mygo.RoleHideOthers, Label: "隐藏其他"},
-				{Role: mygo.RoleUnhide, Label: "全部显示"},
+				{Role: mygo.RoleHide, Label: i18n.T("menu.hidePigo")},
+				{Role: mygo.RoleHideOthers, Label: i18n.T("menu.hideOthers")},
+				{Role: mygo.RoleUnhide, Label: i18n.T("menu.showAll")},
 				mygo.Separator(),
-				{Role: mygo.RoleQuit, Label: "退出 Pigo"},
+				{Role: mygo.RoleQuit, Label: i18n.T("menu.quitPigo")},
 			},
 		},
 		{
-			Label: "文件",
+			Label: i18n.T("menu.file"),
 			Submenu: append(buildFileActionMenuItems(),
 				mygo.Separator(),
 				closeMenuItem(),
@@ -226,11 +223,11 @@ func buildDarwinAppMenu() *mygo.Menu {
 		},
 		{Role: mygo.RoleEditMenu},
 		{
-			Label:   "视图",
+			Label:   i18n.T("menu.view"),
 			Submenu: buildViewMenuItems(),
 		},
 		{
-			Label:   "会话",
+			Label:   i18n.T("menu.thread"),
 			Submenu: buildThreadMenuItems(),
 		},
 		{Role: mygo.RoleWindowMenu},
@@ -251,36 +248,36 @@ func buildDarwinAppMenu() *mygo.Menu {
 func buildWindowsAppMenu() *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{
-			Label: "文件",
+			Label: i18n.T("menu.file"),
 			Submenu: append(buildFileActionMenuItems(),
 				mygo.Separator(),
 				settingsMenuItem(),
 				mygo.Separator(),
 				closeMenuItem(),
 				mygo.Separator(),
-				&mygo.MenuItem{Role: mygo.RoleQuit, Label: "退出"},
+				&mygo.MenuItem{Role: mygo.RoleQuit, Label: i18n.T("menu.quit")},
 			),
 		},
 		{Role: mygo.RoleEditMenu},
 		{
-			Label:   "视图",
+			Label:   i18n.T("menu.view"),
 			Submenu: buildViewMenuItems(),
 		},
 		{
-			Label:   "会话",
+			Label:   i18n.T("menu.thread"),
 			Submenu: buildThreadMenuItems(),
 		},
 		{Role: mygo.RoleWindowMenu},
 		{
-			Label: "帮助",
+			Label: i18n.T("menu.help"),
 			Submenu: []*mygo.MenuItem{
 				{
-					Label: "关于 Pigo",
+					Label: i18n.T("menu.about"),
 					Click: func(*mygo.MenuItem, *mygo.Window) {
 						DispatchMenuAction("open-about", 0)
 					},
 				},
-				{Label: "检查更新…", Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("check-update", 0) }},
+				{Label: i18n.T("menu.checkUpdate"), Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("check-update", 0) }},
 			},
 		},
 	})
@@ -290,14 +287,14 @@ func buildWindowsAppMenu() *mygo.Menu {
 func buildFileActionMenuItems() []*mygo.MenuItem {
 	return []*mygo.MenuItem{
 		{
-			Label:       "新建会话",
+			Label:       i18n.T("menu.newThread"),
 			Accelerator: menuAccelerator("new-thread", "CmdOrCtrl+N"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("new-thread", 0)
 			},
 		},
 		{
-			Label:       "在 Worktree 新建会话",
+			Label:       i18n.T("menu.newWorktreeThread"),
 			Accelerator: menuAccelerator("new-worktree-thread", "Alt+CmdOrCtrl+N"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("new-worktree-thread", 0)
@@ -305,7 +302,7 @@ func buildFileActionMenuItems() []*mygo.MenuItem {
 		},
 		mygo.Separator(),
 		{
-			Label:       "添加项目…",
+			Label:       i18n.T("menu.addProject"),
 			Accelerator: menuAccelerator("add-project", "Shift+CmdOrCtrl+O"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("add-project", 0)
@@ -319,7 +316,7 @@ func buildFileActionMenuItems() []*mygo.MenuItem {
 // 直接关窗口，Click 回调不会生效。
 func closeMenuItem() *mygo.MenuItem {
 	return &mygo.MenuItem{
-		Label:       "关闭",
+		Label:       i18n.T("menu.close"),
 		Accelerator: "CmdOrCtrl+W",
 		Click: func(_ *mygo.MenuItem, win *mygo.Window) {
 			if win == nil {
@@ -344,7 +341,7 @@ func closeMenuItem() *mygo.MenuItem {
 // settingsMenuItem 返回「偏好设置…」菜单项：macOS 放在应用菜单，Windows 放在「文件」菜单。
 func settingsMenuItem() *mygo.MenuItem {
 	return &mygo.MenuItem{
-		Label:       "偏好设置…",
+		Label:       i18n.T("menu.preferences"),
 		Accelerator: menuAccelerator("open-settings", "CmdOrCtrl+,"),
 		Click: func(*mygo.MenuItem, *mygo.Window) {
 			DispatchMenuAction("open-settings", 0)
@@ -360,28 +357,28 @@ func buildViewMenuItems() []*mygo.MenuItem {
 	memoryMenuLabelBuilt.Store(memoryLabel)
 	items := []*mygo.MenuItem{
 		{
-			Label:       "显示/隐藏侧边栏",
+			Label:       i18n.T("menu.toggleSidebar"),
 			Accelerator: menuAccelerator("toggle-sidebar", "CmdOrCtrl+B"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("toggle-sidebar", 0)
 			},
 		},
 		{
-			Label:       "命令面板…",
+			Label:       i18n.T("menu.commandPalette"),
 			Accelerator: menuAccelerator("command-palette", "CmdOrCtrl+K"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("command-palette", 0)
 			},
 		},
 		{
-			Label:       "会话内查找",
+			Label:       i18n.T("menu.findInThread"),
 			Accelerator: menuAccelerator("find-in-thread", "CmdOrCtrl+F"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("find-in-thread", 0)
 			},
 		},
 		{
-			Label:       "键盘快捷键…",
+			Label:       i18n.T("menu.keyboardShortcuts"),
 			Accelerator: menuAccelerator("show-shortcuts", "CmdOrCtrl+/"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("show-shortcuts", 0)
@@ -389,7 +386,7 @@ func buildViewMenuItems() []*mygo.MenuItem {
 		},
 		mygo.Separator(),
 		{
-			Label:       "显示/隐藏终端",
+			Label:       i18n.T("menu.toggleTerminal"),
 			Accelerator: menuAccelerator("toggle-terminal", "CmdOrCtrl+J"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("toggle-terminal", 0)
@@ -398,11 +395,11 @@ func buildViewMenuItems() []*mygo.MenuItem {
 	}
 	items = append(items, sidePaneMenuItems()...)
 	items = append(items,
-		&mygo.MenuItem{Label: "显示/隐藏右栏", Accelerator: menuAccelerator("toggle-inspector", "Alt+CmdOrCtrl+B"), Click: func(*mygo.MenuItem, *mygo.Window) {
+		&mygo.MenuItem{Label: i18n.T("menu.toggleInspector"), Accelerator: menuAccelerator("toggle-inspector", "Alt+CmdOrCtrl+B"), Click: func(*mygo.MenuItem, *mygo.Window) {
 			DispatchMenuAction("toggle-inspector", 0)
 		}},
 		&mygo.MenuItem{
-			Label:       "项目文档",
+			Label:       i18n.T("menu.projectDocs"),
 			Accelerator: menuAccelerator("toggle-context", "Shift+CmdOrCtrl+K"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("toggle-context", 0)
@@ -415,14 +412,14 @@ func buildViewMenuItems() []*mygo.MenuItem {
 			},
 		},
 		&mygo.MenuItem{
-			Label:       "源码编辑器…",
+			Label:       i18n.T("menu.sourceEditor"),
 			Accelerator: menuAccelerator("open-editor", "Shift+CmdOrCtrl+E"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("open-editor", 0)
 			},
 		},
 		&mygo.MenuItem{
-			Label:       "动态视图",
+			Label:       i18n.T("menu.activityView"),
 			Accelerator: menuAccelerator("toggle-activity", "Alt+CmdOrCtrl+U"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("toggle-activity", 0)
@@ -441,7 +438,7 @@ func sidePaneMenuItems() []*mygo.MenuItem {
 	for i := range sidePanes {
 		p := &sidePanes[i]
 		id := p.actionID
-		label := "显示/隐藏" + p.title
+		label := i18n.Tf("menu.showHide", p.title)
 		if p.id == sidePaneGitID {
 			label = p.menuLabel
 		}
@@ -460,14 +457,14 @@ func sidePaneMenuItems() []*mygo.MenuItem {
 func buildThreadMenuItems() []*mygo.MenuItem {
 	items := []*mygo.MenuItem{
 		{
-			Label:       "停止当前回复",
+			Label:       i18n.T("menu.stopReply"),
 			Accelerator: menuAccelerator("stop-reply", "CmdOrCtrl+."),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("stop-reply", 0)
 			},
 		},
 		{
-			Label:       "切换 Build/Plan 模式",
+			Label:       i18n.T("menu.togglePlanMode"),
 			Accelerator: menuAccelerator("toggle-plan-mode", "Shift+CmdOrCtrl+P"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("toggle-plan-mode", 0)
@@ -475,21 +472,21 @@ func buildThreadMenuItems() []*mygo.MenuItem {
 		},
 		mygo.Separator(),
 		{
-			Label:       "上一会话",
+			Label:       i18n.T("menu.previousThread"),
 			Accelerator: menuAccelerator("previous-thread", "Alt+CmdOrCtrl+Up"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("previous-thread", 0)
 			},
 		},
 		{
-			Label:       "下一会话",
+			Label:       i18n.T("menu.nextThread"),
 			Accelerator: menuAccelerator("next-thread", "Alt+CmdOrCtrl+Down"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("next-thread", 0)
 			},
 		},
 		{
-			Label:       "运行项目脚本",
+			Label:       i18n.T("menu.runScript"),
 			Accelerator: menuAccelerator("run-script", "Alt+CmdOrCtrl+R"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("run-script", 0)
@@ -501,7 +498,7 @@ func buildThreadMenuItems() []*mygo.MenuItem {
 	for i, binding := range selectThreadBindings() {
 		index := i + 1
 		items = append(items, &mygo.MenuItem{
-			Label:       fmt.Sprintf("会话 %d", index),
+			Label:       i18n.Tf("menu.selectThread", index),
 			Accelerator: formatMenuAccelerator(binding.mods, binding.key),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("select-thread-n", index)
@@ -511,21 +508,21 @@ func buildThreadMenuItems() []*mygo.MenuItem {
 	items = append(items,
 		mygo.Separator(),
 		&mygo.MenuItem{
-			Label:       "转发到新会话",
+			Label:       i18n.T("menu.forwardThread"),
 			Accelerator: menuAccelerator("forward-thread", "Shift+CmdOrCtrl+D"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("forward-thread", 0)
 			},
 		},
 		&mygo.MenuItem{
-			Label:       "休眠/重新激活会话",
+			Label:       i18n.T("menu.dormantThread"),
 			Accelerator: menuAccelerator("dormant-thread", "Shift+CmdOrCtrl+S"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("dormant-thread", 0)
 			},
 		},
 		&mygo.MenuItem{
-			Label:       "归档会话",
+			Label:       i18n.T("menu.archiveThread"),
 			Accelerator: menuAccelerator("archive-thread", "Ctrl+CmdOrCtrl+A"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("archive-thread", 0)

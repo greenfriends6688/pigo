@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"pigo/internal/datadir"
+	"pigo/internal/i18n"
 	"pigo/internal/providers/loginenv"
 	piruntime "pigo/internal/runtime"
 )
@@ -195,7 +196,7 @@ func prerequisitesInstallNode(s *chatState) {
 	gen := st.gen
 	st.phase = prereqInstalling
 	st.percent = 0
-	st.detail = "准备下载 Node.js"
+	st.detail = i18n.T("onboarding.prepareDownload")
 	oldCancel := st.cancel
 	st.mu.Unlock()
 	if oldCancel != nil {
@@ -244,11 +245,22 @@ func prerequisitesUseBundled(s *chatState) {
 	st.useBundled = bundled != ""
 	st.mu.Unlock()
 	if bundled == "" {
-		s.setToast("没有找到内置 pi 运行时")
+		s.setToast(i18n.T("onboarding.noBundledPi"))
 		return
 	}
-	s.setToast("已选择内置 pi 运行时")
+	s.setToast(i18n.T("onboarding.usedBundledPi"))
 	s.invalidate()
+}
+
+// localizedNodeSource 把 Node.js 来源标记换成当前语种，未知值原样返回。
+func localizedNodeSource(source string) string {
+	switch source {
+	case "系统":
+		return i18n.T("onboarding.sourceSystem")
+	case "内置":
+		return i18n.T("onboarding.sourceBundled")
+	}
+	return source
 }
 
 // renderOnboardingPrerequisites 渲染「准备运行环境」步骤。
@@ -265,7 +277,7 @@ func renderOnboardingPrerequisites(c *ui.Context, s *chatState) {
 	checking := phase == prereqIdle || phase == prereqChecking
 	installing := phase == prereqInstalling
 
-	ui.Text(c, "pi 由 Node.js 运行。装好 Node.js 22+ 和 pi 就能开始，也可以使用随 app 打包的内置 pi 运行时。").
+	ui.Text(c, i18n.T("onboarding.prereqDesc")).
 		MaxLines(3).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
 
 	// Node.js 一行。
@@ -273,21 +285,21 @@ func renderOnboardingPrerequisites(c *ui.Context, s *chatState) {
 		Radius(RadiusMD).Background(ThemeSurfaceCard(c)).Children(func() {
 		ui.Row(c).FillWidth().Gap(Space3).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, "Node.js").FontSize(uiFont(TypeBody)).Grow(1)
-			label, tone := "未安装", ToneWarning
+			label, tone := i18n.T("onboarding.notInstalled"), ToneWarning
 			if nodePath != "" {
-				label, tone = "已就绪", ToneSuccess
+				label, tone = i18n.T("onboarding.ready"), ToneSuccess
 			} else if checking {
-				label, tone = "检查中", ToneNeutral
+				label, tone = i18n.T("onboarding.checking"), ToneNeutral
 			} else if installing {
-				label, tone = "安装中", ToneAccent
+				label, tone = i18n.T("onboarding.installing"), ToneAccent
 			}
 			onboardingBadge(c, "onboarding-prereq-node-status", label, tone)
 			if nodePath == "" && !checking && !installing {
-				Button(c, ButtonOpts{Key: "onboarding-prereq-node-install", Text: "下载 Node 22", Variant: ButtonSecondary, Size: ControlSM, OnClick: func() { prerequisitesInstallNode(s) }})
+				Button(c, ButtonOpts{Key: "onboarding-prereq-node-install", Text: i18n.T("onboarding.downloadNode"), Variant: ButtonSecondary, Size: ControlSM, OnClick: func() { prerequisitesInstallNode(s) }})
 			}
 		})
 		if nodePath != "" {
-			ui.Text(c, nodeSource+" Node "+nodeVersion).SingleLine().
+			ui.Text(c, i18n.Tf("onboarding.nodeVersion", localizedNodeSource(nodeSource), nodeVersion)).SingleLine().
 				FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
 			ui.Text(c, nodePath).SingleLine().Font("monospace").
 				FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
@@ -303,14 +315,14 @@ func renderOnboardingPrerequisites(c *ui.Context, s *chatState) {
 		Radius(RadiusMD).Background(ThemeSurfaceCard(c)).Children(func() {
 		ui.Row(c).FillWidth().Gap(Space3).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, "pi").FontSize(uiFont(TypeBody)).Grow(1)
-			label, tone := "未安装", ToneWarning
+			label, tone := i18n.T("onboarding.notInstalled"), ToneWarning
 			switch {
 			case useBundled && bundled != "":
-				label, tone = "内置运行时", ToneSuccess
+				label, tone = i18n.T("onboarding.bundledRuntime"), ToneSuccess
 			case piPath != "":
-				label, tone = "已安装", ToneSuccess
+				label, tone = i18n.T("onboarding.installed"), ToneSuccess
 			case checking:
-				label, tone = "检查中", ToneNeutral
+				label, tone = i18n.T("onboarding.checking"), ToneNeutral
 			}
 			onboardingBadge(c, "onboarding-prereq-pi-status", label, tone)
 		})
@@ -324,16 +336,16 @@ func renderOnboardingPrerequisites(c *ui.Context, s *chatState) {
 				FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
 		}
 		if useBundled && bundled != "" {
-			ui.Text(c, "内置运行时："+bundled).SingleLine().Font("monospace").
+			ui.Text(c, i18n.Tf("onboarding.bundledPath", bundled)).SingleLine().Font("monospace").
 				FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
 		}
 		ui.Row(c).FillWidth().Gap(Space2).Children(func() {
-			Button(c, ButtonOpts{Key: "onboarding-prereq-copy", Text: "复制安装命令", Variant: ButtonSecondary, Size: ControlSM, OnClick: func() {
+			Button(c, ButtonOpts{Key: "onboarding-prereq-copy", Text: i18n.T("onboarding.copyInstallCmd"), Variant: ButtonSecondary, Size: ControlSM, OnClick: func() {
 				c.WriteClipboard(piInstallCommand)
-				s.setToast("已复制安装命令")
+				s.setToast(i18n.T("onboarding.copiedInstallCmd"))
 			}})
-			Button(c, ButtonOpts{Key: "onboarding-prereq-bundled", Text: "用内置运行时", Variant: ButtonSecondary, Size: ControlSM, Disabled: bundled == "" || nodePath == "" || useBundled, OnClick: func() { prerequisitesUseBundled(s) }})
-			Button(c, ButtonOpts{Key: "onboarding-prereq-docs", Text: "打开文档", Variant: ButtonGhost, Size: ControlSM, OnClick: func() { c.OpenURL(piDocsURL) }})
+			Button(c, ButtonOpts{Key: "onboarding-prereq-bundled", Text: i18n.T("onboarding.useBundled"), Variant: ButtonSecondary, Size: ControlSM, Disabled: bundled == "" || nodePath == "" || useBundled, OnClick: func() { prerequisitesUseBundled(s) }})
+			Button(c, ButtonOpts{Key: "onboarding-prereq-docs", Text: i18n.T("onboarding.openDocs"), Variant: ButtonGhost, Size: ControlSM, OnClick: func() { c.OpenURL(piDocsURL) }})
 		})
 	})
 

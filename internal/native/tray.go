@@ -2,11 +2,11 @@ package native
 
 import (
 	_ "embed"
-	"fmt"
 	"runtime"
 	"sync"
 
 	"github.com/egoist/mygo"
+	"pigo/internal/i18n"
 )
 
 // TrayOptions 配置系统托盘行为。
@@ -33,7 +33,7 @@ type Tray struct {
 // 菜单项包含："显示窗口"、可选的"设置…"和"检查更新…"、禁用的状态项、分隔线、"退出 MCode"。
 func NewTray(opts TrayOptions) (*Tray, error) {
 	icon := trayIconPNG
-	tip := "正在运行 0 个会话"
+	tip := i18n.T("tray.tooltip")
 	menuless := opts.OnLeftClick != nil && runtime.GOOS != "linux"
 
 	trayOpts := mygo.TrayOptions{
@@ -94,7 +94,7 @@ func (t *Tray) SetRunningCount(n int) {
 			menu := makeTrayMenu(t.opts, n)
 			t.tray.SetMenu(menu)
 		}
-		t.tray.SetToolTip(fmt.Sprintf("正在运行 %d 个会话", n))
+		t.tray.SetToolTip(i18n.Tf("tray.running", n))
 	})
 }
 
@@ -131,7 +131,7 @@ func (t *Tray) Destroy() {
 func makeTrayMenu(opts TrayOptions, n int) *mygo.Menu {
 	items := []*mygo.MenuItem{
 		{
-			Label: "显示窗口",
+			Label: i18n.T("tray.showWindow"),
 			Click: func(item *mygo.MenuItem, win *mygo.Window) {
 				if opts.OnShowWindow != nil {
 					opts.OnShowWindow()
@@ -141,7 +141,7 @@ func makeTrayMenu(opts TrayOptions, n int) *mygo.Menu {
 	}
 	if opts.OnOpenSettings != nil {
 		items = append(items, &mygo.MenuItem{
-			Label: "设置…",
+			Label: i18n.T("tray.settings"),
 			Click: func(item *mygo.MenuItem, win *mygo.Window) {
 				opts.OnOpenSettings()
 			},
@@ -149,7 +149,7 @@ func makeTrayMenu(opts TrayOptions, n int) *mygo.Menu {
 	}
 	if opts.OnCheckForUpdates != nil {
 		items = append(items, &mygo.MenuItem{
-			Label: "检查更新…",
+			Label: i18n.T("tray.checkUpdate"),
 			Click: func(item *mygo.MenuItem, win *mygo.Window) {
 				opts.OnCheckForUpdates()
 			},
@@ -157,12 +157,12 @@ func makeTrayMenu(opts TrayOptions, n int) *mygo.Menu {
 	}
 	items = append(items,
 		&mygo.MenuItem{
-			Label:    fmt.Sprintf("正在运行 %d 个会话", n),
+			Label:    i18n.Tf("tray.running", n),
 			Disabled: true,
 		},
 		mygo.Separator(),
 		&mygo.MenuItem{
-			Label: "退出 Pigo",
+			Label: i18n.T("tray.quit"),
 			Click: func(item *mygo.MenuItem, win *mygo.Window) {
 				if opts.OnQuit != nil {
 					opts.OnQuit()
