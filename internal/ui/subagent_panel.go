@@ -12,9 +12,33 @@ import (
 
 // SubagentSession 是一条可浏览的子代理会话（pi 的子会话或 WorkBuddy 的 agent-*.jsonl）。
 // 全部为值类型，UI 只读快照，不在渲染帧里读磁盘。
+// ParentSidebarID 是父会话在侧栏里的行 ID：pi 子会话是父的本地行 ID（pi-local:<path>）
+// 或父被采用后的 pigo 线程 ID，侧栏据此把子会话折叠到父行下；WorkBuddy 会话为空。
 type SubagentSession struct {
 	ID, Title, ParentTitle, Source, Path string
+	ParentSidebarID                      string
 	UpdatedAt                            time.Time
+}
+
+// LocalPiSubagentIDPrefix 是 pi 子代理会话在侧栏里的 ID 前缀（区别于主会话的 pi-local:）。
+const LocalPiSubagentIDPrefix = "pi-local:sub:"
+
+// IsLocalPiSubagentID 判断侧栏 ID 是否指向一条 pi 子代理会话。
+func IsLocalPiSubagentID(id string) bool { return strings.HasPrefix(id, LocalPiSubagentIDPrefix) }
+
+// openLocalPiSubagent 从侧栏子代理行打开只读转录：在右栏「子代理」页签里选中该会话。
+func (s *chatState) openLocalPiSubagent(id string) {
+	src := subagentSourceOf(s)
+	if src == nil || !IsLocalPiSubagentID(id) {
+		return
+	}
+	for _, sess := range src.SubagentSessions() {
+		if sess.ID == id {
+			s.selectSubagentSession(sess)
+			inspectorSelect(s, sidePaneSubagentsID, false)
+			return
+		}
+	}
 }
 
 // subagentSource 是本地历史来源可选实现的接口：PiSessionSource 同时提供本地 pi
