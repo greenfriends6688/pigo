@@ -349,7 +349,12 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 						if probing {
 							label = "检测中…"
 						}
-						Button(c, ButtonOpts{Key: "onboarding-refresh", Text: label, Variant: ButtonSecondary, Disabled: probing, OnClick: func() { refreshOnboarding(s) }})
+						Button(c, ButtonOpts{Key: "onboarding-refresh", Text: label, Variant: ButtonSecondary, Disabled: probing, OnClick: func() {
+							refreshOnboarding(s)
+							if step == onboardingAgents {
+								prerequisitesRefresh(s)
+							}
+						}})
 						onboardingButton(c, "onboarding-next", "继续", true, func() { onboardingSetStep(s, onboardingNextStep(step)) })
 					}
 				})
@@ -363,7 +368,7 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 
 // renderOnboardingStep 渲染当前步骤内容。
 func renderOnboardingStep(c *ui.Context, s *chatState, st *SettingsState, step onboardingStep) {
-	titles := [...]string{"欢迎使用 pigo", "安装 Pi", "准备好了"}
+	titles := [...]string{"欢迎使用 pigo", "准备运行环境", "准备好了"}
 	ui.Text(c, titles[step]).FontSize(uiFont(TypePageTitle)).TextColor(ThemePrimaryText(c))
 	switch step {
 	case onboardingWelcome:
@@ -372,7 +377,7 @@ func renderOnboardingStep(c *ui.Context, s *chatState, st *SettingsState, step o
 			FontSize(uiFont(TypeBody)).
 			TextColor(ThemeSecondaryText(c))
 	case onboardingAgents:
-		onboardingProviderRow(c, s, st, "pi", 0)
+		renderOnboardingPrerequisites(c, s)
 	case onboardingFinish:
 		status := onboardingProviderStatus(st, "pi")
 		if status.ready {
