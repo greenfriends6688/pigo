@@ -775,6 +775,11 @@ func renderFileManagerFileBody(c *ui.Context, s *chatState, tab fileManagerTabSn
 		return
 	}
 
+	// PDF、DOCX 与音频有各自的预览，不按读取到的文本 / 二进制类型分派。
+	if renderFileManagerRichPreview(c, s, tab, keyPrefix) {
+		return
+	}
+
 	switch tab.kind {
 	case "image":
 		if tab.imageBmp == nil {
@@ -784,18 +789,7 @@ func renderFileManagerFileBody(c *ui.Context, s *chatState, tab fileManagerTabSn
 				Margin(ui.Auto)
 			return
 		}
-		ui.Column(c.Key(keyPrefix + "file-manager-image-col")).
-			AlignItems(ui.Center).
-			Gap(Space3).
-			FillWidth().
-			Children(func() {
-				img := ui.Image(c.Key(keyPrefix+"file-manager-image"), tab.imageBmp).
-					MaxWidthPercent(100).
-					Radius(RadiusXS)
-				if w, h := tab.imageBmp.Size(); w > 0 && h > 0 {
-					img.AspectRatio(float32(w) / float32(h))
-				}
-			})
+		renderFileManagerBitmapPreview(c, keyPrefix+"file-manager-image", tab.imageBmp)
 	case "binary":
 		ui.Text(c, "该文件为二进制格式，暂不支持预览").
 			FontSize(uiFont(TypeFootnote)).
