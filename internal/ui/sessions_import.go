@@ -2,6 +2,8 @@ package pigoui
 
 import (
 	"context"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,10 +23,21 @@ func LocalPiID(path string) string { return LocalPiIDPrefix + path }
 func IsLocalPiID(id string) bool { return strings.HasPrefix(id, LocalPiIDPrefix) }
 
 // LocalPiSession 是侧栏展示一条本地 pi 会话所需的全部信息，全部为值类型。
+// ProjectKey / ProjectTitle 来自 jsonl 头部的 cwd，用来按项目分组（与 pigo-mygo 一致）。
 type LocalPiSession struct {
-	ID, Path, Title, Preview, Cwd string
-	UpdatedAt                     time.Time
+	ID, Path, Title, Preview, Cwd  string
+	ProjectKey, ProjectTitle        string
+	UpdatedAt                      time.Time
 }
+
+// localPiGroup 是一个项目（cwd）下的本地 pi 会话集合。
+type localPiGroup struct {
+	Key, Title, Cwd string
+	Items           []Thread
+}
+
+// localPiGroupHeaderKey 给分组折叠状态一个独立键，不与项目 ID 冲突。
+func localPiGroupHeaderKey(key string) string { return LocalPiIDPrefix + "grp:" + key }
 
 // LocalPiSource 是把本地 pi 历史接进侧栏所需的最小接口。
 // 实现方在后台扫描 jsonl 并只暴露缓存快照；UI 渲染不得直接读磁盘。
@@ -56,24 +69,59 @@ func WithLocalPiSource(src LocalPiSource) Option {
 	}
 }
 
-// localPiThreadsFromSource 把来源快照映射成侧栏可复用的 Thread 行。
-// 只做纯值拷贝，不触碰磁盘，可在渲染帧里安全调用。
-func localPiThreadsFromSource(src LocalPiSource) []Thread {
+// localPiGroupsFromSource 把来源快照按项目分组，转成侧栏可复用的 Thread 行。
+// 只做纯值拷贝与排序，不触碰磁盘，可在渲染帧里安全调用。query 非空时按标题或项目名收窄。
+func localPiGroupsFromSource(src LocalPiSource, query string) []localPiGroup {
 	if src == nil {
 		return nil
 	}
+	lowerQuery := strings.ToLower(strings.TrimSpace(query))
 	items := src.LocalPiSessions()
-	out := make([]Thread, 0, len(items))
+	byKey := make(map[string]*localPiGroup, len(items))
 	for _, in := range items {
-		out = append(out, Thread{
+		if lowerQuery != "" &&
+			!strings.Contains(strings.ToLower(in.Title), lowerQuery) &&
+			!strings.Contains(strings.ToLower(in.ProjectTitle), lowerQuery) {
+			continue
+		}
+		key := in.ProjectKey
+		if key == "" {
+			key = LocalPiIDPrefix + "unknown"
+		}
+		group := byKey[key]
+		if group == nil {
+			title := in.ProjectTitle
+			if title == "" {
+				title = "未归类项目"
+			}
+			group = &localPiGroup{Key: key, Title: title, Cwd: in.Cwd}
+			byKey[key] = group
+		}
+		// ProjectID 仍用独立 namespace：本地会话的右键菜单不该作用到真实项目。
+		group.Items = append(group.Items, Thread{
 			ID:                in.ID,
 			Title:             in.Title,
-			ProjectID:         LocalPiIDPrefix, // 独立 namespace，不与项目 ID 冲突
+			ProjectID:         LocalPiIDPrefix,
 			LastUserMessageAt: in.UpdatedAt,
 			UpdatedAt:         in.UpdatedAt,
 		})
 	}
-	return out
+	groups := make([]localPiGroup, 0, len(byKey))
+	for _, g := range byKey {
+		sort.Slice(g.Items, func(i, j int) bool {
+			return g.Items[i].UpdatedAt.After(g.Items[j].UpdatedAt)
+		})
+		groups = append(groups, *g)
+	}
+	// 项目按最近会话时间倒序，同一项目内会话也按时间倒序。
+	sort.Slice(groups, func(i, j int) bool {
+		a, b := groups[i].Items[0].UpdatedAt, groups[j].Items[0].UpdatedAt
+		if a.Equal(b) {
+			return groups[i].Title < groups[j].Title
+		}
+		return a.After(b)
+	})
+	return groups
 }
 
 // openLocalPiThread 点开本地会话：后台把 jsonl 采用为 pigo 线程（sessionID 仍是 jsonl），
@@ -97,12 +145,18 @@ func (s *chatState) openLocalPiThread(id string) {
 }
 
 // renderSidebarLocalPiSection 在侧栏末尾单独渲染「本地 Pi 历史」分组。
-// 行复用现有会话行渲染逻辑；点击走 openLocalPiThread（采用为 pigo 线程后选中）。
+// 每条项目一个可折叠的小标题（文件夹图标 + 项目名 + 会话数），行复用现有会话行渲染；
+// 点击会话走 openLocalPiThread（采用为 pigo 线程后选中）。
 func renderSidebarLocalPiSection(c *ui.Context, s *chatState, snap *sidebarSnapshot, selectedID string) {
-	if s.localPiSource == nil || len(snap.localPiThreads) == 0 {
+	if s.localPiSource == nil || len(snap.localPiGroups) == 0 {
 		return
 	}
 	m := currentSidebarMetrics(c, s)
+	var query string
+	if q := getSearchQuery(s); q != nil {
+		query = strings.TrimSpace(*q)
+	}
+
 	headerRow := ui.Row(c.Key("local-pi-section-header")).
 		Height(m.rowHeight).
 		Padding(0, m.padX).
@@ -117,22 +171,80 @@ func renderSidebarLocalPiSection(c *ui.Context, s *chatState, snap *sidebarSnaps
 			TextColor(ThemePrimaryText(c)).
 			Grow(1).
 			SingleLine()
-		ui.Text(c, "只读 · 点击后用 pi 继续").
+		ui.Text(c, "按项目 · 只读").
 			FontSize(sidebarFont(FontSizeProjectName)).
 			TextColor(ThemeSecondaryText(c)).
 			SingleLine()
 	})
-	for _, th := range snap.localPiThreads {
-		renderSidebarThreadRow(c, s, sidebarThreadRowOptions{
-			projectID: LocalPiIDPrefix,
-			thread:    th,
-			selected:  th.ID == selectedID,
-			rowHeight: m.rowHeight,
-			padY:      m.padY,
-			padX:      m.padX,
-			compact:   m.compact,
-			providers: snap.providers,
+
+	for _, group := range snap.localPiGroups {
+		gVal := group
+		groupKey := localPiGroupHeaderKey(gVal.Key)
+		s.mu.Lock()
+		isCollapsed := s.collapsedLocalPi[groupKey] && query == ""
+		s.mu.Unlock()
+
+		groupRow := ui.Row(c.Key("local-pi-grp-" + groupKey)).
+			Height(m.rowHeight).
+			Padding(0, m.padX).
+			Margin(1, ListInset, 1, ListInset).
+			Radius(RowCornerRadius).
+			Gap(Space2).
+			AlignItems(ui.Center).
+			Label("切换项目 " + gVal.Title)
+		if groupRow.Hovered() {
+			groupRow.Background(ThemeOverlayHover(c))
+		}
+		groupRow.Children(func() {
+			chevron := IconChevronDown()
+			if isCollapsed {
+				chevron = IconChevronRight()
+			}
+			ui.Icon(c, chevron).
+				Size(10, 10).
+				TextColor(ThemeSecondaryText(c))
+			folder := IconFolderOpen()
+			if isCollapsed {
+				folder = IconFolder()
+			}
+			ui.Icon(c, folder).
+				Size(12, 12).
+				TextColor(ThemeSecondaryText(c))
+			ui.Text(c, gVal.Title).
+				FontSize(sidebarFont(FontSizeProjectName)).
+				FontWeight(500).
+				TextColor(ThemePrimaryText(c)).
+				Grow(1).
+				SingleLine()
+			ui.Text(c, strconv.Itoa(len(gVal.Items))).
+				FontSize(sidebarFont(TypeCaption)).
+				TextColor(ThemeTertiaryText(c)).
+				SingleLine()
 		})
+		if groupRow.Clicked() {
+			s.mu.Lock()
+			if s.collapsedLocalPi == nil {
+				s.collapsedLocalPi = make(map[string]bool)
+			}
+			s.collapsedLocalPi[groupKey] = !isCollapsed
+			s.mu.Unlock()
+			s.invalidate()
+		}
+		if isCollapsed {
+			continue
+		}
+		for _, th := range gVal.Items {
+			renderSidebarThreadRow(c, s, sidebarThreadRowOptions{
+				projectID: LocalPiIDPrefix,
+				thread:    th,
+				selected:  th.ID == selectedID,
+				rowHeight: m.rowHeight,
+				padY:      m.padY,
+				padX:      m.padX,
+				compact:   m.compact,
+				providers: snap.providers,
+			})
+		}
 	}
 	ui.Box(c.Key("local-pi-section-gap")).Height(m.projectGap)
 }

@@ -332,7 +332,7 @@ type sidebarSnapshot struct {
 	projectNames      map[string]string
 	chatsTopThreads   []Thread
 	chatsBeesByParent map[string][]Thread
-	localPiThreads    []Thread // 本地 pi 历史会话，来自后台扫描缓存的只读副本
+	localPiGroups     []localPiGroup // 本地 pi 历史按项目分组，来自后台扫描缓存的只读副本
 
 	activityGroups []activityGroup
 	activityMinute time.Time
@@ -445,19 +445,13 @@ func (s *chatState) buildSidebarSnapshot(key sidebarSnapshotKey, now time.Time) 
 		chatsTopThreads = SortThreads(chatsTopThreads)
 	}
 
-	// 本地 pi 会话单独成组：只读后台扫描缓存，不在渲染帧里读磁盘。
-	// 搜索词非空时按标题收窄，和项目内会话保持一致的筛选体验。
-	localPiThreads := localPiThreadsFromSource(s.localPiSource)
-	if q := getSearchQuery(s); q != nil && strings.TrimSpace(*q) != "" {
-		lowerQuery := strings.ToLower(strings.TrimSpace(*q))
-		filtered := localPiThreads[:0:0]
-		for _, th := range localPiThreads {
-			if strings.Contains(strings.ToLower(th.Title), lowerQuery) {
-				filtered = append(filtered, th)
-			}
-		}
-		localPiThreads = filtered
+	// 本地 pi 会话按项目分组：只读后台扫描缓存，不在渲染帧里读磁盘。
+	// 搜索词按会话标题或项目名收窄，和项目内会话保持一致的筛选体验。
+	var localPiQuery string
+	if q := getSearchQuery(s); q != nil {
+		localPiQuery = *q
 	}
+	localPiGroups := localPiGroupsFromSource(s.localPiSource, localPiQuery)
 
 	return &sidebarSnapshot{
 		key:               key,
@@ -471,7 +465,7 @@ func (s *chatState) buildSidebarSnapshot(key sidebarSnapshotKey, now time.Time) 
 		projectNames:      projectNames,
 		chatsTopThreads:   chatsTopThreads,
 		chatsBeesByParent: chatsBeesByParent,
-		localPiThreads:    localPiThreads,
+		localPiGroups:     localPiGroups,
 	}
 }
 

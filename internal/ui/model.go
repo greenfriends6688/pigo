@@ -269,6 +269,7 @@ type chatState struct {
 	projectPathFocusHook  bool
 	threadsByProj         map[string][]Thread // 每个项目的会话列表
 	collapsedProj         map[string]bool     // 组折叠状态（保存在内存中，true 为折叠）
+	collapsedLocalPi      map[string]bool     // 本地 Pi 历史按项目分组的折叠状态
 	threads               []Thread            // 全部会话的平铺视图，按时间倒序
 	selectedThreadID      string
 	timelineLoadingThread string

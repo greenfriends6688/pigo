@@ -140,13 +140,19 @@ func (p *PiSessionSource) rebuildSnapshot() {
 				continue
 			}
 		}
+		projectKey := info.ProjectKey
+		if projectKey == "" {
+			projectKey = info.Cwd
+		}
 		items = append(items, pigoui.LocalPiSession{
-			ID:        pigoui.LocalPiID(info.Path),
-			Path:      info.Path,
-			Title:     localPiTitle(info),
-			Preview:   info.Preview,
-			Cwd:       info.Cwd,
-			UpdatedAt: info.Modified,
+			ID:           pigoui.LocalPiID(info.Path),
+			Path:         info.Path,
+			Title:        localPiTitle(info),
+			Preview:      info.Preview,
+			Cwd:          info.Cwd,
+			ProjectKey:   projectKey,
+			ProjectTitle: localPiProjectTitle(info.Cwd, projectKey),
+			UpdatedAt:    info.Modified,
 		})
 	}
 	p.mu.Lock()
@@ -176,6 +182,18 @@ func localPiTitle(info sessions.Info) string {
 	}
 	base := filepath.Base(info.Path)
 	return strings.TrimSuffix(base, filepath.Ext(base))
+}
+
+// localPiProjectTitle 从 cwd 取项目显示名（最后一段路径），空 cwd 回退到分组键。
+func localPiProjectTitle(cwd, key string) string {
+	normalized := strings.TrimRight(strings.ReplaceAll(cwd, "\\", "/"), "/")
+	if i := strings.LastIndexByte(normalized, '/'); i >= 0 {
+		normalized = normalized[i+1:]
+	}
+	if normalized != "" {
+		return normalized
+	}
+	return key
 }
 
 func firstLine(s string) string {
