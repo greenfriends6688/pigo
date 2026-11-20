@@ -153,7 +153,7 @@ async function cachedShell(req) {
 }
 
 function offlineResponse() {
-  return new Response('mcode 当前离线，无法连接 Mac。', {
+  return new Response('Pigo 当前离线，无法连接 Mac。', {
     status: 503,
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',

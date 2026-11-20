@@ -119,7 +119,7 @@ func terminalSnapshotPath(threadID string) string {
 func saveTerminalThreadSnapshot(snap terminalThreadSnapshot) error {
 	path := terminalSnapshotPath(snap.ThreadID)
 	if path == "" {
-		return errors.New("未找到 mcode 数据目录")
+		return errors.New("未找到 Pigo 数据目录")
 	}
 	snap.SavedAt = time.Now().Format(time.RFC3339)
 	data, err := json.MarshalIndent(snap, "", "  ")

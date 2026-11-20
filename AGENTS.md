@@ -3,20 +3,20 @@
 后续协同工作 Agent 请遵守以下约定：
 
 1. **默认语言**：除代码、标识符、文件路径与引用命令保持原文外，对话与文档撰写一律使用简体中文。
-2. **存储与协议规范**：mcode 使用自定义的存储位置与格式，并遵循 `docs/remote-control.schema.json` 定义的 JSON-RPC 2.0 协议契约。
+2. **存储与协议规范**：Pigo 使用自定义的存储位置与格式，并遵循 `docs/remote-control.schema.json` 定义的 JSON-RPC 2.0 协议契约。
 3. **禁止 cgo**：MyGo 运行时设计为纯 Go（无 cgo）。调用平台特定系统 API 时，仅允许通过 purego、预置动态库或调用轻量级独立 Swift CLI 小工具子进程实现，不得引入 cgo 编译依赖。
 4. **Git 分支与推送约定**：严禁自行执行 `git push`、修改远程分支或在工作区外提交代码；所有变更需经由工作流指引并在本工作副本中完成。
 5. **弹窗与浮层外层**：自绘卡片的弹窗必须用 `ui.DialogBase`（或 `modalDragModal`），浮层用 `ui.PopoverBase`（或 `appPopover`），面板只设尺寸上限、不设外观；禁止使用 `ui.Modal` / `ui.Popover`，否则卡片外会多一圈黑边（`internal/ui/modal_style_guard_test.go` 会拦截）。
 6. **命令与后台任务闭环**：远程、网络与大范围遍历命令必须设超时或限定范围（如 `go test -timeout 60s`、`perl -e 'alarm 10; exec @ARGV' <命令>`、`ssh -o ConnectTimeout=5`、`find -maxdepth`；macOS 没有 `timeout` 命令）；不再需要的后台任务立即用当前 provider 的终止工具结束（agy 用 `manage_task` 的 kill，Claude 用 `KillShell` / `TaskStop`），结束回合前确认没有遗留的后台任务。
 7. **适当动效**：状态变化要让用户看得见，例如展开与收起、浮层升起、选中与焦点切换、列表增删、数字变化、加载与完成反馈。动效优先复用 `internal/ui/motion_presets.go`（场景过渡、弹簧、motionLoop 等）、`internal/ui/motion.go` 与 `internal/ui/tokens.go` 里的预设和时长 token，可以参考 lobe-mygo（https://github.com/lobehub/lobe-mygo，MIT）`pkg/motion` 的弹簧与过渡写法。唯一硬性要求：所有动效（包括循环动画）都必须尊重 `ReduceMotion` 偏好，减少动效时关闭或直接到终点。
-8. **新组件先查现成实现**：需要新 UI 组件时，先查看 CrychicUI（https://github.com/ELY-Open-Source/CrychicUI，MIT，纯 Go，基于同一个 `github.com/egoist/mygo/ui`，1500 个组件、38 个包）是否已有合适的组件。有合适的就直接复用对应包，不从头自研；没有合适的再自己开发。引入时注意：该库的 `sound` 包默认开启，必须统一关闭或接入 mcode 的提示音配置；弹窗与浮层不使用其 `overlay` 包，仍按第 5 条用 `ui.DialogBase` / `ui.PopoverBase`；接入后要在 dev 版本里确认减少动效（`ReduceMotion`）时会关闭。变更说明里要写明引入的包路径与版本。
+8. **新组件先查现成实现**：需要新 UI 组件时，先查看 CrychicUI（https://github.com/ELY-Open-Source/CrychicUI，MIT，纯 Go，基于同一个 `github.com/egoist/mygo/ui`，1500 个组件、38 个包）是否已有合适的组件。有合适的就直接复用对应包，不从头自研；没有合适的再自己开发。引入时注意：该库的 `sound` 包默认开启，必须统一关闭或接入 Pigo 的提示音配置；弹窗与浮层不使用其 `overlay` 包，仍按第 5 条用 `ui.DialogBase` / `ui.PopoverBase`；接入后要在 dev 版本里确认减少动效（`ReduceMotion`）时会关闭。变更说明里要写明引入的包路径与版本。
 9. **约束须有证据**：没有证据（明确需求、真实报告、真实日志或事故、可复现的真实失败）时，不加臆想的场景、限制、防护、路径、测试或验收标准。本文件已规定的要求、信任边界校验、防止数据丢失的错误处理、安全，以及覆盖本次改动行为的测试，都不在此限。
 10. **静止时不重绘**：mygo 只要还有一个组件级动画（`AnimateTo`、`Transition`、`Loop`、`Keyframes` 等）没结束，就会每帧重建整棵组件树并重绘整个窗口；界面静止时不得有任何动画在跑。这条来自真实事故：额度小仪表把随时间变化的进度直接传给 `AnimateTo`，空闲时窗口以 60 帧/秒全量重绘，CPU 长期 40% 以上。
    - `AnimateTo` / `AnimateWith` / `Transition` 的目标值在显示不变时必须保持不变：不要直接传 `time.Now`、`usagePanelNow()`、布局测量等连续变化的值，先按像素量化（如按条宽 `math.Round(v*w)/w`）。
    - 持续性动画（运行中图标、扫光、旋转、骨架屏、脉冲等会循环或持续数秒以上的动画）不用 `motionLoop` / `Loop` / `Keyframes` 配 `RepeatForever`，它们每帧都会重建整棵组件树；在渲染函数里反复挂 `c.After` 做呼吸、脉动也算持续性动画，每次到点同样重建整棵组件树。改在 `Draw` 回调里按 `p.Now()` 算相位，用 `p.After` 或 `p.AnimationFrameRate` 请求重画，mygo 只重画该图形、不重建组件树；帧率够用即可，参考 `internal/ui/sidebar_bees.go` 的 `renderRunningGlyph`（200ms 一步）。同样要尊重 `ReduceMotion`。
    - 实在只能用组件级循环动画时，只在状态确实在进行时挂载（运行中、加载中），状态结束即卸载；不要把运行态写死为 `true`。
    - 渲染函数每帧都会执行，里面不得做文件系统、子进程、SQLite、`config.Load` 等 IO，也不得对全部线程做拷贝或排序；只在弹层打开、点击时计算，或在数据变化时缓存。后台定时任务同理，不得按周期全量回载历史数据。
-   - 新增或改动动画时，在 headless 测试里推进时钟跑到动画结束，断言不再请求下一帧。怀疑空闲重绘时，用 `MCODE_PPROF` 抓 CPU profile，看 `runFrame` 是否常驻。
+   - 新增或改动动画时，在 headless 测试里推进时钟跑到动画结束，断言不再请求下一帧。怀疑空闲重绘时，用 `PIGO_PPROF` 抓 CPU profile，看 `runFrame` 是否常驻。
 
 Important:
 

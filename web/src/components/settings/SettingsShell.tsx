@@ -357,7 +357,7 @@ export const SettingsShell: React.FC<SettingsShellProps> = ({
     <>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">mcode</p>
+          <p className="eyebrow">pigo</p>
           <h2 className="sheet-title">设置</h2>
         </div>
         {closeButton}

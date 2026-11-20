@@ -21,7 +21,7 @@ func showFatal(msg string) {
 	if hint := fatalLogHint(); hint != "" {
 		text += "\n\n日志：" + hint
 	}
-	title, err := windows.UTF16PtrFromString("MCode")
+	title, err := windows.UTF16PtrFromString("Pigo")
 	if err != nil {
 		return
 	}

@@ -20,10 +20,10 @@ var (
 	backupDiscard    = backup.DiscardPending
 	backupTakeResult = backup.TakeResult
 	backupSaveDialog = func(path string) (string, error) {
-		return mygo.Dialog.Save(mygo.SaveDialogOptions{Title: "备份", DefaultPath: path, ButtonLabel: "备份", Filters: []mygo.FileFilter{{Name: "mcode 备份", Extensions: []string{"mcodebackup"}}}, CreateDirectories: true})
+		return mygo.Dialog.Save(mygo.SaveDialogOptions{Title: "备份", DefaultPath: path, ButtonLabel: "备份", Filters: []mygo.FileFilter{{Name: "Pigo 备份", Extensions: []string{"mcodebackup"}}}, CreateDirectories: true})
 	}
 	backupOpenDialog = func() ([]string, error) {
-		return mygo.Dialog.Open(mygo.OpenDialogOptions{Title: "恢复", Filters: []mygo.FileFilter{{Name: "mcode 备份", Extensions: []string{"mcodebackup"}}}})
+		return mygo.Dialog.Open(mygo.OpenDialogOptions{Title: "恢复", Filters: []mygo.FileFilter{{Name: "Pigo 备份", Extensions: []string{"mcodebackup"}}}})
 	}
 	appRelaunch = func() {
 		relaunching.Store(true)
@@ -112,7 +112,7 @@ func backupError(err error) string {
 	case errors.Is(err, backup.ErrInvalidArchive):
 		return "备份文件已损坏"
 	case errors.Is(err, backup.ErrUnsupportedVersion):
-		return "备份来自更新版本的 mcode"
+		return "备份来自更新版本的 Pigo"
 	default:
 		return err.Error()
 	}
@@ -137,7 +137,7 @@ func startBackup(st *SettingsState, password []byte, history bool) {
 	st.invalidate()
 	go func() {
 		defer cancel()
-		path, err := backupSaveDialog(filepath.Join(downloadsDir(), "mcode-"+time.Now().Format("20060102")+".mcodebackup"))
+		path, err := backupSaveDialog(filepath.Join(downloadsDir(), "pigo-"+time.Now().Format("20060102")+".mcodebackup"))
 		if err == nil && path != "" {
 			if filepath.Ext(path) == "" {
 				path += ".mcodebackup"

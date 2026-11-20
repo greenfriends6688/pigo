@@ -1,6 +1,6 @@
 # 远程控制协议
 
-本文档描述 mcode 远程控制的 JSON-RPC 2.0 协议，机器可读契约见 `remote-control.schema.json`。
+本文档描述 Pigo 远程控制的 JSON-RPC 2.0 协议，机器可读契约见 `remote-control.schema.json`。
 
 ## Web Push 离线推送
 
@@ -176,7 +176,7 @@ handler 里取服务用 `backendService`：先断言后端实现 `Service(string
 
 ### 调研结论：`Client` 与 `App` 的关系
 
-`Client` 是进程内 `mcodeui.Client` 适配器，包着 `*remote.MemoryBackend`；`App` 持有 `client` 字段并通过 `Client()` 暴露。所以 **App 侧永远拿得到 `*Client`**，下面这些能力都能通过 `a.remoteClient()`（或 `a.Client()`）调到；需要一个辅助函数只是为了加空指针保护。
+`Client` 是进程内 `pigoui.Client` 适配器，包着 `*remote.MemoryBackend`；`App` 持有 `client` 字段并通过 `Client()` 暴露。所以 **App 侧永远拿得到 `*Client`**，下面这些能力都能通过 `a.remoteClient()`（或 `a.Client()`）调到；需要一个辅助函数只是为了加空指针保护。
 
 - `GitPRList`（`internal/app/client_pr.go:11`）：依赖 `gitStashTarget` 定位仓库根，内部的 `gitRunner()` 是 Client 自持的执行器 → 需要 `*Client`。
 - `GitStashList`（`internal/app/client_stash.go:30`）：同上，走 `gitStashTarget` → 需要 `*Client`。

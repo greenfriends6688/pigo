@@ -518,7 +518,7 @@ func renderSkillList(c *ui.Context, st *SettingsState, groupKey string, list []a
 						// 注入状态按路径判定：Agent 标签与是否注入并不等价（~/.agents/skills 被标成 codex，
 						// 却是注入的主力目录）。
 						if projctx.IsSkillInjectedPath(projectDir, home, skVal.Path) {
-							settingBadge(c, skillKey+"-badge-inject", "mcode 注入")
+							settingBadge(c, skillKey+"-badge-inject", "Pigo 注入")
 						} else {
 							settingBadge(c, skillKey+"-badge-inject", "Agent 自行加载")
 						}

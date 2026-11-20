@@ -973,7 +973,7 @@ func (m *Manager) Restore(ctx context.Context) error {
 				leadChanged = true
 				// 审查会话随进程一起消失，交回用户裁决；清掉线程号，避免继续轮询旧会话。
 				beeCopy.ReviewState = ReviewNeedsHuman
-				beeCopy.ReviewReason = "MCode 重启，审查中断"
+				beeCopy.ReviewReason = "Pigo 重启，审查中断"
 				beeCopy.ReviewThreadID = ""
 			}
 			if beeCopy.Interrupted && beeCopy.Reported {
@@ -991,7 +991,7 @@ func (m *Manager) Restore(ctx context.Context) error {
 				}
 				// 中断的 bee 不再等待落地，避免残留的等待起点阻塞批次落地回调。
 				beeCopy.MergeWaitSince = nil
-				prefix := "MCode 重启，子代理已中断"
+				prefix := "Pigo 重启，子代理已中断"
 				if beeCopy.Summary != "" {
 					beeCopy.Summary = prefix + "；" + beeCopy.Summary
 				} else {
@@ -6548,7 +6548,7 @@ func (m *Manager) continueInterruptedBee(ctx context.Context, leadThreadID strin
 			return false, false
 		}
 	}
-	message := "上一轮因 MCode 重启中断。先判断任务是否已经完成：如果已完成且最终报告已输出，直接再输出一次最终报告，不要重复已做的工作；如果未完成，从中断处继续，并在结束时输出最终报告。"
+	message := "上一轮因 Pigo 重启中断。先判断任务是否已经完成：如果已完成且最终报告已输出，直接再输出一次最终报告，不要重复已做的工作；如果未完成，从中断处继续，并在结束时输出最终报告。"
 	promptText := old.Prompt
 	if promptText == "" {
 		promptText = old.Task
@@ -6594,7 +6594,7 @@ func (m *Manager) continueInterruptedBee(ctx context.Context, leadThreadID strin
 	bee.waitTickAt = time.Time{}
 	bee.ThinkingMinutes = 0
 	bee.MergeWaitSince = nil
-	const prefix = "MCode 重启，子代理已中断"
+	const prefix = "Pigo 重启，子代理已中断"
 	if bee.Summary == prefix {
 		bee.Summary = ""
 	} else {
@@ -6618,7 +6618,7 @@ func (m *Manager) continueInterruptedBee(ctx context.Context, leadThreadID strin
 // 复用半成品 worktree、startSingleBee、替换 lead.bees 中对应条目）保持一致；
 // 改动其中一处时必须同步另一处，否则两条重派路径会越走越远。
 func (m *Manager) respawnInterruptedBee(ctx context.Context, leadThreadID string, old Bee) (Bee, error) {
-	return m.respawnBeeWithHandoff(ctx, leadThreadID, old, "因 MCode 重启中断", false)
+	return m.respawnBeeWithHandoff(ctx, leadThreadID, old, "因 Pigo 重启中断", false)
 }
 
 // handoffPrompt 把保留的 worktree 状态与上一个 bee 的最后输出交给接手者。

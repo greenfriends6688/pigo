@@ -481,7 +481,7 @@ func renderMCPServerRow(
 					// 引擎侧关闭标记：Claude Code 配置里已停用该服务，仅做展示，不与 mcode 的开关联动。
 					if srvVal.DisabledByEngine {
 						Badge(c, mcpKey+"-engine-off", "已在 Claude Code 关闭", ToneWarning).
-							Tooltip("这个服务在 Claude Code 里被关掉了（~/.claude.json 的 disabledMcpServers）。MCode 是否注入仍由这里的开关决定。")
+							Tooltip("这个服务在 Claude Code 里被关掉了（~/.claude.json 的 disabledMcpServers）。Pigo 是否注入仍由这里的开关决定。")
 					}
 
 					// 对 URL 非空的远程服务器（http/sse），显示“已登录 / 未登录”及登录按钮

@@ -11,7 +11,7 @@
 
   function buildContent() {
     var worker = 'serviceWorker' in navigator && navigator.serviceWorker.controller ? '是' : '否';
-    var text = (currentTitle || 'mcode 页面出错') + '\n' +
+    var text = (currentTitle || 'Pigo 页面出错') + '\n' +
       navigator.userAgent + '\n' +
       'Service Worker 接管：' + worker + '\n\n' +
       String(currentDetail).slice(0, 2000);
@@ -297,7 +297,7 @@
     if (target && target !== window && target.tagName === 'SCRIPT') {
       var isChunk = isAssetChunkUrl(target.src);
       if (!(isChunk ? recoverChunk() : recover())) {
-        show(isChunk ? 'mcode 页面资源加载失败' : 'mcode 页面脚本加载失败', (target.src || '') +
+        show(isChunk ? 'Pigo 页面资源加载失败' : 'Pigo 页面脚本加载失败', (target.src || '') +
           (isChunk ? '\n页面资源可能已更新或暂时不可用，请刷新页面后重新加载。' : ''));
         var probeUrl = getValidProbeUrl(target.src);
         if (probeUrl) {
@@ -308,16 +308,16 @@
     }
     if (target && target !== window) return;
     var where = event.filename ? '\n' + event.filename + ':' + event.lineno + ':' + event.colno : '';
-    show('mcode 页面出错', (event.error ? describe(event.error) : event.message) + where);
+    show('Pigo 页面出错', (event.error ? describe(event.error) : event.message) + where);
   }, true);
 
   window.addEventListener('unhandledrejection', function (event) {
     if (isChunkLoadFailure(event.reason)) {
       if (recoverChunk()) return;
-      show('mcode 页面资源加载失败', '页面资源可能已更新或暂时不可用，请刷新页面后重新加载。\n' + describe(event.reason));
+      show('Pigo 页面资源加载失败', '页面资源可能已更新或暂时不可用，请刷新页面后重新加载。\n' + describe(event.reason));
       return;
     }
-    show('mcode 页面出错', describe(event.reason));
+    show('Pigo 页面出错', describe(event.reason));
   });
 
   // 页面成功加载后清掉自愈标记，否则同一标签页里再遇到脚本加载失败就不会再自愈。

@@ -65,9 +65,9 @@ brand colour:
 | `provider-grok.svg` | <https://grok.com/images/favicon.svg> | xAI Grok mark, `#FCFCFC` on a `#050505` badge in the colour version |
 | `provider-pi.svg` | <https://pi.dev/favicon.svg> | Pi mark, `#111111` |
 
-### mcode original monograms
+### Pigo original monograms
 
-No published vector source for these providers was available, so mcode draws a neutral
+No published vector source for these providers was available, so Pigo draws a neutral
 letter monogram: a rounded-square outline carrying the initial. It reproduces no logo.
 The monochrome version strokes the whole monogram in `currentColor`; the colour version
 puts the white letter on a neutral grey `#3F3F46` badge.
@@ -78,7 +78,7 @@ puts the white letter on a neutral grey `#3F3F46` badge.
 | `provider-omp.svg` | `O` |
 
 The Swarm bee images (`internal/ui/icons_assets/swarm-bee-*.svg`) and `svgSwarmMark`
-are mcode's own drawings and are not brand marks.
+are Pigo's own drawings and are not brand marks.
 
 The System Image replacements — `IconSquarePen`, `IconPanelLeft`, `IconGitBranch`,
 `IconTerminal`, `IconGlobe`, `IconBookOpen` and `IconPlusMinus` — are hand-drawn
@@ -89,7 +89,7 @@ within Apple platform software.
 ## magpie
 
 `internal/magpiecfg` ports parts of magpie's `internal/edit` and `internal/steady`
-packages (JSONC/TOML key-path editing, atomic file writes) into mcode. Only the
+packages (JSONC/TOML key-path editing, atomic file writes) into Pigo. Only the
 underlying editing library was ported; no magpie package is imported at build time.
 
 MIT License

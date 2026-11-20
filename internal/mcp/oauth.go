@@ -1508,7 +1508,7 @@ func successHTML() string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>授权成功 - MCode</title>
+<title>授权成功 - Pigo</title>
 <style>
 * { box-sizing: border-box; }
 body {
@@ -1531,8 +1531,8 @@ p { font-size: 14px; color: rgba(255, 255, 255, 0.65); line-height: 1.5; margin:
 <body>
 <div class="card">
 <h1>授权成功</h1>
-<p>您可以关闭此标签页并返回 MCode。</p>
-<div class="wordmark">MCode</div>
+<p>您可以关闭此标签页并返回 Pigo。</p>
+<div class="wordmark">Pigo</div>
 </div>
 <script>setTimeout(function(){ window.close(); }, 1500);</script>
 </body>
@@ -1546,7 +1546,7 @@ func failureHTML(message string) string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>授权失败 - MCode</title>
+<title>授权失败 - Pigo</title>
 <style>
 * { box-sizing: border-box; }
 body {
@@ -1570,7 +1570,7 @@ p { font-size: 14px; color: rgba(255, 255, 255, 0.65); line-height: 1.5; margin:
 <div class="card">
 <h1>授权未完成</h1>
 <p>%s</p>
-<div class="wordmark">MCode</div>
+<div class="wordmark">Pigo</div>
 </div>
 </body>
 </html>`, escaped)

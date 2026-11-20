@@ -214,15 +214,15 @@ func missingProviderDesc(providerID string) string {
 	case config.ProviderAgy:
 		return "需要配置 agy"
 	case "deepseek":
-		return "MCode 暂不支持 DeepSeek"
+		return "Pigo 暂不支持 DeepSeek"
 	case "zai":
-		return "MCode 暂不支持 Z.ai"
+		return "Pigo 暂不支持 Z.ai"
 	case "cursor":
-		return "MCode 暂不支持 Cursor"
+		return "Pigo 暂不支持 Cursor"
 	case "meta":
-		return "MCode 暂不支持 Meta"
+		return "Pigo 暂不支持 Meta"
 	default:
-		return "MCode 暂不支持 " + providerID
+		return "Pigo 暂不支持 " + providerID
 	}
 }
 

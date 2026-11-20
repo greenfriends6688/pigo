@@ -37,7 +37,7 @@ export function requestPanelMaxHeight(keyboardOpen: boolean): string {
 
 function requestLabel(request: RemoteRequest): string {
   if (request.reason === 'credential') return '读取凭证';
-  if (request.reason === 'controlPlane') return '改动 mcode 数据';
+  if (request.reason === 'controlPlane') return '改动 Pigo 数据';
   return request.kind === 'question' ? '需要回答' : approvalKindLabels[request.kind] ?? '需要授权';
 }
 

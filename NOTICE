@@ -1,3 +1,14 @@
+Pigo
+Copyright 2026 pigo contributors
+
+This product is a modified version of mcode (https://github.com/miniers/MCode),
+which is licensed under the Apache License, Version 2.0. The original copyright
+notice and license below are retained as required by Section 4 of that license.
+Modifications include rebranding to Pigo, keeping only the pi agent, removing
+tests, and lowering the minimum macOS version to 13.0.
+
+----------------------------------------------------------------------
+
 mcode
 Copyright 2026 The mcode Authors
 

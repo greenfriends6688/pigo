@@ -201,20 +201,20 @@ func buildDarwinAppMenu() *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{
 			Role:  mygo.RoleAppMenu,
-			Label: "MCode",
+			Label: "Pigo",
 			Submenu: []*mygo.MenuItem{
-				{Label: "关于 MCode", Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("open-about", 0) }},
+				{Label: "关于 Pigo", Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("open-about", 0) }},
 				{Label: "检查更新…", Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("check-update", 0) }},
 				mygo.Separator(),
 				settingsMenuItem(),
 				mygo.Separator(),
 				{Role: mygo.RoleServices, Label: "服务"},
 				mygo.Separator(),
-				{Role: mygo.RoleHide, Label: "隐藏 MCode"},
+				{Role: mygo.RoleHide, Label: "隐藏 Pigo"},
 				{Role: mygo.RoleHideOthers, Label: "隐藏其他"},
 				{Role: mygo.RoleUnhide, Label: "全部显示"},
 				mygo.Separator(),
-				{Role: mygo.RoleQuit, Label: "退出 MCode"},
+				{Role: mygo.RoleQuit, Label: "退出 Pigo"},
 			},
 		},
 		{
@@ -242,7 +242,7 @@ func buildDarwinAppMenu() *mygo.Menu {
 // Windows 上 mygo 会把 macOS 专用的角色标成隐藏（mygo menu.go 的 prepareItem 用 macOnlyRoles
 // 过滤），应用菜单本身（RoleAppMenu）、关于、服务、隐藏、全部显示、帮助都在其中，所以这里不写这些项：
 // 原应用菜单里仍有意义的偏好设置并进「文件」，退出用 RoleQuit 放在文件末尾，
-// 关于 MCode 和检查更新放进最后的「帮助」。
+// 关于 Pigo 和检查更新放进最后的「帮助」。
 //
 // 主窗口用 TitleBarHiddenInset 创建（internal/ui/windows.go），标题栏隐藏的窗口不显示菜单栏
 // （mygo internal/windows/menu.go 的 menuShown 与 barless），但菜单仍然装进窗口：
@@ -275,7 +275,7 @@ func buildWindowsAppMenu() *mygo.Menu {
 			Label: "帮助",
 			Submenu: []*mygo.MenuItem{
 				{
-					Label: "关于 MCode",
+					Label: "关于 Pigo",
 					Click: func(*mygo.MenuItem, *mygo.Window) {
 						DispatchMenuAction("open-about", 0)
 					},
@@ -402,7 +402,7 @@ func buildViewMenuItems() []*mygo.MenuItem {
 			DispatchMenuAction("toggle-inspector", 0)
 		}},
 		&mygo.MenuItem{
-			Label:       "项目文档 (.mcode/context)",
+			Label:       "项目文档",
 			Accelerator: menuAccelerator("toggle-context", "Shift+CmdOrCtrl+K"),
 			Click: func(*mygo.MenuItem, *mygo.Window) {
 				DispatchMenuAction("toggle-context", 0)

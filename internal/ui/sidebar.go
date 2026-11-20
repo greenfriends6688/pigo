@@ -1915,9 +1915,9 @@ func renderRemoveProjectModal(c *ui.Context, s *chatState) {
 	name := s.removeProjName
 	s.mu.Unlock()
 
-	desc := "该项目的会话记录会一并从 mcode 中删除，磁盘上的文件不会被删除。"
+	desc := "该项目的会话记录会一并从 Pigo 中删除，磁盘上的文件不会被删除。"
 	if name != "" {
-		desc = fmt.Sprintf("确定移除项目 %q 吗？该项目的会话记录会一并从 mcode 中删除，磁盘上的文件不会被删除。", name)
+		desc = fmt.Sprintf("确定移除项目 %q 吗？该项目的会话记录会一并从 Pigo 中删除，磁盘上的文件不会被删除。", name)
 	}
 	RenderConfirmDialog(c, ConfirmDialog{
 		Key:          modalDragRemoveProject,

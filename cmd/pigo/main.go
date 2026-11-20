@@ -183,7 +183,7 @@ func main() {
 
 	defaults := config.Defaults()
 
-	dataFlag := flag.String("data", defaultDataDir, "mcode data directory")
+	dataFlag := flag.String("data", defaultDataDir, "pigo data directory")
 	providerFlag := flag.String("provider", defaults.Models.Provider, "agent provider (memory, pi)")
 	workdirFlag := flag.String("workdir", defaultWorkDir, "working directory for agent harness")
 	modeFlag := flag.String("mode", defaults.Permissions.Mode, "permission mode (readonly, supervised, autoAcceptEdits, auto, fullAccess; agent, full_access still accepted)")
