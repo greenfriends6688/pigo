@@ -134,19 +134,29 @@ func (p *PiSessionSource) rebuildSnapshot() {
 	}
 	items := make([]pigoui.LocalPiSession, 0, len(infos))
 	for _, info := range infos {
+		// 子会话/侧聊归右侧「子代理」面板，不在「本地 Pi 历史」里重复展示。
+		if info.ParentSession != "" || info.Side {
+			continue
+		}
 		// 已被采用的会话已经有 pigo 线程，不再在本地段重复展示。
 		if p.backend != nil {
 			if _, ok := p.backend.PiSessionThread(info.Path); ok {
 				continue
 			}
 		}
+		projectKey := info.ProjectKey
+		if projectKey == "" {
+			projectKey = info.Cwd
+		}
 		items = append(items, pigoui.LocalPiSession{
-			ID:        pigoui.LocalPiID(info.Path),
-			Path:      info.Path,
-			Title:     localPiTitle(info),
-			Preview:   info.Preview,
-			Cwd:       info.Cwd,
-			UpdatedAt: info.Modified,
+			ID:           pigoui.LocalPiID(info.Path),
+			Path:         info.Path,
+			Title:        localPiTitle(info),
+			Preview:      info.Preview,
+			Cwd:          info.Cwd,
+			ProjectKey:   projectKey,
+			ProjectTitle: localPiProjectTitle(info.Cwd, projectKey),
+			UpdatedAt:    info.Modified,
 		})
 	}
 	p.mu.Lock()
@@ -176,6 +186,18 @@ func localPiTitle(info sessions.Info) string {
 	}
 	base := filepath.Base(info.Path)
 	return strings.TrimSuffix(base, filepath.Ext(base))
+}
+
+// localPiProjectTitle 从 cwd 取项目显示名（最后一段路径），空 cwd 回退到分组键。
+func localPiProjectTitle(cwd, key string) string {
+	normalized := strings.TrimRight(strings.ReplaceAll(cwd, "\\", "/"), "/")
+	if i := strings.LastIndexByte(normalized, '/'); i >= 0 {
+		normalized = normalized[i+1:]
+	}
+	if normalized != "" {
+		return normalized
+	}
+	return key
 }
 
 func firstLine(s string) string {

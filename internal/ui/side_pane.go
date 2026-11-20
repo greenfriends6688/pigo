@@ -10,10 +10,11 @@ import (
 
 // 右侧分栏面板的标识，同时用作宽度偏好的键（ui-state.json 的 side_pane_widths）。
 const (
-	sidePaneFileID    = "file"
-	sidePanePreviewID = "preview"
-	sidePaneDiffID    = "diff"
-	sidePaneGitID     = "git"
+	sidePaneFileID      = "file"
+	sidePanePreviewID   = "preview"
+	sidePaneDiffID      = "diff"
+	sidePaneGitID       = "git"
+	sidePaneSubagentsID = "subagents"
 )
 
 // sidePane 只描述目的和旧入口；开关、选择和宽度由 Inspector 拥有。
@@ -80,6 +81,12 @@ func init() {
 			render: renderPreviewPanel, actionID: "toggle-preview", toggle: togglePreview,
 			menuLabel: "显示/隐藏网页预览", menuAccel: "Shift+CmdOrCtrl+B",
 			paletteID: "cmd-open-preview", paletteTitle: "打开 Web 预览",
+		},
+		{
+			id: sidePaneSubagentsID, title: "子代理", splitKey: "chat-inspector-split",
+			render: renderSubagentPanel, actionID: "toggle-subagents", toggle: toggleSubagentPane,
+			menuLabel: "显示/隐藏子代理会话",
+			paletteID: "cmd-toggle-subagents", paletteTitle: "显示/隐藏子代理会话",
 		},
 	}
 }

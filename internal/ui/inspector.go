@@ -87,7 +87,7 @@ func inspectorSessionLocked(s *chatState, threadID string) *inspectorSessionStat
 func inspectorInitialWidth(s *chatState) float32 {
 	sidePanePrefsMu.Lock()
 	defer sidePanePrefsMu.Unlock()
-	for _, id := range []string{sidePanePreviewID, sidePaneFileID, sidePaneDiffID, sidePaneGitID} {
+	for _, id := range []string{sidePanePreviewID, sidePaneFileID, sidePaneDiffID, sidePaneGitID, sidePaneSubagentsID} {
 		if w := sidePanePrefs[s][id]; w > 0 && !math.IsNaN(float64(w)) && !math.IsInf(float64(w), 0) {
 			return max(w, inspectorMinWidth)
 		}
