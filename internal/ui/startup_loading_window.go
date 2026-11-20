@@ -1,11 +1,11 @@
 package pigoui
 
 import (
-	"fmt"
 	"sync"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"pigo/internal/i18n"
 )
 
 // 启动时的加载小窗：首次升级会整理数据库（几秒到几十秒），主窗口出来之前先给用户
@@ -113,7 +113,7 @@ func startupMB(bytes int64) int64 {
 // 拿不到总量（total<=0）时只提示稍候。
 func startupProgressLabel(done, total int64) string {
 	if total <= 0 {
-		return "请稍候…"
+		return i18n.T("startup.waiting")
 	}
 	if done < 0 {
 		done = 0
@@ -122,7 +122,7 @@ func startupProgressLabel(done, total int64) string {
 	if percent > 100 {
 		percent = 100
 	}
-	return fmt.Sprintf("已完成 %d%%（%d MB / %d MB）", percent, startupMB(done), startupMB(total))
+	return i18n.Tf("startup.progress", percent, startupMB(done), startupMB(total))
 }
 
 // renderStartupLoading 渲染加载窗口内容：主文字、副文字、进度条与进度文字。
@@ -147,13 +147,13 @@ func renderStartupLoading(c *ui.Context, done, total int64) {
 				FillWidth().
 				Gap(Space1).
 				Children(func() {
-					ui.Text(c, "正在整理数据库…").FontSize(uiFont(TypeProse)).FontWeight(600).TextColor(ThemePrimaryText(c))
-					ui.Text(c, "仅首次升级时进行一次，请勿关闭").FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
+					ui.Text(c, i18n.T("startup.dbTitle")).FontSize(uiFont(TypeProse)).FontWeight(600).TextColor(ThemePrimaryText(c))
+					ui.Text(c, i18n.T("startup.dbHint")).FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
 				})
 
 			// 进度条：高 6、圆角 3，轨道是低透明度主文本色，填充用强调色。
 			ProgressBar(c, ProgressBarProps{
-				Key: "startup-loading-bar", Label: "启动进度", Ratio: ratio, Height: Space2,
+				Key: "startup-loading-bar", Label: i18n.T("startup.progressLabel"), Ratio: ratio, Height: Space2,
 				Track: ThemeOverlay(c, 0.1), Fill: ThemeAccent(c),
 			}).MarginY(12).Clip()
 

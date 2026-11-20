@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 	"pigo/internal/startuptrace"
 )
 
@@ -417,7 +418,7 @@ func OpenMiniEditor(path string) *mygo.Window {
 	mygo.RunOnMain(func() {
 		title := filepath.Base(path)
 		if title == "" || title == "." || title == string(filepath.Separator) {
-			title = "源码编辑器"
+			title = i18n.T("window.sourceEditor")
 		}
 		win = mygo.NewWindow(mygo.WindowOptions{
 			Title:                title,

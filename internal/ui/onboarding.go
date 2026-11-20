@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"pigo/internal/i18n"
 )
 
 // onboardingStep 保存新手引导的当前步骤。
@@ -90,7 +91,7 @@ func closeOnboarding(s *chatState, complete bool) {
 	if complete {
 		if err := onboardingComplete(); err != nil {
 			u.mu.Lock()
-			u.saveError = "无法保存引导状态，请重试"
+			u.saveError = i18n.T("onboarding.saveError")
 			u.mu.Unlock()
 			s.invalidate()
 			return
@@ -179,6 +180,28 @@ func onboardingInstallDisabled(node, npm, probing bool) bool {
 	return onboardingNeedsNode("pi") && (probing || !node || !npm)
 }
 
+// localizedStatus 把上游状态文案换成当前语种；上游来自非本次改造范围的代码，
+// 这里只做展示层映射，未知状态原样返回，避免编造业务术语。
+func localizedStatus(status string) string {
+	switch status {
+	case "检查中":
+		return i18n.T("onboarding.checking")
+	case "检测失败":
+		return i18n.T("onboarding.detectionFailed")
+	case "未安装":
+		return i18n.T("onboarding.notInstalled")
+	case "已就绪":
+		return i18n.T("onboarding.ready")
+	case "已安装":
+		return i18n.T("onboarding.installed")
+	case "安装中":
+		return i18n.T("onboarding.installing")
+	case "内置运行时":
+		return i18n.T("onboarding.bundledRuntime")
+	}
+	return status
+}
+
 // onboardingProviderStatus 返回 pi 的引导状态摘要。
 func onboardingProviderStatus(st *SettingsState, id string) providerListEntry {
 	if st == nil {
@@ -232,8 +255,8 @@ func onboardingProviderRow(c *ui.Context, s *chatState, st *SettingsState, id st
 		ui.Row(c).FillWidth().Gap(Space3).AlignItems(ui.Center).Children(func() {
 			renderProviderRowIcon(c, id, IconMD)
 			ui.Text(c, providerDisplayName(id)).FontSize(uiFont(TypeBody)).Grow(1)
-			onboardingBadge(c, "onboarding-status-"+id, status.Status, onboardingStatusTone(status, missing))
-			Button(c, ButtonOpts{Key: "onboarding-action-" + id, Text: "设置", Variant: ButtonSecondary, Size: ControlSM, Disabled: st == nil, OnClick: func() {
+			onboardingBadge(c, "onboarding-status-"+id, localizedStatus(status.Status), onboardingStatusTone(status, missing))
+			Button(c, ButtonOpts{Key: "onboarding-action-" + id, Text: i18n.T("onboarding.settings"), Variant: ButtonSecondary, Size: ControlSM, Disabled: st == nil, OnClick: func() {
 				onboardingSuspend(s, "models", false)
 			}})
 		})
@@ -241,7 +264,7 @@ func onboardingProviderRow(c *ui.Context, s *chatState, st *SettingsState, id st
 			ui.Text(c, msg).FontSize(uiFont(TypeFootnote)).TextColor(ThemeDanger(c))
 		}
 		if missing && onboardingNeedsNode(id) && !probing && (!node || !npm) {
-			ui.Text(c, "需要先安装 Node.js：https://nodejs.org/").FontSize(uiFont(TypeCaption)).TextColor(ThemeWarning(c))
+			ui.Text(c, i18n.T("onboarding.nodeRequired")).FontSize(uiFont(TypeCaption)).TextColor(ThemeWarning(c))
 		}
 	})
 }
@@ -275,7 +298,7 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 	ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
 		backdrop.Background(ui.Color{}.Alpha(ScrimOpacity))
 		panel.MaxWidth(width).MaxHeight(height)
-		card := applyElevation(c, ui.Column(c.Key("onboarding-card")).Label("新用户引导").Width(width).MaxHeight(height).Radius(RadiusLG).Background(ThemeWindowBg(c)).Border(Hairline, ThemeBorder(c)).Clip(), ElevDialog)
+		card := applyElevation(c, ui.Column(c.Key("onboarding-card")).Label(i18n.T("onboarding.cardLabel")).Width(width).MaxHeight(height).Radius(RadiusLG).Background(ThemeWindowBg(c)).Border(Hairline, ThemeBorder(c)).Clip(), ElevDialog)
 		u.mu.Lock()
 		animateOpen := u.animateOpen
 		u.animateOpen = false
@@ -304,7 +327,7 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 							dot.Width(Space2 + Space3*v).Background(ThemeBorder(c).Mix(ThemeAccent(c), v))
 						}
 					})
-					IconButton(c, IconButtonProps{Key: "onboarding-close", Icon: IconX(), Label: "关闭", Variant: ButtonGhost, OnClick: func() { closeOnboarding(s, true) }})
+					IconButton(c, IconButtonProps{Key: "onboarding-close", Icon: IconX(), Label: i18n.T("onboarding.close"), Variant: ButtonGhost, OnClick: func() { closeOnboarding(s, true) }})
 				})
 				ui.Scroll(c.Key("onboarding-scroll")).Grow(1).Padding(Space4, Space5).Children(func() {
 					body := ui.Column(c.Key("onboarding-body")).FillWidth().Gap(Space4)
@@ -335,19 +358,19 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 				}
 				ui.Row(c.Key("onboarding-footer")).FillWidth().Gap(Space2).Padding(Space3, Space5, Space5, Space5).AlignItems(ui.Center).Children(func() {
 					if step > onboardingWelcome {
-						onboardingButton(c, "onboarding-back", "上一步", false, func() { onboardingSetStep(s, onboardingPrevStep(step)) })
+						onboardingButton(c, "onboarding-back", i18n.T("onboarding.back"), false, func() { onboardingSetStep(s, onboardingPrevStep(step)) })
 					}
 					ui.Box(c).Grow(1)
 					switch step {
 					case onboardingWelcome:
-						onboardingButton(c, "onboarding-start-setup", "开始", true, func() { onboardingSetStep(s, onboardingAgents) })
+						onboardingButton(c, "onboarding-start-setup", i18n.T("onboarding.start"), true, func() { onboardingSetStep(s, onboardingAgents) })
 					case onboardingFinish:
-						onboardingButton(c, "onboarding-settings", "打开设置", false, func() { onboardingSuspend(s, "models", false) })
-						onboardingButton(c, "onboarding-start", "开始使用", true, func() { closeOnboarding(s, true) })
+						onboardingButton(c, "onboarding-settings", i18n.T("onboarding.openSettings"), false, func() { onboardingSuspend(s, "models", false) })
+						onboardingButton(c, "onboarding-start", i18n.T("onboarding.startUsing"), true, func() { closeOnboarding(s, true) })
 					default:
-						label := "重新检测"
+						label := i18n.T("onboarding.redetect")
 						if probing {
-							label = "检测中…"
+							label = i18n.T("onboarding.detecting")
 						}
 						Button(c, ButtonOpts{Key: "onboarding-refresh", Text: label, Variant: ButtonSecondary, Disabled: probing, OnClick: func() {
 							refreshOnboarding(s)
@@ -355,7 +378,7 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 								prerequisitesRefresh(s)
 							}
 						}})
-						onboardingButton(c, "onboarding-next", "继续", true, func() { onboardingSetStep(s, onboardingNextStep(step)) })
+						onboardingButton(c, "onboarding-next", i18n.T("onboarding.next"), true, func() { onboardingSetStep(s, onboardingNextStep(step)) })
 					}
 				})
 			})
@@ -368,12 +391,12 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 
 // renderOnboardingStep 渲染当前步骤内容。
 func renderOnboardingStep(c *ui.Context, s *chatState, st *SettingsState, step onboardingStep) {
-	titles := [...]string{"欢迎使用 pigo", "准备运行环境", "准备好了"}
+	titles := [...]string{i18n.T("onboarding.titleWelcome"), i18n.T("onboarding.titleAgents"), i18n.T("onboarding.titleFinish")}
 	ui.Text(c, titles[step]).FontSize(uiFont(TypePageTitle)).TextColor(ThemePrimaryText(c))
 	switch step {
 	case onboardingWelcome:
 		renderOnboardingHero(c)
-		ui.Text(c, "pigo 只运行 Pi 一个智能体，先确认本机已经装好 pi。").
+		ui.Text(c, i18n.T("onboarding.welcomeDesc")).
 			FontSize(uiFont(TypeBody)).
 			TextColor(ThemeSecondaryText(c))
 	case onboardingAgents:
@@ -397,7 +420,7 @@ func renderOnboardingStep(c *ui.Context, s *chatState, st *SettingsState, step o
 				check.Scale(pop, pop).Opacity(pop).Children(func() { ui.Icon(c, IconCheck()).Size(IconLG, IconLG).TextColor(ThemeAccent(c)) })
 			})
 		}
-		onboardingSummaryRow(c, 0, providerDisplayName("pi"), status.Status, status.ready)
+		onboardingSummaryRow(c, 0, providerDisplayName("pi"), localizedStatus(status.Status), status.ready)
 	}
 }
 
@@ -411,6 +434,6 @@ func onboardingSummaryRow(c *ui.Context, index int, name, status string, ready b
 		} else {
 			ui.Box(c).Width(Space2).Height(Space2).Radius(RadiusPill).Background(ThemeWarning(c))
 		}
-		ui.Text(c, name+"："+status).FontSize(uiFont(TypeBody))
+		ui.Text(c, i18n.Tf("onboarding.summary", name, status)).FontSize(uiFont(TypeBody))
 	})
 }

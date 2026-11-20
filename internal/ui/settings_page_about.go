@@ -2,7 +2,6 @@ package pigoui
 
 import (
 	"context"
-	"fmt"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -13,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 	"pigo/internal/config"
 	"pigo/internal/datadir"
+	"pigo/internal/i18n"
 )
 
 // AppUpdateStatus 描述一次更新检查的结果。
@@ -42,7 +42,7 @@ func updateAvailable(client any) bool {
 }
 
 func renderUpdateDot(c *ui.Context, key string, appearing bool) ui.Element {
-	dot := renderUnreadDot(c, key).Label("有新版本")
+	dot := renderUnreadDot(c, key).Label(i18n.T("about.newVersion"))
 	progress := float32(1)
 	if !reduceMotion(c) {
 		if appearing {
@@ -228,17 +228,30 @@ func openExternalURL(url string) {
 	_ = mygo.Shell.OpenExternal(url)
 }
 
-var pageAbout = settingsPage{
-	ID: "about", Title: "关于", Icon: IconInfo(),
-	Sections: []settingsSection{
-		{ID: "about.app", Title: "关于 Pigo", Rows: []setting{{ID: "row-about-app", Control: customFullWidth(renderAboutFooter)}}},
-		{ID: "about.changelog", Title: "更新日志", Rows: []setting{{ID: "row-about-changelog", Control: customFullWidth(renderAboutChangelog)}}},
-	},
+// aboutPage 每次调用都按当前语种生成标题，语言切换后由 refreshAboutPageTitles 换掉注册表里的快照。
+func aboutPage() settingsPage {
+	return settingsPage{
+		ID: "about", Title: i18n.T("about.title"), Icon: IconInfo(),
+		Sections: []settingsSection{
+			{ID: "about.app", Title: i18n.T("about.sectionApp"), Rows: []setting{{ID: "row-about-app", Control: customFullWidth(renderAboutFooter)}}},
+			{ID: "about.changelog", Title: i18n.T("about.sectionChangelog"), Rows: []setting{{ID: "row-about-changelog", Control: customFullWidth(renderAboutChangelog)}}},
+		},
+	}
 }
 
-func init() { settingsTreePageDefs = append(settingsTreePageDefs, pageAbout) }
+// refreshAboutPageTitles 用当前语种重建关于页声明，让页面与 section 标题跟随语言切换。
+func refreshAboutPageTitles() {
+	for i := range settingsTreePageDefs {
+		if settingsTreePageDefs[i].ID == "about" {
+			settingsTreePageDefs[i] = aboutPage()
+			return
+		}
+	}
+}
 
-func renderPageAbout(c *ui.Context, st *SettingsState) { renderSettingsTreePage(c, st, pageAbout) }
+func init() { settingsTreePageDefs = append(settingsTreePageDefs, aboutPage()) }
+
+func renderPageAbout(c *ui.Context, st *SettingsState) { renderSettingsTreePage(c, st, aboutPage()) }
 
 var aboutChangelogExpanded = map[string]bool{}
 
@@ -282,14 +295,18 @@ func renderAboutChangelog(c *ui.Context, st *SettingsState) {
 	})
 }
 
-// aboutFooterRows 是关于页底部的四行声明：版本号与数据目录常驻，
+// aboutFooterRows 是关于页底部的行声明：版本号、语言与数据目录常驻，
 // 「检查更新」「导出诊断日志」只在客户端支持对应能力时出现。
-var aboutFooterRows = []setting{
-	{ID: "row-about-version", Title: "版本号", Control: custom(renderAboutVersionValue)},
-	{ID: "row-about-update", Title: "检查更新", Control: custom(renderAboutUpdateControls)},
-	{ID: "row-about-auto-update", Title: "自动检查更新", Control: toggle(ptr(func(c *config.Config) **bool { return &c.AutoCheckUpdate }, true))},
-	{ID: "row-about-diag", Title: "导出诊断日志", Control: custom(renderAboutDiagnosticsControls)},
-	{ID: "row-about-datadir", Title: "数据目录", Control: custom(renderAboutDataDirValue)},
+// 每次调用都按当前语种取标题，语言切换后立即生效。
+func aboutFooterRows() []setting {
+	return []setting{
+		{ID: "row-about-version", Title: i18n.T("about.version"), Control: custom(renderAboutVersionValue)},
+		{ID: "row-about-language", Title: i18n.T("about.language"), Control: custom(renderAboutLanguageSetting)},
+		{ID: "row-about-update", Title: i18n.T("about.checkUpdate"), Control: custom(renderAboutUpdateControls)},
+		{ID: "row-about-auto-update", Title: i18n.T("about.autoUpdate"), Control: toggle(ptr(func(c *config.Config) **bool { return &c.AutoCheckUpdate }, true))},
+		{ID: "row-about-diag", Title: i18n.T("about.diagnostics"), Control: custom(renderAboutDiagnosticsControls)},
+		{ID: "row-about-datadir", Title: i18n.T("about.dataDir"), Control: custom(renderAboutDataDirValue)},
+	}
 }
 
 // aboutFooterRowVisible 报告一行在当前能力快照下是否出现。
@@ -306,6 +323,8 @@ func aboutFooterRowVisible(id string, hasUpdate, hasDiag bool) bool {
 // aboutRowDivider 返回一行上方的分隔线 key，沿用原有 key 以免索引与快照变动。
 func aboutRowDivider(id string) string {
 	switch id {
+	case "row-about-language":
+		return "div-about-language"
 	case "row-about-update":
 		return "div-about-update"
 	case "row-about-auto-update":
@@ -326,7 +345,7 @@ func renderAboutFooter(c *ui.Context, st *SettingsState) {
 	hasDiag := globalAboutState.hasDiag
 	globalAboutState.mu.Unlock()
 
-	for _, s := range aboutFooterRows {
+	for _, s := range aboutFooterRows() {
 		if !aboutFooterRowVisible(s.ID, hasUpdate, hasDiag) {
 			continue
 		}
@@ -341,13 +360,49 @@ func renderAboutVersionValue(c *ui.Context, st *SettingsState) {
 	ui.Text(c, aboutVersion(st)).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
 }
 
+// renderAboutLanguageSetting 渲染三选一语言控件：英文、简体中文、繁体中文。
+// 点击后立即切换、落盘并请求重绘，原生菜单与关于页声明也同步换成新语种。
+func renderAboutLanguageSetting(c *ui.Context, st *SettingsState) {
+	current := i18n.Language()
+	choices := []struct {
+		tag  string
+		text string
+	}{
+		{"en", i18n.T("about.languageEn")},
+		{"zh-Hans", i18n.T("about.languageHans")},
+		{"zh-Hant", i18n.T("about.languageHant")},
+	}
+	ui.Row(c.Key("about-language-controls")).AlignItems(ui.Center).Gap(Space2).Children(func() {
+		for _, choice := range choices {
+			choice := choice
+			variant := ButtonSecondary
+			if choice.tag == current {
+				variant = ButtonPrimary
+			}
+			Button(c, ButtonOpts{
+				Key:     "about-language-" + choice.tag,
+				Text:    choice.text,
+				Variant: variant,
+				Size:    ControlSM,
+				OnClick: func() {
+					_ = i18n.SaveLanguage(choice.tag)
+					i18n.SetLanguage(choice.tag)
+					refreshAboutPageTitles()
+					InstallAppMenu()
+					st.invalidate()
+				},
+			})
+		}
+	})
+}
+
 func renderAboutDataDirValue(c *ui.Context, st *SettingsState) {
 	migrationErr := datadir.MigrationError()
 	ui.Row(c.Key("about-data-dir-value")).AlignItems(ui.Center).Gap(Space3).Children(func() {
 		if migrationErr != nil {
 			ui.Column(c.Key("about-data-dir-path")).Grow(1).Gap(Space1).Children(func() {
 				ui.Text(c, st.dataDir).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c)).SingleLine()
-				ui.Text(c, "迁移失败："+migrationErr.Error()).FontSize(uiFont(TypeFootnote)).TextColor(ThemeDanger(c)).FillWidth()
+				ui.Text(c, i18n.Tf("about.migrationFailed", migrationErr.Error())).FontSize(uiFont(TypeFootnote)).TextColor(ThemeDanger(c)).FillWidth()
 			})
 		} else {
 			ui.Text(c, st.dataDir).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c)).SingleLine().Grow(1)
@@ -356,7 +411,7 @@ func renderAboutDataDirValue(c *ui.Context, st *SettingsState) {
 			return
 		}
 		change := ui.ButtonBase(c.Key("btn-about-change-data-dir")).
-			Label("更改…").
+			Label(i18n.T("about.change")).
 			Padding(Space2, Space3).
 			Radius(RadiusSM).
 			Background(ThemeOverlay(c, 0.06))
@@ -371,7 +426,7 @@ func renderAboutDataDirValue(c *ui.Context, st *SettingsState) {
 			startAboutDataDirChange(st)
 		}
 		change.Children(func() {
-			ui.Text(c, "更改…").FontSize(uiFont(TypeFootnote)).TextColor(ThemePrimaryText(c))
+			ui.Text(c, i18n.T("about.change")).FontSize(uiFont(TypeFootnote)).TextColor(ThemePrimaryText(c))
 		})
 	})
 
@@ -384,9 +439,9 @@ func renderAboutDataDirValue(c *ui.Context, st *SettingsState) {
 		Key:          "about-data-dir-move",
 		Open:         open,
 		Tone:         ConfirmSafe,
-		Title:        "移动数据目录",
+		Title:        i18n.T("about.moveDataDir"),
 		Body:         target,
-		ConfirmLabel: "移动并重启",
+		ConfirmLabel: i18n.T("about.moveAndRestart"),
 		Footer: func() {
 			if errMsg != "" {
 				ui.Text(c, errMsg).FontSize(uiFont(TypeFootnote)).TextColor(ThemeDanger(c))
@@ -460,15 +515,15 @@ func renderAboutUpdateControls(c *ui.Context, st *SettingsState) {
 		Children(func() {
 			switch {
 			case installing:
-				ui.Text(c, fmt.Sprintf("下载中 %.0f%%", progress*100)).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
+				ui.Text(c, i18n.Tf("about.downloading", progress*100)).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
 			case checking:
-				ui.Text(c, "检查中…").FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
+				ui.Text(c, i18n.T("about.checking")).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
 			case errMsg != "":
 				ui.Text(c, errMsg).FontSize(uiFont(TypeFootnote)).TextColor(ThemeDanger(c))
 			case done && status.Available:
-				ui.Text(c, fmt.Sprintf("发现新版本 v%s", status.Latest)).FontSize(uiFont(TypeFootnote)).TextColor(ThemePrimaryText(c))
+				ui.Text(c, i18n.Tf("about.foundVersion", status.Latest)).FontSize(uiFont(TypeFootnote)).TextColor(ThemePrimaryText(c))
 			case done:
-				ui.Text(c, "已是最新版本").FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
+				ui.Text(c, i18n.T("about.upToDate")).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
 			}
 
 			if installing {
@@ -491,7 +546,7 @@ func renderAboutUpdateControls(c *ui.Context, st *SettingsState) {
 					startAppUpdateInstall(st, installer)
 				}
 				installBtn.Children(func() {
-					ui.Text(c, "更新并重启").FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
+					ui.Text(c, i18n.T("about.installRestart")).FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
 				})
 			} else if done && status.Available && status.URL != "" {
 				downloadBtn := ui.ButtonBase(c.Key("btn-about-download")).
@@ -509,7 +564,7 @@ func renderAboutUpdateControls(c *ui.Context, st *SettingsState) {
 					openExternalURL(status.URL)
 				}
 				downloadBtn.Children(func() {
-					ui.Text(c, "前往下载页").FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
+					ui.Text(c, i18n.T("about.goDownload")).FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
 				})
 			}
 
@@ -530,7 +585,7 @@ func renderAboutUpdateControls(c *ui.Context, st *SettingsState) {
 				startUpdateCheck(st)
 			}
 			checkBtn.Children(func() {
-				ui.Text(c, "检查更新").FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
+				ui.Text(c, i18n.T("about.checkUpdate")).FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
 			})
 		})
 }
@@ -549,7 +604,7 @@ func renderAboutDiagnosticsControls(c *ui.Context, st *SettingsState) {
 		Children(func() {
 			switch {
 			case exporting:
-				ui.Text(c, "导出中…").FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
+				ui.Text(c, i18n.T("about.exporting")).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
 			case diagErr != "":
 				ui.Text(c, diagErr).FontSize(uiFont(TypeFootnote)).TextColor(ThemeDanger(c))
 			case diagMsg != "":
@@ -573,7 +628,7 @@ func renderAboutDiagnosticsControls(c *ui.Context, st *SettingsState) {
 				startDiagnosticsExport(st, aboutDiagnosticsClient(st))
 			}
 			exportBtn.Children(func() {
-				ui.Text(c, "导出…").FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
+				ui.Text(c, i18n.T("about.exportAction")).FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
 			})
 		})
 }
@@ -589,11 +644,11 @@ var diagnosticsSaveDialog = defaultDiagnosticsSaveDialog
 // defaultDiagnosticsSaveDialog 唤起系统原生保存对话框，返回用户选择的路径；取消时路径为空。
 func defaultDiagnosticsSaveDialog(defaultPath string) (string, error) {
 	return mygo.Dialog.Save(mygo.SaveDialogOptions{
-		Title:       "导出诊断日志",
+		Title:       i18n.T("about.exportDiag"),
 		DefaultPath: defaultPath,
-		ButtonLabel: "导出",
+		ButtonLabel: i18n.T("about.exportButton"),
 		Filters: []mygo.FileFilter{
-			{Name: "日志文件", Extensions: []string{"log"}},
+			{Name: i18n.T("about.logFile"), Extensions: []string{"log"}},
 		},
 		CreateDirectories: true,
 	})
@@ -636,7 +691,7 @@ func runDiagnosticsExport(st *SettingsState, client appDiagnosticsClient) {
 		globalAboutState.diagErr = err.Error()
 		globalAboutState.diagMsg = ""
 	} else if path != "" {
-		globalAboutState.diagMsg = "已导出到 " + path
+		globalAboutState.diagMsg = i18n.Tf("about.exportedTo", path)
 		globalAboutState.diagErr = ""
 	}
 	globalAboutState.mu.Unlock()
