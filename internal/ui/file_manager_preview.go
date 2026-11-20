@@ -225,6 +225,39 @@ func renderFileManagerSVGPreview(c *ui.Context, tab fileManagerTabSnapshot, keyP
 		})
 }
 
+// renderFileManagerRichPreview 把 PDF、DOCX 与音频交给各自的预览。
+// 返回 false 表示不接管，继续走原有的文本 / 图片 / 二进制分派。
+func renderFileManagerRichPreview(c *ui.Context, s *chatState, tab fileManagerTabSnapshot, keyPrefix string) bool {
+	switch {
+	case isPDFPreviewPath(tab.path):
+		renderFileManagerPDFPreview(c, s, tab, keyPrefix)
+	case isDOCXPreviewPath(tab.path):
+		renderFileManagerDOCXPreview(c, s, tab, keyPrefix)
+	case isAudioPreviewPath(tab.path):
+		renderFileManagerAudioPreview(c, s, tab, keyPrefix)
+	default:
+		return false
+	}
+	return true
+}
+
+// renderFileManagerBitmapPreview 渲染单张位图：按栏宽等比缩放。
+// 图片预览与 PDF 首页缩略图共用这条渲染路径。
+func renderFileManagerBitmapPreview(c *ui.Context, keyPrefix string, bmp *ui.Bitmap) {
+	ui.Column(c.Key(keyPrefix + "-col")).
+		AlignItems(ui.Center).
+		Gap(Space3).
+		FillWidth().
+		Children(func() {
+			img := ui.Image(c.Key(keyPrefix), bmp).
+				MaxWidthPercent(100).
+				Radius(RadiusXS)
+			if w, h := bmp.Size(); w > 0 && h > 0 {
+				img.AspectRatio(float32(w) / float32(h))
+			}
+		})
+}
+
 // renderFileManagerSVGToggle 渲染 SVG 的「预览/源码」切换，与 Markdown 的切换同构。
 func renderFileManagerSVGToggle(c *ui.Context, s *chatState, tab fileManagerTabSnapshot, keyPrefix string) {
 	renderFileManagerPreviewToggle(c, keyPrefix+"file-manager-svg-toggle", tab.svgPreview, func(preview bool) {

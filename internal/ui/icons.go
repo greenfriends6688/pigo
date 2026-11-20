@@ -427,6 +427,7 @@ const (
 	svgPathZap               = `<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>`
 	svgPathRefreshCw         = `<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>`
 	svgPathPlay              = `<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>`
+	svgPathMusic             = `<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>`
 	svgPathPause             = `<rect width="4" height="16" x="6" y="4"/><rect width="4" height="16" x="14" y="4"/>`
 	svgPathTrash2            = `<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>`
 	svgPathPin               = `<line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>`
@@ -536,6 +537,7 @@ var (
 	iconZap               = parseLucideSVG(svgPathZap)
 	iconRefreshCw         = parseLucideSVG(svgPathRefreshCw)
 	iconPlay              = parseLucideSVG(svgPathPlay)
+	iconMusic             = parseLucideSVG(svgPathMusic)
 	iconPause             = parseLucideSVG(svgPathPause)
 	iconTrash2            = parseLucideSVG(svgPathTrash2)
 	iconSwarm             = parseLucideSVG(svgSwarmMark)
@@ -671,6 +673,7 @@ func IconLockOpen() *ui.SVG          { return iconLockOpen }
 func IconSparkles() *ui.SVG          { return iconSparkles }
 func IconRefreshCw() *ui.SVG         { return iconRefreshCw }
 func IconPlay() *ui.SVG              { return iconPlay }
+func IconMusic() *ui.SVG             { return iconMusic }
 func IconTrash2() *ui.SVG            { return iconTrash2 }
 func IconSwarm() *ui.SVG             { return iconSwarm }
 func IconPin() *ui.SVG               { return iconPin }
