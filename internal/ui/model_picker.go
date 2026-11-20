@@ -775,6 +775,18 @@ func modelPickerPinnedEntries(pins []ModelPin, providers []ProviderInfo) []model
 	seen := make(map[string]bool)
 	var list []modelPickerPinnedEntry
 	for _, pin := range pins {
+		// 自定义模型不在供应商目录里，合成单模型 provider 让它出现在收藏卡片；
+		// 主导与子代理两侧共用这份候选，无需改动 Swarm 自身的选择逻辑。
+		if pin.Custom {
+			prov := customModelProvider(pin)
+			key := prov.ID + "/" + pin.ModelID
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			list = append(list, modelPickerPinnedEntry{Provider: prov, Model: customModelInfo(pin)})
+			continue
+		}
 		prov, ok := findProviderInfo(providers, pin.Provider)
 		if !ok {
 			continue

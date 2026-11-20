@@ -38,7 +38,9 @@ func renderModelPickerListPage(c *ui.Context, p ModelPickerProps, state *ModelPi
 		providers = filterProvidersByEnabled(providers, disabledProviders)
 	}
 	providers = filterModelPickerMagpie(providers, p.MagpieFilter)
-	pinned := modelPickerPinnedEntries(p.Pins, filterProvidersByEnabled(providers, p.ProviderEnabled))
+	// 自定义 pin 没有目录条目，先按启用状态过滤 pin，保证停用的 provider 不会从收藏区漏出来。
+	pins := filterPinsByEnabledProviders(p.Pins, p.ProviderEnabled)
+	pinned := modelPickerPinnedEntries(pins, filterProvidersByEnabled(providers, p.ProviderEnabled))
 	// state 为 nil 时沿用包内按 key 复用的状态，避免搜索框绑定空指针。
 	if state == nil {
 		state = modelPickerStateFor(p.KeyPrefix + p.ScopeKey)
