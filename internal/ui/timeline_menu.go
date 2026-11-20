@@ -53,17 +53,25 @@ func messageContextMenuWithSelection(c *ui.Context, s *chatState, m Message, sel
 		}
 		if m.Role == "user" {
 			menu.Separator()
-			if menu.Item("编辑").Chosen() {
+			if menu.Item("从此处编辑").Chosen() {
 				startInlineEdit(s, m)
 			}
-		}
-		if m.Role == "assistant" && m.IsFinal {
-			menu.Separator()
-			if menu.Item("分支").Chosen() {
-				s.branchFromMessage(m)
+			if menu.Item("从此处另起分支").Chosen() {
+				s.branchFromHere(m)
 			}
-			// 只有带轮次 ID 的消息才能定位到该轮的检查点
-			if m.TurnID != "" {
+		}
+		if m.Role == "assistant" {
+			menu.Separator()
+			if menu.Item("从此处编辑/另起分支").Chosen() {
+				s.branchFromHere(m)
+			}
+			if m.IsFinal {
+				if menu.Item("从这条回复分支").Chosen() {
+					s.branchFromMessage(m)
+				}
+			}
+			// 只有带轮次 ID 的助手消息才能定位到该轮的检查点
+			if m.IsFinal && m.TurnID != "" {
 				if menu.Item("撤销此轮改动…").Danger().Chosen() {
 					s.mu.Lock()
 					threadID := s.selectedThreadID
@@ -223,14 +231,14 @@ func (s *chatState) endMessageBranch(id string) {
 	s.mu.Unlock()
 }
 
-// branchFromMessage 从指定的助手最终答复分支出新会话并切换过去。
-func (s *chatState) branchFromMessage(m Message) {
-	s.forkFromMessage(m.ID)
+// forkFromMessage 分支到指定消息（messageID 为空则新建会话）并切换过去。
+func (s *chatState) forkFromMessage(messageID string) {
+	s.forkFromMessageWithHistory(messageID, "")
 }
 
-// forkFromMessage 分支到指定消息（messageID 为空则新建会话）并切换过去。
+// forkFromMessageWithHistory 分支到指定消息并切换过去；history 只在复制历史失败时作为降级上下文使用。
 // 成功后若用户没有切换会话或继续操作，才切换界面；否则只在侧边栏给出新会话。
-func (s *chatState) forkFromMessage(messageID string) {
+func (s *chatState) forkFromMessageWithHistory(messageID, history string) {
 	s.mu.Lock()
 	tid := s.selectedThreadID
 	seq := s.watchSeq
@@ -261,37 +269,76 @@ func (s *chatState) forkFromMessage(messageID string) {
 	go func() {
 		defer s.endMessageBranch(messageID)
 		ctx := context.Background()
-		newThreadID, err := s.branchOrCreateThread(ctx, tid, projectID, provider, messageID)
+		newThreadID, degraded, err := s.branchOrCreateThread(ctx, tid, projectID, provider, messageID, history)
 		if err != nil {
 			s.setToast("分支失败：" + err.Error())
 			return
 		}
 
+		doneText := "已创建分支会话"
+		if degraded {
+			doneText = "已新建会话并带入此前对话摘要"
+		}
 		s.updateWorkspace(func() {
 			s.mu.Lock()
 			unchanged := !s.closed && s.selectedThreadID == tid && s.watchSeq == seq
 			s.mu.Unlock()
 			if !unchanged {
-				s.setToast("已创建新会话，请从侧边栏打开")
+				if degraded {
+					s.setToast("已新建会话（含历史摘要），请从侧边栏打开")
+				} else {
+					s.setToast("已创建新会话，请从侧边栏打开")
+				}
 				return
 			}
 			s.selectThread(newThreadID)
-			s.setToast("已创建分支会话")
+			s.setToast(doneText)
 		})
 	}()
 }
 
 // branchOrCreateThread 分支到 messageID（为空时新建会话），并刷新该项目的会话列表，返回新会话 ID。
-func (s *chatState) branchOrCreateThread(ctx context.Context, tid, projectID, provider, messageID string) (string, error) {
+// 没有可复制的助手最终答复锚点，或指定了 messageID 但后端 BranchThread 失败时，若带入了历史摘要，
+// 则新建会话并把摘要作为首条上下文发送；degraded 为真表示走了这条「摘要上下文」路径。
+func (s *chatState) branchOrCreateThread(ctx context.Context, tid, projectID, provider, messageID, history string) (string, bool, error) {
 	var newThreadID string
 	var err error
+	degraded := false
+	carryContext := func(id string) error {
+		if strings.TrimSpace(history) == "" {
+			return nil
+		}
+		if _, sendErr := s.client.Send(ctx, id, branchContextText(history)); sendErr != nil {
+			return sendErr
+		}
+		degraded = true
+		return nil
+	}
 	if messageID == "" {
 		newThreadID, err = s.client.CreateThread(ctx, projectID, provider)
+		if err == nil {
+			// 锚点之前没有助手最终答复（例如首条提问之后的第一条回复）：没有可复制的历史锚点，
+			// 只能把此前对话摘要作为首条上下文带进新会话。
+			if sendErr := carryContext(newThreadID); sendErr != nil {
+				return "", true, fmt.Errorf("带入历史摘要失败：%w", sendErr)
+			}
+		}
 	} else {
 		newThreadID, err = s.client.BranchThread(ctx, tid, messageID)
 	}
 	if err != nil {
-		return "", err
+		// 既有后端只支持从助手最终答复复制历史；遇到不支持的后端时退化为新会话 + 历史摘要。
+		if messageID == "" || strings.TrimSpace(history) == "" {
+			return "", false, err
+		}
+		var createErr error
+		newThreadID, createErr = s.client.CreateThread(ctx, projectID, provider)
+		if createErr != nil {
+			return "", false, fmt.Errorf("%w（降级新建失败：%v）", err, createErr)
+		}
+		if sendErr := carryContext(newThreadID); sendErr != nil {
+			return "", true, fmt.Errorf("%w（降级发送历史摘要失败：%v）", err, sendErr)
+		}
 	}
 
 	if projectID != "" {
@@ -309,7 +356,7 @@ func (s *chatState) branchOrCreateThread(ctx context.Context, tid, projectID, pr
 			s.mu.Unlock()
 		}
 	}
-	return newThreadID, nil
+	return newThreadID, degraded, nil
 }
 
 // editAnchorID 返回该消息之前最近的助手最终答复 ID；没有则返回空（表示需要新建会话）。
@@ -428,7 +475,7 @@ func (s *chatState) submitInlineEdit(msgID, text string) {
 	go func() {
 		defer s.endMessageBranch(msgID)
 		ctx := context.Background()
-		newThreadID, err := s.branchOrCreateThread(ctx, tid, projectID, provider, anchorID)
+		newThreadID, _, err := s.branchOrCreateThread(ctx, tid, projectID, provider, anchorID, "")
 		if err != nil {
 			s.setToast("分支失败：" + err.Error())
 			return
@@ -638,7 +685,7 @@ func renderBranchActionButton(c *ui.Context, s *chatState, m Message) {
 	appPopover(c.Key("branch-popover-"+m.ID), btn, open, nil, func() {
 		popoverCard(c, ui.Column(c.Key("branch-popover-body-"+m.ID)).Gap(Space3).Padding(Space3).MaxWidth(branchPopoverMaxWidth)).Children(func() {
 			ui.Text(c, "从这条回复分支？").FontSize(uiFont(TypeBody)).FontWeight(600).TextColor(ThemePrimaryText(c))
-			ui.Text(c, "新会话将包含到这条回复为止的对话。").
+			ui.Text(c, "新会话将包含到这条回复为止的对话，原会话保持不变。").
 				FontSize(uiFont(TypeFootnote)).
 				LineHeight(1.4).
 				TextColor(ThemeSecondaryText(c))
