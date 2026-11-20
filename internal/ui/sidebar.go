@@ -332,9 +332,11 @@ type sidebarSnapshot struct {
 	projectNames      map[string]string
 	chatsTopThreads   []Thread
 	chatsBeesByParent map[string][]Thread
-	activityGroups    []activityGroup
-	activityMinute    time.Time
-	activityCached    bool
+	localPiThreads    []Thread // 本地 pi 历史会话，来自后台扫描缓存的只读副本
+
+	activityGroups []activityGroup
+	activityMinute time.Time
+	activityCached bool
 }
 
 func (snap *sidebarSnapshot) ensureActivityGroups(now time.Time) []activityGroup {
@@ -443,6 +445,20 @@ func (s *chatState) buildSidebarSnapshot(key sidebarSnapshotKey, now time.Time) 
 		chatsTopThreads = SortThreads(chatsTopThreads)
 	}
 
+	// 本地 pi 会话单独成组：只读后台扫描缓存，不在渲染帧里读磁盘。
+	// 搜索词非空时按标题收窄，和项目内会话保持一致的筛选体验。
+	localPiThreads := localPiThreadsFromSource(s.localPiSource)
+	if q := getSearchQuery(s); q != nil && strings.TrimSpace(*q) != "" {
+		lowerQuery := strings.ToLower(strings.TrimSpace(*q))
+		filtered := localPiThreads[:0:0]
+		for _, th := range localPiThreads {
+			if strings.Contains(strings.ToLower(th.Title), lowerQuery) {
+				filtered = append(filtered, th)
+			}
+		}
+		localPiThreads = filtered
+	}
+
 	return &sidebarSnapshot{
 		key:               key,
 		projects:          projects,
@@ -455,6 +471,7 @@ func (s *chatState) buildSidebarSnapshot(key sidebarSnapshotKey, now time.Time) 
 		projectNames:      projectNames,
 		chatsTopThreads:   chatsTopThreads,
 		chatsBeesByParent: chatsBeesByParent,
+		localPiThreads:    localPiThreads,
 	}
 }
 
@@ -726,6 +743,22 @@ func renderSidebar(c *ui.Context, s *chatState) {
 					EmptyState(c, EmptyStateProps{Title: "暂无项目", Compact: true}).Padding(Space5, Space5)
 				}
 				return
+			}
+
+			// 分组标题：项目树里的会话都来自 pigo 自己的 sqlite。
+			if len(projects) > 0 {
+				ui.Row(c.Key("pigo-section-header")).
+					Height(m.rowHeight).
+					Padding(0, threadPadX).
+					Margin(1, ListInset, 1, ListInset).
+					AlignItems(ui.Center).
+					Children(func() {
+						ui.Text(c, "Pigo 会话").
+							FontSize(sidebarFont(FontSizeProjectName)).
+							TextColor(ThemeSecondaryText(c)).
+							Grow(1).
+							SingleLine()
+					})
 			}
 
 			renderedProject := false
@@ -1256,6 +1289,9 @@ func renderSidebar(c *ui.Context, s *chatState) {
 					Height(projectGap)
 			}
 
+			// 本地 pi 历史：来自后台扫描缓存，与 pigo 会话分组显示。
+			renderSidebarLocalPiSection(c, s, snap, selectedID)
+
 			// 过滤把「对话」段和所有项目会话都收窄掉时，明确告诉用户列表为空的原因。
 			if filter != sidebarFilterAll && !renderedProject && len(threadsByProj[chatsProjID]) == 0 {
 				EmptyState(c, EmptyStateProps{Title: "没有符合过滤的会话", Compact: true}).Padding(Space1, sidebarEmptyPadX)
@@ -1349,11 +1385,18 @@ func renderSidebarThreadRow(c *ui.Context, s *chatState, o sidebarThreadRowOptio
 	}
 	focusRing(c, row)
 
-	row.ContextMenu(threadContextMenu(c, s, o.projectID, thVal))
+	if !IsLocalPiID(thVal.ID) {
+		row.ContextMenu(threadContextMenu(c, s, o.projectID, thVal))
+	}
 
 	if row.Clicked() {
 		s.closeWorkspace()
-		s.selectThread(thVal.ID)
+		if IsLocalPiID(thVal.ID) {
+			// 本地 pi 会话不在 pigo sqlite 里：先采用为绑定 jsonl 的 pigo 线程，再选中。
+			s.openLocalPiThread(thVal.ID)
+		} else {
+			s.selectThread(thVal.ID)
+		}
 	}
 
 	row.Children(func() {

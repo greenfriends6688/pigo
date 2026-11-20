@@ -113,6 +113,13 @@ type App struct {
 	logOut  io.Writer
 	// retention 是 bee 消息保留任务的后台调度器：启动 2 分钟后跑第一次，之后每 24 小时一次。
 	retention *messageRetentionScheduler
+	// piSessions 是本地 pi jsonl 历史会话的后台扫描来源，供侧栏只读展示。
+	piSessions *PiSessionSource
+}
+
+// LocalPiSource 返回本地 pi 会话来源，供界面通过 WithLocalPiSource 注入。
+func (a *App) LocalPiSource() *PiSessionSource {
+	return a.piSessions
 }
 
 // Client 获取界面层 Client 适配器实例。
@@ -136,6 +143,10 @@ func (a *App) RecoveredStoreBackupPath() string {
 
 // Close 关闭应用资源，关闭顺序为 bee 消息保留 -> 旧收件箱迁移 -> 待处理事件接线 -> mcpProxy.Close -> mcpHub.Close -> mcp.Close -> scheduler.Stop -> kanban.Close -> kanbanLeader.Close -> swarmPipeline.Stop -> swarm.Stop -> remote.Stop -> hub.Close -> backend.Close -> store.Close -> 日志文件关闭。
 func (a *App) Close() error {
+	// 本地 pi 会话扫描写索引缓存，先停它再关闭 store。
+	if a.piSessions != nil {
+		a.piSessions.Stop()
+	}
 	if a.quotaCancel != nil {
 		a.quotaCancel()
 	}
@@ -1205,6 +1216,9 @@ func Open(opts Options) (*App, error) {
 	appInstanceMu.Unlock()
 	migrateOwned = false
 	modelsOwned = false
+	// 本地 pi 会话：后台扫描 ~/.pi/agent/sessions，侧栏只读缓存。
+	appInstance.piSessions = NewPiSessionSource(backend, "")
+	appInstance.piSessions.Start(context.Background())
 	// 内置「对话」项目：无论总管是否启用都在后端可用后确保存在，供随手问答会话使用。
 	ensureChatsProject(context.Background(), backend, client, opts.DataDir)
 

@@ -34,6 +34,8 @@ type threadInit struct {
 	parentThreadID string
 	isHelper       bool
 	title          string
+	// sessionID 用于把已有 pi 会话接入 pigo：真源仍是 jsonl，pi 下一轮用 --session 恢复它。
+	sessionID string
 }
 
 // createThread 创建新线程；userInitiated 表示用户主动新建（threads.create）。
@@ -294,6 +296,7 @@ func (b *MemoryBackend) createThread(ctx context.Context, params wire.ThreadCrea
 		parentThreadID: init.parentThreadID,
 		isHelper:       init.isHelper,
 		dormantAt:      nil,
+		sessionID:      init.sessionID,
 	}
 	if params.ActionID != "" {
 		b.actionThreads[params.ActionID] = threadID
@@ -305,7 +308,7 @@ func (b *MemoryBackend) createThread(ctx context.Context, params wire.ThreadCrea
 	b.mu.Unlock()
 
 	if s != nil {
-		storeThread := threadToStore(summary, "", sortOrder)
+		storeThread := threadToStore(summary, init.sessionID, sortOrder)
 		storeThread.IsProvisional = isProvisional
 		if err := s.CreateThread(ctx, storeThread); err != nil {
 			b.mu.Lock()

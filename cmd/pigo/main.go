@@ -407,9 +407,9 @@ func main() {
 			}
 			if !pigoui.HasChatWindow() {
 				if newThread {
-					pigoui.OpenNewThreadWindow(a.Client(), title, pigoui.WithSettings(*dataFlag, lockedKeys), pigoui.WithLaunchMode(string(permMode)), pigoui.WithUIStatePersistence())
+					pigoui.OpenNewThreadWindow(a.Client(), title, pigoui.WithSettings(*dataFlag, lockedKeys), pigoui.WithLaunchMode(string(permMode)), pigoui.WithUIStatePersistence(), pigoui.WithLocalPiSource(a.LocalPiSource()))
 				} else {
-					pigoui.OpenThreadWindow(a.Client(), "", title, pigoui.WithSettings(*dataFlag, lockedKeys), pigoui.WithLaunchMode(string(permMode)), pigoui.WithUIStatePersistence())
+					pigoui.OpenThreadWindow(a.Client(), "", title, pigoui.WithSettings(*dataFlag, lockedKeys), pigoui.WithLaunchMode(string(permMode)), pigoui.WithUIStatePersistence(), pigoui.WithLocalPiSource(a.LocalPiSource()))
 				}
 			} else {
 				win := mygo.FocusedWindow()
@@ -491,7 +491,7 @@ func main() {
 		pigoui.InstallAppMenu()
 		startuptrace.Mark("app menu installed")
 		// 主窗口开启界面状态持久化：启动时恢复侧边栏宽度与显隐，变化时写回 ui-state.json。
-		pigoui.OpenThreadWindow(a.Client(), "", title, pigoui.WithSettings(*dataFlag, lockedKeys), pigoui.WithLaunchMode(string(permMode)), pigoui.WithUIStatePersistence(), pigoui.WithOnboarding(autoOpen))
+		pigoui.OpenThreadWindow(a.Client(), "", title, pigoui.WithSettings(*dataFlag, lockedKeys), pigoui.WithLaunchMode(string(permMode)), pigoui.WithUIStatePersistence(), pigoui.WithLocalPiSource(a.LocalPiSource()), pigoui.WithOnboarding(autoOpen))
 		startuptrace.Mark("window created")
 		cleanupNative, trayActive, sendOwnerNotification = setupNative(a.Hub(), a.Client(), *dataFlag, cfg, showWindow, pigoui.ActivateThread, onForceQuit)
 		// 总管汇报走同一个通知器：同一时段的多条通知合并成一条；未接入时 notify_owner 会返回明确错误。
