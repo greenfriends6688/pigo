@@ -195,7 +195,7 @@ func buildRoot(client Client, opts ...Option) (*chatState, func(c *ui.Context)) 
 				}
 			} else if view != "chat" && c.Shortcut(0, ui.KeyEscape) {
 				// 看板的快速添加与搜索框先消费 Esc（取消输入或清空搜索），工作区保持打开。
-				if (view != "tasks" && view != "automations") || (view == "automations" && !handleAutomationEscape(state) && !consumeKanbanEscape(state)) || (view == "tasks" && !consumeKanbanEscape(state)) {
+				if view != "tasks" || !consumeKanbanEscape(state) {
 					state.closeWorkspace()
 					view = "chat"
 				}

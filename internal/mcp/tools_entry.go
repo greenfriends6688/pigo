@@ -34,7 +34,7 @@ type toolFamily struct {
 }
 
 // toolFamilies 是全部入口工具族，顺序与注册顺序一致。
-var toolFamilies = []*toolFamily{kanbanFamily, automationFamily, memoryFamily}
+var toolFamilies = []*toolFamily{kanbanFamily, memoryFamily}
 
 // actionOf 把内部工具名还原成入口操作名。
 func (f *toolFamily) actionOf(toolName string) (string, bool) {

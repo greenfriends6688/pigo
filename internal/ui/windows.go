@@ -479,7 +479,6 @@ func (s *chatState) close() {
 	stopKanbanWatch(s)
 	stopStewardBoardWatch(s)
 	stopStewardTaskWatch(s)
-	stopAutomationWatch(s)
 	// 收件箱订阅与补拉定时器同样持有 *chatState，关窗时一并注销。
 	stopAttentionWatch(s)
 	kanbanMu.Lock()
@@ -506,9 +505,6 @@ func (s *chatState) close() {
 	kanbanMu.Lock()
 	delete(kanbanStates, s)
 	kanbanMu.Unlock()
-	automationMu.Lock()
-	delete(automationStates, s)
-	automationMu.Unlock()
 	workspaceMu.Lock()
 	delete(workspaceStates, s)
 	workspaceMu.Unlock()

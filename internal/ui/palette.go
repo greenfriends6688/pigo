@@ -244,14 +244,6 @@ func buildPaletteItems(s *chatState) []paletteItem {
 			},
 		},
 		paletteItem{
-			id:    "cmd-open-automations",
-			kind:  "command",
-			title: "打开自动化",
-			run: func(cs *chatState) {
-				cs.openTasksWindow("automations")
-			},
-		},
-		paletteItem{
 			id:         "cmd-toggle-terminal",
 			shortcutID: "toggle-terminal",
 			kind:       "command",
@@ -294,20 +286,6 @@ func buildPaletteItems(s *chatState) []paletteItem {
 			})
 		}},
 	)
-	if automationCanCreate(s) {
-		items = append(items, paletteItem{id: "cmd-new-automation", kind: "command", title: "新建自动化", run: func(cs *chatState) {
-			paletteWithTasksWindow(cs, "automations", func(ts *chatState) {
-				ks := getKanbanState(ts)
-				kanbanMu.Lock()
-				scopeID := ks.scopeID
-				kanbanMu.Unlock()
-				if scopeID == "" {
-					scopeID = cs.currentWorkspaceProjectID()
-				}
-				requestNewAutomation(ts, scopeID, nil)
-			})
-		}})
-	}
 	ts := paletteTasksState(s)
 	var focused KanbanTask
 	kanbanKeyboardMu.Lock()

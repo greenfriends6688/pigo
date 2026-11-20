@@ -24,8 +24,7 @@ import (
 // 决定最后一个窗口关闭后是退出还是留在后台。
 // sendOwnerNotification 是总管汇报的桌面通知发送函数，调用方交给 app.App.SetOwnerNotifier；
 // 总管只在桌面端才有通知器，其它启动方式不调用它。
-// sendAutomationNotification 是自动化运行成功的通知发送函数，调用方交给 app.App.SetAutomationNotifier。
-func setupNative(hub *remote.StreamHub, client *app.Client, dataDir string, cfg config.Config, showWindow func(), activateThread func(threadID string), onForceQuit func()) (cleanup func(), trayActive bool, sendOwnerNotification func(title, body, threadID string) error, sendAutomationNotification func(title, body, threadID string) error) {
+func setupNative(hub *remote.StreamHub, client *app.Client, dataDir string, cfg config.Config, showWindow func(), activateThread func(threadID string), onForceQuit func()) (cleanup func(), trayActive bool, sendOwnerNotification func(title, body, threadID string) error) {
 	// Dock 图标设置在主线程上要花几十毫秒，挪到首个聊天窗口绘制完首帧之后再设，不挡首屏。
 	pigoui.AfterFirstFrame(func() {
 		if len(resources.IconPNG) > 0 {
@@ -130,8 +129,6 @@ func setupNative(hub *remote.StreamHub, client *app.Client, dataDir string, cfg 
 	}
 
 	sendOwnerNotification, resetStewardNotifications = ownerNotificationSender(dataDir, cfg, notifier.Notify, isForeground, nil)
-	// 自动化运行成功通知：与「会话已完成」共用 done:<会话 ID> 的 tag，后到的一条覆盖前一条。
-	sendAutomationNotification = automationNotificationSender(dataDir, cfg, notifier.Notify, pigoui.IsViewingThread)
 	// 应用回到前台也说明用户已经看到汇总，清空累积，下一条从「1 条」重新开始。
 	var offActivate func()
 	if mygo.App != nil {
@@ -181,7 +178,7 @@ func setupNative(hub *remote.StreamHub, client *app.Client, dataDir string, cfg 
 		if offActivate != nil {
 			offActivate()
 		}
-	}, tray != nil, sendOwnerNotification, sendAutomationNotification
+	}, tray != nil, sendOwnerNotification
 }
 
 // stewardNotificationID 是总管 owner 通知的固定 id：同一时段的多条通知在系统通知中心
@@ -333,39 +330,6 @@ func ownerNotificationSender(dataDir string, fallback config.Config, notify func
 		return nil
 	}
 	return send, store.reset
-}
-
-// automationNotificationSender 构造自动化运行成功的桌面通知发送函数。
-// 每次发送现读配置，关闭「完成后通知」时不发，改设置后无需重启；用户正在看该会话时
-// （viewing 为真）也不发，避免给眼前正在刷新的内容再弹一条。
-// 通知 id 与「会话已完成」通知相同（done:<会话 ID>），同一会话不会堆出两条通知；
-// 没有会话时用固定 id "automation"。
-func automationNotificationSender(dataDir string, fallback config.Config, notify func(id, title, body string) error, viewing func(threadID string) bool) func(title, body, threadID string) error {
-	if notify == nil {
-		return nil
-	}
-	return func(title, body, threadID string) error {
-		cfg, err := config.Load(dataDir)
-		if err != nil {
-			cfg = fallback
-		}
-		if !cfg.Notifications.NotifyWhenFinished {
-			return nil
-		}
-		if threadID != "" && viewing != nil && viewing(threadID) {
-			return nil
-		}
-		return notify(automationNotificationID(threadID), title, body)
-	}
-}
-
-// automationNotificationID 返回自动化通知在系统通知中心的 id：
-// 有会话时与「会话已完成」共用 done:<会话 ID>，新通知覆盖旧横幅；没有会话时用固定 id。
-func automationNotificationID(threadID string) string {
-	if threadID == "" {
-		return "automation"
-	}
-	return "done:" + threadID
 }
 
 func handleDesktopAlert(dataDir string, fallback config.Config, alert remote.SessionAlert, notify func(id, title, body string) error, playFinishSound func(), playAttentionSound func(), isForeground func() bool) {

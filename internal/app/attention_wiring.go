@@ -2,14 +2,11 @@ package app
 
 import (
 	"context"
-	"fmt"
 	"log"
-	"strings"
 	"sync"
 	"time"
 
 	"pigo/internal/attention"
-	"pigo/internal/automation"
 	"pigo/internal/config"
 	"pigo/internal/kanban"
 	"pigo/internal/remote"
@@ -28,13 +25,6 @@ const (
 	attentionScanTimeout = 30 * time.Second
 	// attentionStalledInterval 是卡住巡检间隔；阈值每次巡检现读配置，改设置后无需重启。
 	attentionStalledInterval = 60 * time.Second
-	// automationNoticeSummaryLimit 是自动化完成通知正文的最大字数，系统通知展示不了长文本。
-	automationNoticeSummaryLimit = 120
-	// hostNoticeTitleMaxRunes 是宿主自拼通知标题的最大字数：通知是 IM 式短消息，
-	// 标题过长在系统通知里会被直接截掉。
-	hostNoticeTitleMaxRunes = 40
-	// hostNoticeBodyMaxRunes 是宿主自拼通知正文的最大字数，避免报错详情把整条通知撑成一大段。
-	hostNoticeBodyMaxRunes = 200
 )
 
 // attentionKanbanDebounce 是看板变更的合并窗口，避免一次批量移动触发多次全量扫描；包级变量便于单元测试覆盖。
@@ -57,8 +47,7 @@ type attentionWiringOptions struct {
 	// Sessions 提供会话运行状态与最近一次文件改动时刻。
 	Sessions sessionProgressSource
 	// DataDir 是配置目录，卡住巡检每次从这里现读阈值与开关。
-	DataDir              string
-	AppendStewardMessage func(context.Context, string, string, string, string) error
+	DataDir string
 	// Notify 在面向用户的看板或 Bee 事件首次写入时发送通知；为空时不发送。
 	Notify func(title, body, threadID string)
 	// Now 提供当前时间，测试可注入；为空时使用 time.Now。
@@ -69,18 +58,15 @@ type attentionWiringOptions struct {
 // hub 观察者回调只更新内存状态并把写库动作投进队列，避免阻塞广播路径；
 // 其余事件源在各自的 goroutine 里读快照并写库。
 type attentionWiring struct {
-	svc                  *attention.Service
-	hub                  *remote.StreamHub
-	kanban               *kanban.Service
-	swarm                *swarm.Manager
-	client               *Client
-	dataDir              string
-	now                  func() time.Time
-	store                *store.Store
-	appendStewardMessage func(context.Context, string, string, string, string) error
-	notify               func(title, body, threadID string)
-	automationResultMu   sync.Mutex
-	automationResults    map[string]struct{}
+	svc     *attention.Service
+	hub     *remote.StreamHub
+	kanban  *kanban.Service
+	swarm   *swarm.Manager
+	client  *Client
+	dataDir string
+	now     func() time.Time
+	store   *store.Store
+	notify  func(title, body, threadID string)
 	// sessions 是会话状态读取入口，无进展看门狗按它确认会话是否仍在跑。
 	sessions sessionProgressSource
 	// runningBees 提供运行中的 bee 快照，测试可注入；为空时读 swarm.Manager。
@@ -105,13 +91,7 @@ type attentionWiring struct {
 	// mergeReviewSnapshot 记录每个 lead 会话下 bee 是否处于待审查状态，用于去重与离开时消解。
 	mergeReviewSnapshot map[string]map[string]bool
 	// noProgress 是无进展看门狗的对象状态表，只在看门狗内读写，受 mu 保护。
-	noProgress map[string]*noProgressState
-	// automationNotify 是自动化运行成功后的桌面通知实现，为空表示未接入桌面端。
-	automationNotify func(title, body, threadID string)
-	// automationStoppedNotified 记录已发过停用通知的自动化 ID，避免重复打扰；
-	// 自动化重新启用后清除，下次再停用还能再通知一次。
-	automationStoppedNotified map[string]struct{}
-
+	noProgress   map[string]*noProgressState
 	removeHub    func()
 	removeKanban func()
 	removeSwarm  func()
@@ -138,25 +118,24 @@ type threadAlertState struct {
 // newAttentionWiring 构造接线，不启动任何订阅。
 func newAttentionWiring(opts attentionWiringOptions) *attentionWiring {
 	return &attentionWiring{
-		svc:                  opts.Service,
-		hub:                  opts.Hub,
-		kanban:               opts.Kanban,
-		swarm:                opts.Swarm,
-		client:               opts.Client,
-		dataDir:              opts.DataDir,
-		now:                  opts.Now,
-		store:                opts.Store,
-		appendStewardMessage: opts.AppendStewardMessage,
-		notify:               opts.Notify,
-		sessions:             opts.Sessions,
-		alerts:               remote.NewSessionAlertDetector(),
-		threads:              make(map[string]*threadAlertState),
-		kanbanSnapshot:       make(map[string]kanbanTaskSnapshot),
-		kanbanGoalSnapshot:   make(map[string]kanbanGoalSnapshot),
-		beeSnapshot:          make(map[string]map[string]string),
-		noProgress:           make(map[string]*noProgressState),
-		queue:                make(chan func(), attentionEventBuffer),
-		done:                 make(chan struct{}),
+		svc:                opts.Service,
+		hub:                opts.Hub,
+		kanban:             opts.Kanban,
+		swarm:              opts.Swarm,
+		client:             opts.Client,
+		dataDir:            opts.DataDir,
+		now:                opts.Now,
+		store:              opts.Store,
+		notify:             opts.Notify,
+		sessions:           opts.Sessions,
+		alerts:             remote.NewSessionAlertDetector(),
+		threads:            make(map[string]*threadAlertState),
+		kanbanSnapshot:     make(map[string]kanbanTaskSnapshot),
+		kanbanGoalSnapshot: make(map[string]kanbanGoalSnapshot),
+		beeSnapshot:        make(map[string]map[string]string),
+		noProgress:         make(map[string]*noProgressState),
+		queue:              make(chan func(), attentionEventBuffer),
+		done:               make(chan struct{}),
 	}
 }
 
@@ -788,227 +767,6 @@ func (w *attentionWiring) observeKanban() {
 	w.removeKanban = w.client.WatchKanban(w.scheduleKanbanScan)
 }
 
-// automationAttentionInput 把自动化运行结算映射成待处理事件输入：
-// 只有失败记 KindAutomationFailed 并唤醒总管；成功不建事件，运行中与其余状态同样不记录。
-func automationAttentionInput(def automation.Definition, run store.AutomationRun) (attention.Input, bool) {
-	// 成功的运行不需要人处理，每次都唤醒总管只会打扰用户，因此不产生注意事件。
-	if run.Status != automation.RunFailed {
-		return attention.Input{}, false
-	}
-	detail := ""
-	if run.Error != nil {
-		detail = *run.Error
-	}
-	enteredAt := run.StartedAt
-	if run.FinishedAt != nil && !run.FinishedAt.IsZero() {
-		enteredAt = *run.FinishedAt
-	}
-	input := attention.Input{
-		Kind:        attention.KindAutomationFailed,
-		SubjectType: attention.SubjectAutomationRun,
-		SubjectID:   run.ID,
-		Title:       def.Name,
-		Detail:      detail,
-		EnteredAt:   enteredAt,
-	}
-	if def.ProjectID != nil {
-		input.ProjectID = *def.ProjectID
-	}
-	if run.ThreadID != nil {
-		input.ThreadID = *run.ThreadID
-	}
-	return input, true
-}
-
-// HandleAutomationRun 是 automation.OnRunSettled 的回调：失败写进待处理事件，
-// 成功发送桌面通知，总管创建的自动化结算后将结果写入总管会话。
-// 本轮之后自动化已停用时额外发一条停用通知：连续失败达到上限、次数上限、停止条件满足与
-// 一次性任务结束后都不会再有新的运行，否则用户完全不知道它已经不跑了。
-func (w *attentionWiring) HandleAutomationRun(def automation.Definition, run store.AutomationRun) {
-	w.appendAutomationResult(def, run)
-	threadID := ""
-	if run.ThreadID != nil {
-		threadID = *run.ThreadID
-	}
-	// 重新启用后清除记录，下次停用重新通知一次。
-	if def.Enabled {
-		w.clearAutomationStoppedNotified(def.ID)
-	}
-	stoppedTitle, stoppedBody, stopped := automationStoppedNotice(def, run)
-	if stopped {
-		if notify := w.automationNotifier(); notify != nil && w.markAutomationStoppedNotified(def.ID) {
-			notify(stoppedTitle, stoppedBody, threadID)
-		}
-	}
-
-	input, ok := automationAttentionInput(def, run)
-	if ok {
-		w.record(input)
-		return
-	}
-	if stopped {
-		// 停用通知已经说明了本轮结果，不再重复发成功通知。
-		return
-	}
-	title, body, ok := automationSuccessNotice(def, run)
-	if !ok {
-		return
-	}
-	if notify := w.automationNotifier(); notify != nil {
-		notify(title, body, threadID)
-	}
-}
-
-func (w *attentionWiring) appendAutomationResult(def automation.Definition, run store.AutomationRun) {
-	if def.Spec.Origin != "steward" || (run.Status != automation.RunSucceeded && run.Status != automation.RunFailed) || run.ID == "" || w.store == nil || w.appendStewardMessage == nil {
-		return
-	}
-	cfg, err := config.Load(w.dataDir)
-	if err != nil || !cfg.Orchestration.Steward.Enabled {
-		return
-	}
-	w.automationResultMu.Lock()
-	defer w.automationResultMu.Unlock()
-	if _, ok := w.automationResults[run.ID]; ok {
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), attentionWriteTimeout)
-	defer cancel()
-	feedID, _, err := w.store.GetSetting(ctx, "steward.feed_thread_id")
-	if err != nil || feedID == "" {
-		log.Printf("前台读取自动化结果会话失败: %v", err)
-		return
-	}
-	text := def.Name + "\n"
-	if run.Status == automation.RunSucceeded {
-		if run.ResultSummary != nil {
-			text += *run.ResultSummary
-		}
-	} else {
-		reason := ""
-		if run.Error != nil {
-			reason = *run.Error
-		}
-		text = fmt.Sprintf("自动化「%s」没能完成：%s", def.Name, reason)
-	}
-	if err := w.appendStewardMessage(ctx, feedID, "system", "steward_result", text); err != nil {
-		log.Printf("前台写入自动化结果失败: %v", err)
-		return
-	}
-	if w.automationResults == nil {
-		w.automationResults = make(map[string]struct{})
-	}
-	w.automationResults[run.ID] = struct{}{}
-}
-
-// automationNotifier 返回当前的自动化通知实现，并发安全。
-func (w *attentionWiring) automationNotifier() func(title, body, threadID string) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.automationNotify
-}
-
-// markAutomationStoppedNotified 记录某个自动化已发过停用通知；已经记录过时返回 false。
-func (w *attentionWiring) markAutomationStoppedNotified(id string) bool {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.automationStoppedNotified == nil {
-		w.automationStoppedNotified = make(map[string]struct{})
-	}
-	if _, ok := w.automationStoppedNotified[id]; ok {
-		return false
-	}
-	w.automationStoppedNotified[id] = struct{}{}
-	return true
-}
-
-// clearAutomationStoppedNotified 在自动化重新启用后清除停用通知记录。
-func (w *attentionWiring) clearAutomationStoppedNotified(id string) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	delete(w.automationStoppedNotified, id)
-}
-
-// automationStoppedNotice 判定本轮之后自动化是否已经停用，并组装停用通知文本。
-// 用户手动暂停也会把 Enabled 改成 false，但 Status 为 paused 且没有停止原因，不属于自动停用；
-// 连续失败、次数上限、停止条件与一次性任务结束都会把 Status 改成 failed/completed。
-// 正文优先用停止原因，其次用本轮错误，都没有时给通用说明。
-func automationStoppedNotice(def automation.Definition, run store.AutomationRun) (title, body string, ok bool) {
-	if def.Enabled {
-		return "", "", false
-	}
-	stopped := strings.TrimSpace(def.Spec.State.StopReason) != "" ||
-		def.Status == automation.StatusFailed || def.Status == automation.StatusCompleted
-	if !stopped {
-		return "", "", false
-	}
-	body = strings.TrimSpace(def.Spec.State.StopReason)
-	if body == "" && run.Error != nil {
-		body = strings.TrimSpace(*run.Error)
-	}
-	if body == "" {
-		body = "已达到停止条件"
-	}
-	return truncateHostNotice("自动化已停止："+def.Name, hostNoticeTitleMaxRunes),
-		truncateNoticeText(body, hostNoticeBodyMaxRunes), true
-}
-
-// setAutomationNotify 设置自动化完成通知的实现，并发安全；传 nil 表示未接入。
-func (w *attentionWiring) setAutomationNotify(fn func(title, body, threadID string)) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.automationNotify = fn
-}
-
-// automationSuccessNotice 组装自动化成功运行的通知标题与正文。
-// 只有成功状态才通知：失败走待处理事件唤醒总管，运行中与其余状态不打扰用户。
-// 正文优先用运行结果摘要，没有摘要时退回「运行完成」。
-func automationSuccessNotice(def automation.Definition, run store.AutomationRun) (title, body string, ok bool) {
-	if run.Status != automation.RunSucceeded {
-		return "", "", false
-	}
-	body = "运行完成"
-	if run.ResultSummary != nil {
-		if summary := truncateNoticeText(*run.ResultSummary, automationNoticeSummaryLimit); summary != "" {
-			body = summary
-		}
-	}
-	return truncateHostNotice("自动化完成："+def.Name, hostNoticeTitleMaxRunes), body, true
-}
-
-// truncateHostNotice 按字数把文本压成一行并截断到不超过 limit，超出时用省略号占最后一位。
-// 与 truncateNoticeText 的区别是截断后的长度（含省略号）也不超过 limit，
-// 确保系统通知不会截掉省略号。
-func truncateHostNotice(text string, limit int) string {
-	text = strings.Join(strings.Fields(text), " ")
-	runes := []rune(text)
-	if len(runes) <= limit {
-		return text
-	}
-	if limit <= 0 {
-		return ""
-	}
-	if limit == 1 {
-		return "…"
-	}
-	return string(runes[:limit-1]) + "…"
-}
-
-// truncateNoticeText 把多行摘要压成一行并按字数截断，超出上限时补省略号。
-// 系统通知只显示一两行，摘要里的换行和多余空白只会浪费展示空间。
-func truncateNoticeText(text string, limit int) string {
-	text = strings.Join(strings.Fields(text), " ")
-	if text == "" {
-		return ""
-	}
-	runes := []rune(text)
-	if len(runes) <= limit {
-		return text
-	}
-	return string(runes[:limit]) + "…"
-}
-
-// beeFailure 描述一条 bee 失败事件。
 type beeFailure struct {
 	SubjectID string
 	ThreadID  string

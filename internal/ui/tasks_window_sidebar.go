@@ -37,15 +37,10 @@ func renderTasksWindowSidebar(c *ui.Context, s *chatState, ks *kanbanState, p ka
 	kanbanMu.Lock()
 	destination, viewFilter := ks.destination, ks.viewFilter
 	kanbanMu.Unlock()
-	unread, known := automationScopeUnread(s)
-	if !known {
-		unread = 0
-	}
 	ui.Column(c.Key("tasks-sidebar")).Label("tasks-sidebar").Width(TasksSidebarWidth).FillHeight().Background(ThemeSidebarBg(c)).Padding(Space3).Gap(Space5).Children(func() {
 		ui.Box(c.Key("tasks-sidebar-titlebar")).Height(HeaderHeight).FillWidth().DragWindow()
 		ui.Column(c.Key("tasks-sidebar-destinations")).FillWidth().Children(func() {
 			tasksDestinationRow(c, s, destination, "tasks", "任务", IconColumns3(), 0)
-			tasksDestinationRow(c, s, destination, "automations", "自动化", IconByName("automation"), unread)
 		})
 		_, height := c.Size()
 		ui.Column(c.Key("tasks-sidebar-projects")).MaxHeight(max(0, height/3)).FillWidth().Children(func() {
@@ -60,51 +55,47 @@ func renderTasksWindowSidebar(c *ui.Context, s *chatState, ks *kanbanState, p ka
 				}
 			})
 		})
-		if p.destination == "automations" {
-			renderAutomationSidebarSection(c, s)
-		} else {
-			ui.Column(c.Key("tasks-sidebar-views")).FillWidth().Children(func() {
-				tasksSidebarRow(c, "tasks-sidebar-all-tasks", "全部任务", 0, p.goalID == "" && viewFilter == "", nil, func() {
-					kanbanMu.Lock()
-					ks.goalID, ks.viewFilter = "", ""
-					kanbanMu.Unlock()
-					s.invalidate()
-				})
-				tasksSidebarRow(c, "tasks-sidebar-attention", "待你处理的任务", tasksAttentionCount(p.board), viewFilter == "attention", nil, func() {
-					kanbanMu.Lock()
-					ks.goalID, ks.viewFilter = "", "attention"
-					kanbanMu.Unlock()
-					s.invalidate()
-				})
-				if len(p.board.Goals) > 0 {
-					ui.Column(c.Key("tasks-sidebar-goals")).FillWidth().Padding(Space5, 0, 0, 0).Children(func() {
-						ui.Text(c, "目标").FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
-						for _, goal := range p.board.Goals {
-							goal := goal
-							title := goal.Title
-							if title == "" {
-								title = goal.Prompt
-							}
-							var confirm func()
-							if goal.Status == "plan_review" {
-								confirm = func() {
-									kanbanMu.Lock()
-									ks.goalID, ks.viewFilter, ks.goalDetailOpen = goal.ID, "", true
-									kanbanMu.Unlock()
-									s.invalidate()
-								}
-							}
-							tasksSidebarRow(c, "tasks-sidebar-goal-"+goal.ID, title, 0, p.goalID == goal.ID, confirm, func() {
+		ui.Column(c.Key("tasks-sidebar-views")).FillWidth().Children(func() {
+			tasksSidebarRow(c, "tasks-sidebar-all-tasks", "全部任务", 0, p.goalID == "" && viewFilter == "", nil, func() {
+				kanbanMu.Lock()
+				ks.goalID, ks.viewFilter = "", ""
+				kanbanMu.Unlock()
+				s.invalidate()
+			})
+			tasksSidebarRow(c, "tasks-sidebar-attention", "待你处理的任务", tasksAttentionCount(p.board), viewFilter == "attention", nil, func() {
+				kanbanMu.Lock()
+				ks.goalID, ks.viewFilter = "", "attention"
+				kanbanMu.Unlock()
+				s.invalidate()
+			})
+			if len(p.board.Goals) > 0 {
+				ui.Column(c.Key("tasks-sidebar-goals")).FillWidth().Padding(Space5, 0, 0, 0).Children(func() {
+					ui.Text(c, "目标").FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
+					for _, goal := range p.board.Goals {
+						goal := goal
+						title := goal.Title
+						if title == "" {
+							title = goal.Prompt
+						}
+						var confirm func()
+						if goal.Status == "plan_review" {
+							confirm = func() {
 								kanbanMu.Lock()
-								ks.goalID, ks.viewFilter, ks.goalDetailOpen = goal.ID, "", false
+								ks.goalID, ks.viewFilter, ks.goalDetailOpen = goal.ID, "", true
 								kanbanMu.Unlock()
 								s.invalidate()
-							})
+							}
 						}
-					})
-				}
-			})
-		}
+						tasksSidebarRow(c, "tasks-sidebar-goal-"+goal.ID, title, 0, p.goalID == goal.ID, confirm, func() {
+							kanbanMu.Lock()
+							ks.goalID, ks.viewFilter, ks.goalDetailOpen = goal.ID, "", false
+							kanbanMu.Unlock()
+							s.invalidate()
+						})
+					}
+				})
+			}
+		})
 	})
 }
 

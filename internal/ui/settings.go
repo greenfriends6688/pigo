@@ -940,10 +940,6 @@ func settingsPages() []settingsNavDef {
 			},
 		},
 		{
-			id: "steward", title: "总管", group: "代理", icon: pageSteward.Icon,
-			keywords: []string{"steward", "watchdog", "triage", "escalate", "dispatcher", "follow-up", "默默", "总管", "昵称", "跟进者", "总调度", "待处理", "分诊", "值守", "moco", "看门狗", "安静时段", "免打扰"},
-		},
-		{
 			id:    "extensions",
 			title: "扩展",
 			group: "代理",

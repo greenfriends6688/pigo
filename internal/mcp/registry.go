@@ -20,10 +20,9 @@ type ToolHandler func(tc ToolContext, args map[string]any) ToolResult
 
 // 工具能力分组常量。Capability 为空的工具无需能力校验。
 const (
-	CapKanban     = "kanban"
-	CapContext    = "context"
-	CapAutomation = "automation"
-	CapMemory     = "memory"
+	CapKanban  = "kanban"
+	CapContext = "context"
+	CapMemory  = "memory"
 )
 
 // capabilityAlwaysEnabled 判断能力分组是否不受 CapabilityEnabled 裁剪。
@@ -61,7 +60,6 @@ func newRegistry(s *Server) *Registry {
 	}
 	r.registerContextTools(s)
 	r.registerSessionTools(s)
-	r.registerAutomationTools(s)
 	r.registerSwarmTools(s)
 	r.registerSwarmReportTools(s)
 	r.registerMemoryTools(s)

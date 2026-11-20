@@ -1151,22 +1151,6 @@ type Client interface {
 	ReplanGoal(ctx context.Context, goalID, feedback string, revision int) (KanbanGoal, error)
 	// WatchKanban 看板任一变更时回调，可能来自任意 goroutine。
 	WatchKanban(onChange func()) (stop func())
-	// Automations 获取指定项目的自动化列表。
-	Automations(ctx context.Context, projectID string) ([]Automation, error)
-	// CreateAutomation 创建自动化任务。
-	CreateAutomation(ctx context.Context, in AutomationInput) (Automation, error)
-	// UpdateAutomation 更新自动化任务。
-	UpdateAutomation(ctx context.Context, id string, in AutomationInput, revision int) (Automation, error)
-	// DeleteAutomation 删除自动化任务。
-	DeleteAutomation(ctx context.Context, id string) error
-	// RunAutomation 立即触发运行一次自动化任务。
-	RunAutomation(ctx context.Context, id string) (AutomationRun, error)
-	// AutomationRuns 获取指定自动化任务的历史运行记录。
-	AutomationRuns(ctx context.Context, id string, limit int) ([]AutomationRun, error)
-	// AutomationSchedulerStatus 获取当前实例的定时调度锁状态。
-	AutomationSchedulerStatus(ctx context.Context) (AutomationSchedulerStatus, error)
-	// WatchAutomations 在配置或运行记录变化时回调，可能来自任意 goroutine。
-	WatchAutomations(onChange func()) (stop func())
 	// Swarm 获取指定会话的 Swarm 状态。
 	Swarm(ctx context.Context, threadID string) (SwarmState, error)
 	// SetSwarmEnabled 设置会话是否开启 Swarm 多 bee 协作。

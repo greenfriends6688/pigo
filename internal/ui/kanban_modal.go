@@ -273,16 +273,8 @@ func renderTasksWindowHeader(c *ui.Context, s *chatState, ks *kanbanState, p kan
 				s.invalidate()
 			}
 		}
-		query := p.automationSearch
-		if p.destination != "automations" {
-			query = ks.searchText
-		}
-		kanbanSearchRow(c, s, ks, &query)
-		if p.destination == "automations" {
-			renderTasksAutomationCreate(c, s, p.scopeID)
-		} else {
-			kanbanCreateMenu(c, s, ks)
-		}
+		kanbanSearchRow(c, s, ks, &ks.searchText)
+		kanbanCreateMenu(c, s, ks)
 	})
 }
 
@@ -311,52 +303,6 @@ type kanbanModalBodyProps struct {
 	rescueMenuTaskID string
 	deleteTaskID     string
 	interruptTaskID  string
-}
-
-func renderTasksAutomationCreate(c *ui.Context, s *chatState, scopeID string) {
-	as := getAutomationState(s)
-	button := Button(c.Key("tasks-new-automation"), ButtonOpts{Text: "新建", Label: "新建自动化", Disabled: !automationCanCreate(s), Variant: ButtonPrimary, OnClick: func() {
-		requestNewAutomation(s, scopeID, func(onChosen func(string)) {
-			as.pendingProjectChoice = onChosen
-			as.chooseProjectOpen = true
-			as.projectListState().reset()
-		})
-	}})
-	host := c.Services()
-	appPopover(c, button, &as.chooseProjectOpen, nil, func() {
-		items := make([]searchListItem, 0, len(s.projects))
-		for _, project := range s.projects {
-			items = append(items, searchListItem{ID: project.ID, Title: project.Name})
-		}
-		popoverCard(c, ui.Column(c.Key("tasks-automation-project-menu"))).
-			Width(320).
-			Padding(Space2).
-			Gap(Space1).
-			Children(func() {
-				searchList(c, searchListProps{
-					Key:         "tasks-automation-project",
-					Label:       "搜索项目",
-					Placeholder: "选择项目…",
-					Empty:       "无匹配项目",
-					Items:       items,
-					State:       as.projectListState(),
-					OnSelect: func(id string) {
-						choose := as.pendingProjectChoice
-						as.pendingProjectChoice = nil
-						as.chooseProjectOpen = false
-						if choose != nil {
-							choose(id)
-						}
-					},
-					OnDismiss: func() {
-						as.chooseProjectOpen = false
-						as.pendingProjectChoice = nil
-						host.Invalidate()
-					},
-					Invalidate: host.Invalidate,
-				})
-			})
-	})
 }
 
 func kanbanCreateMenu(c *ui.Context, s *chatState, ks *kanbanState) {
@@ -515,19 +461,6 @@ func renderKanbanModalBody(c *ui.Context, s *chatState, ks *kanbanState, p kanba
 							Variant: ButtonPrimary,
 						})
 					})
-			}
-
-			// 2. 自动化视图：直接嵌入现有的自动化工作区
-			if p.destination == "automations" {
-				ui.Column(c.Key("kanban-automations-embed")).Grow(1).FillWidth().MinWidth(0).Transition(motionDialog(c)).Children(func() {
-					renderAutomationWorkspaceInScope(c, s, automationWorkspaceProps{ScopeID: p.scopeID, SearchText: p.automationSearch, ClearSearch: func() {
-						kanbanMu.Lock()
-						ks.automationSearch = ""
-						kanbanMu.Unlock()
-						s.invalidate()
-					}})
-				})
-				return
 			}
 
 			if p.errMsg != "" && (len(p.board.Tasks) > 0 || len(p.board.Goals) > 0) {

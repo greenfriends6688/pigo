@@ -52,7 +52,7 @@ func getWorkspaceState(s *chatState) *workspaceState {
 	return st
 }
 
-// openWorkspace 打开指定工作区视图（"tasks" 或 "automations"）。
+// openWorkspace 打开指定工作区视图（"tasks"）。
 // 若 projectID 为空，则优先取当前选中会话所属的项目，再不行就取 s.projects 的第一个。
 func (s *chatState) openWorkspace(view string) {
 	if s == nil {
@@ -66,10 +66,6 @@ func (s *chatState) openWorkspace(view string) {
 	if view != "tasks" {
 		stopKanbanWatch(s)
 	}
-	if view != "automations" {
-		stopAutomationWatch(s)
-	}
-
 	s.mu.Lock()
 	selectedTid := s.selectedThreadID
 	threads := make([]Thread, len(s.threads))
@@ -116,7 +112,6 @@ func (s *chatState) closeWorkspace() {
 	ws.view = "chat"
 	workspaceMu.Unlock()
 	stopKanbanWatch(s)
-	stopAutomationWatch(s)
 	s.invalidate()
 }
 

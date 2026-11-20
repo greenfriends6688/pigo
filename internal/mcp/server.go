@@ -16,7 +16,6 @@ import (
 	"sync"
 	"time"
 
-	"pigo/internal/automation"
 	"pigo/internal/kanban"
 	"pigo/internal/nmem"
 	"pigo/internal/projctx"
@@ -34,9 +33,8 @@ const maxRequestBody = 32 << 20
 
 // Options 包含内置 MCP 服务器初始化所需的依赖项。
 type Options struct {
-	Store      *store.Store
-	Kanban     *kanban.Service
-	Automation *automation.Service
+	Store  *store.Store
+	Kanban *kanban.Service
 	// WorktreeDir 为看板任务 worktree 根目录；用于把任务会话的工作目录映射回所属项目。
 	WorktreeDir string
 	// ResolveProjectID 用于通过工作目录解析所属项目 ID 回调。
@@ -78,9 +76,6 @@ type Server struct {
 	httpServer *http.Server
 	closeOnce  sync.Once
 
-	autoMu     sync.RWMutex
-	automation *automation.Service
-
 	ctxMu       sync.Mutex
 	ctxServices map[string]*projctx.Service
 
@@ -100,25 +95,11 @@ func New(opts Options) *Server {
 	s := &Server{
 		opts:        opts,
 		tokenStr:    token,
-		automation:  opts.Automation,
 		ctxServices: make(map[string]*projctx.Service),
 		idempotency: NewIdempotencyCache(256, 10*time.Minute),
 	}
 	s.registry = newRegistry(s)
 	return s
-}
-
-// SetAutomation 并发安全地设置自动化服务（因主应用中 automation 晚于 server 创建）。
-func (s *Server) SetAutomation(svc *automation.Service) {
-	s.autoMu.Lock()
-	defer s.autoMu.Unlock()
-	s.automation = svc
-}
-
-func (s *Server) getAutomation() *automation.Service {
-	s.autoMu.RLock()
-	defer s.autoMu.RUnlock()
-	return s.automation
 }
 
 // URL 返回服务器监听地址，未启动时为空。形如 http://127.0.0.1:PORT/mcp。

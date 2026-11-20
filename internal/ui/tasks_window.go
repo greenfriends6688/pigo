@@ -40,9 +40,6 @@ func (s *chatState) revealThread(threadID string) {
 func WithTasksWindowMode(view string) Option {
 	return func(s *chatState) {
 		s.tasksWindowView = "tasks"
-		if view == "automations" {
-			s.tasksWindowView = view
-		}
 		s.setTasksWindowView(view)
 	}
 }
@@ -67,15 +64,6 @@ func (s *chatState) closeTasksWindow() {
 
 func (s *chatState) setTasksWindowView(view string) {
 	ks := getKanbanState(s)
-	if view != "automations" {
-		view = "tasks"
-	}
-	kanbanMu.Lock()
-	leaving := ks.destination == "automations" && view != "automations"
-	kanbanMu.Unlock()
-	if leaving && !prepareAutomationLeave(s, func() { s.setTasksWindowView(view); s.invalidate() }) {
-		return
-	}
 	kanbanMu.Lock()
 	ks.destination = view
 	kanbanMu.Unlock()
@@ -130,9 +118,8 @@ func OpenTasksWindow(client Client, view string, opts ...Option) *mygo.Window {
 			if closingConfirmed {
 				return
 			}
-			if !prepareAutomationLeave(state, func() { closingConfirmed = true; win.Close() }) {
-				e.PreventDefault()
-			}
+			closingConfirmed = true
+			win.Close()
 		})
 		win.OnClosed(func() {
 			kanbanBatchCancel(state)

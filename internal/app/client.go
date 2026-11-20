@@ -18,7 +18,6 @@ import (
 
 	"pigo/internal/agentconf"
 	"pigo/internal/attention"
-	"pigo/internal/automation"
 	"pigo/internal/config"
 	"pigo/internal/git"
 	"pigo/internal/kanban"
@@ -51,16 +50,14 @@ type Client struct {
 	memoryStore *store.Store
 	memoryNmem  *nmem.Client
 
-	kanban             *kanban.Service
-	automation         *automation.Service
-	swarm              *swarm.Manager
-	swarmPipeline      *swarm.Pipeline
-	remote             *RemoteService
-	kanbanMu           sync.Mutex
-	nextWatchID        int
-	kanbanWatchers     map[int]func()
-	automationWatchers map[int]func()
-	swarmWatchers      map[int]func(string)
+	kanban         *kanban.Service
+	swarm          *swarm.Manager
+	swarmPipeline  *swarm.Pipeline
+	remote         *RemoteService
+	kanbanMu       sync.Mutex
+	nextWatchID    int
+	kanbanWatchers map[int]func()
+	swarmWatchers  map[int]func(string)
 	// configWatchers 是配置变更订阅者（设置页刷新、读配置缓存失效）。
 	// 与上面的 watchers 共用 kanbanMu 与 nextWatchID。
 	configWatchers map[int]func()
@@ -355,13 +352,6 @@ func (c *Client) SetKanban(k *kanban.Service) {
 	c.kanbanMu.Lock()
 	defer c.kanbanMu.Unlock()
 	c.kanban = k
-}
-
-// SetAutomation 设置自动化核心服务。
-func (c *Client) SetAutomation(a *automation.Service) {
-	c.kanbanMu.Lock()
-	defer c.kanbanMu.Unlock()
-	c.automation = a
 }
 
 // SetRemoteService 设置远程控制服务。
