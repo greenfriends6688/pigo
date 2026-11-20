@@ -278,10 +278,13 @@ type chatState struct {
 	selectedThreadID      string
 	timelineLoadingThread string
 	timelineLoadErrors    map[string]string
-	stewardTaskThreadID   string
-	stewardTask           stewardTaskSnapshot
-	stewardTaskWatchStop  func()
-	stewardTaskLoadSeq    uint64
+	// historyMore 记录每个会话的历史分页状态（还有更早历史 / 锚点 / 拉取中），
+	// 由 s.mu 保护；打开会话只拉末尾一屏，更早的历史点时间线顶部的入口向上翻页。
+	historyMore          map[string]historyMoreState
+	stewardTaskThreadID  string
+	stewardTask          stewardTaskSnapshot
+	stewardTaskWatchStop func()
+	stewardTaskLoadSeq   uint64
 	// beeBusyFrame 非 nil 时表示 renderSidebar 本帧已算好的「名下还有子代理在跑的主会话 ID」集合，
 	// 侧栏每帧对每个会话多次判定忙碌，逐次全表扫描在几千个会话时是 O(N²)。只在 UI 线程读写。
 	beeBusyFrame map[string]bool
@@ -1493,10 +1496,12 @@ func (s *chatState) selectThreadState(threadID string, knownEmpty bool, expected
 
 		if !knownEmpty {
 			historyStart := time.Now()
-			history, hErr := s.client.History(ctx, tid)
+			// 打开会话只拉末尾一屏（更早的历史由时间线顶部的「加载更早的消息」
+			// 向上翻页拉入）；后端不支持分页时 HistoryTail 内部回退到全量拉取。
+			histPage, hErr := s.client.HistoryTail(ctx, tid, historyPageLimit)
 			initialHistoryOnce.Do(func() {
 				ms := time.Since(historyStart).Milliseconds()
-				startuptrace.Mark(fmt.Sprintf("initial history loaded n=%d took=%dms", len(history), ms))
+				startuptrace.Mark(fmt.Sprintf("initial history loaded n=%d took=%dms", len(histPage.Messages), ms))
 			})
 
 			approvals, aErr := s.client.Approvals(ctx, tid)
@@ -1533,7 +1538,10 @@ func (s *chatState) selectThreadState(threadID string, knownEmpty bool, expected
 				s.timelineLoadErrors[tid] = loadError
 			}
 			if hErr == nil {
-				s.messages = UpsertMessages(nil, history, nil)
+				// 此处已持有 s.mu（上面Lock/Unlock配对后保持到最后）。
+				s.ensureHistoryMoreMap()
+				s.messages = UpsertMessages(nil, histPage.Messages, nil)
+				s.applyHistoryPageLocked(tid, histPage, true)
 				s.messagesRev++
 				// 打开会话时已有的正文立即完整显示，只有之后新流入的增量才逐字揭示。
 				s.markRevealBaselineLocked(s.messages)
@@ -1856,6 +1864,9 @@ func (s *chatState) reloadMessagesAfterResync(threadID string) {
 			return
 		}
 		s.messages = UpsertMessages(nil, history, nil)
+		// 重拉的是全量历史：更早的分页状态一并作废。
+		s.ensureHistoryMoreMap()
+		delete(s.historyMore, tid)
 		s.messagesRev++
 		// 重新同步拿到的是已存在的正文，直接完整显示，不再走打字机效果。
 		s.markRevealBaselineLocked(s.messages)

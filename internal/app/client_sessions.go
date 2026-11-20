@@ -135,6 +135,47 @@ func (c *Client) History(ctx context.Context, threadID string) ([]pigoui.Message
 	return all, nil
 }
 
+// historyPageToUI 把 wire 的历史页映射成界面分页结果（时间正序原样保留）。
+func historyPageToUI(page wire.HistoryPage) pigoui.HistoryPage {
+	out := pigoui.HistoryPage{
+		Messages: make([]pigoui.Message, 0, len(page.Messages)),
+		HasMore:  page.HasMore,
+	}
+	for _, m := range page.Messages {
+		out.Messages = append(out.Messages, ThreadMessageToUI(m))
+	}
+	if len(out.Messages) > 0 {
+		out.OldestID = out.Messages[0].ID
+	}
+	return out
+}
+
+// HistoryTail 调用 backend 取会话末尾最多 limit 条历史消息（时间正序）。
+// backend 是进程内 MemoryBackend，锚点分页由 internal/remote/history_page.go 提供。
+func (c *Client) HistoryTail(ctx context.Context, threadID string, limit int) (pigoui.HistoryPage, error) {
+	if limit <= 0 {
+		limit = 60
+	}
+	page, err := c.backend.HistoryTailPage(ctx, threadID, limit)
+	if err != nil {
+		return pigoui.HistoryPage{}, err
+	}
+	return historyPageToUI(page), nil
+}
+
+// HistoryBefore 调用 backend 取锚点消息之前（更早）的最多 limit 条历史消息
+// （时间正序）；锚点本身不在返回页里，向上翻页不重不漏。
+func (c *Client) HistoryBefore(ctx context.Context, threadID, beforeID string, limit int) (pigoui.HistoryPage, error) {
+	if limit <= 0 {
+		limit = 60
+	}
+	page, err := c.backend.HistoryBeforePage(ctx, threadID, beforeID, limit)
+	if err != nil {
+		return pigoui.HistoryPage{}, err
+	}
+	return historyPageToUI(page), nil
+}
+
 // Providers 调用 ListProviders 获取可用的 Agent 提供方列表。
 func (c *Client) Providers(ctx context.Context) ([]pigoui.ProviderInfo, error) {
 	res, err := c.backend.ListProviders(ctx)

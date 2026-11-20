@@ -224,31 +224,56 @@ func (p *PiSessionSource) LocalPiSessions() []pigoui.LocalPiSession {
 }
 
 // LocalPiMessages 从 jsonl 直接读消息：这是 Client.History 之外的最小补充接口。
+// 走结构化分支切片读取（比旧版 ReadMessages 多保留思考与工具调用），角色与
+// pigoui.Message 的约定一致（thinking → reasoning）。
 func (p *PiSessionSource) LocalPiMessages(path string) ([]pigoui.Message, error) {
 	var warnings []string
-	msgs, err := sessions.ReadMessages(path, &warnings)
+	page, err := sessions.ReadAll(path, &warnings)
 	for _, w := range warnings {
 		log.Printf("读取 pi 会话消息时跳过坏行: %s: %s", path, w)
 	}
 	if err != nil {
 		return nil, err
 	}
-	out := make([]pigoui.Message, 0, len(msgs))
-	for _, m := range msgs {
-		out = append(out, pigoui.Message{
-			ID:        m.ID,
-			Role:      m.Role,
-			Text:      m.Text,
-			CreatedAt: m.CreatedAt,
-			TurnIndex: m.TurnIndex,
-			IsFinal:   m.Role == "assistant",
-		})
+	out := make([]pigoui.Message, 0, len(page.Messages))
+	for _, m := range page.Messages {
+		out = append(out, piMessageToUI(m))
 	}
 	return out, nil
 }
 
+// piMessageToUI 把 sessions 的结构化消息映射为界面消息。
+// 思考消息在界面侧约定为 Role "reasoning"（子代理面板与时间线按此渲染）。
+func piMessageToUI(m sessions.Message) pigoui.Message {
+	role := m.Role
+	switch m.Kind {
+	case "thinking":
+		role = "reasoning"
+	case "compaction":
+		// 界面侧压缩边界的 Kind 约定（与 remote 侧 appendSystemMessage 一致）。
+		role = "system"
+		m.Kind = "context_compacted"
+	}
+	return pigoui.Message{
+		ID:              m.ID,
+		Role:            role,
+		Kind:            m.Kind,
+		Text:            m.Text,
+		CreatedAt:       m.CreatedAt,
+		TurnIndex:       m.TurnIndex,
+		ToolName:        m.ToolName,
+		ToolInput:       m.ToolInput,
+		ToolCompletedAt: m.ToolCompletedAt,
+	}
+}
+
 // OpenLocalPi 把 jsonl 会话采用为 pigo 线程：历史从 jsonl 读出并镜像进 pigo，
 // 线程 sessionID 仍是 jsonl 路径，pi 下一轮用 --session 继续写同一个文件。
+//
+// 采用时导入「激活分支切片」并保留结构：thinking 块 → thinking 消息，toolCall
+// 与 toolResult 配对 → 带 ToolName/ToolInput 的 tool 消息，compaction 条目 →
+// 压缩边界消息；不再是从前那种每条 8000 rune 的扁平文本。文件可能正被 pi 并发
+// 追加，读取本身容忍坏行与 torn 尾行，这里不做整文件校验。
 func (p *PiSessionSource) OpenLocalPi(ctx context.Context, path string) (string, error) {
 	if p == nil || p.backend == nil {
 		return "", os.ErrInvalid
@@ -257,19 +282,9 @@ func (p *PiSessionSource) OpenLocalPi(ctx context.Context, path string) (string,
 	if !ok {
 		return "", os.ErrNotExist
 	}
-	msgs, err := p.LocalPiMessages(path)
+	wireMsgs, err := p.structuralPiHistory(path)
 	if err != nil {
 		return "", err
-	}
-	wireMsgs := make([]wire.ThreadMessage, 0, len(msgs))
-	for _, m := range msgs {
-		wireMsgs = append(wireMsgs, wire.ThreadMessage{
-			ID:        m.ID,
-			Role:      m.Role,
-			Text:      m.Text,
-			CreatedAt: m.CreatedAt,
-			TurnIndex: m.TurnIndex,
-		})
 	}
 	tid, err := p.backend.AdoptPiSession(ctx, path, info.Cwd, localPiTitle(info), wireMsgs)
 	if err == nil {
@@ -277,4 +292,56 @@ func (p *PiSessionSource) OpenLocalPi(ctx context.Context, path string) (string,
 		p.rebuildSnapshot()
 	}
 	return tid, err
+}
+
+// structuralPiHistory 读取整个 jsonl 的激活分支切片并映射成 wire 消息（时间正序）。
+// 会话最后一刻被 pi 追加的新条目按文件现状读取，容忍坏行与 torn 尾行。
+func (p *PiSessionSource) structuralPiHistory(path string) ([]wire.ThreadMessage, error) {
+	var warnings []string
+	page, err := sessions.ReadAll(path, &warnings)
+	for _, w := range warnings {
+		log.Printf("采用 pi 会话时跳过坏行: %s: %s", path, w)
+	}
+	if err != nil {
+		return nil, err
+	}
+	wireMsgs := make([]wire.ThreadMessage, 0, len(page.Messages))
+	for _, m := range page.Messages {
+		wireMsgs = append(wireMsgs, piMessageToWire(m))
+	}
+	return wireMsgs, nil
+}
+
+// piMessageToWire 把 sessions 的结构化消息映射成 wire.ThreadMessage。
+// Kind 采用 harness 侧约定：thinking / context_compacted / tool。
+func piMessageToWire(m sessions.Message) wire.ThreadMessage {
+	msg := wire.ThreadMessage{
+		ID:        m.ID,
+		Role:      m.Role,
+		Text:      m.Text,
+		CreatedAt: m.CreatedAt,
+		TurnIndex: m.TurnIndex,
+	}
+	switch m.Kind {
+	case "thinking":
+		msg.Role = "assistant"
+		kind := "thinking"
+		msg.Kind = &kind
+	case "compaction":
+		msg.Role = "system"
+		kind := "context_compacted"
+		msg.Kind = &kind
+	default:
+		if m.Role == "tool" {
+			kind := "tool"
+			msg.Kind = &kind
+			name, input, status, completedAt := m.ToolName, m.ToolInput, "completed", m.ToolCompletedAt
+			msg.ToolName, msg.ToolInput, msg.ToolCompletedAt = &name, &input, &completedAt
+			if m.IsError {
+				status = "failed"
+			}
+			msg.ToolStatus = &status
+		}
+	}
+	return msg
 }
