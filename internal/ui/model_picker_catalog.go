@@ -1,7 +1,6 @@
 package pigoui
 
 import (
-	"pigo/internal/apisource"
 	"pigo/internal/config"
 )
 
@@ -14,23 +13,6 @@ type modelPickerCatalog struct {
 	OnRefreshCatalog  func()
 	OnOpenList        func()
 	CatalogRefreshing bool
-}
-
-func frontdeskModelPickerCatalog(cat modelPickerCatalog, cfg config.Config) modelPickerCatalog {
-	allowed := make(map[string]bool)
-	for _, kind := range apisource.Kinds(cfg) {
-		allowed[kind] = true
-	}
-	providers := make([]ProviderInfo, 0, len(cat.Providers))
-	for _, provider := range cat.Providers {
-		if allowed[provider.ID] {
-			providers = append(providers, provider)
-		}
-	}
-	cat.Providers = providers
-	// 前台只能直接使用 API 来源，Magpie 端点是主要来源，不受普通选择器的隐藏开关影响。
-	cat.MagpieFilter = modelPickerMagpieFilter{}
-	return cat
 }
 
 func (cat modelPickerCatalog) apply(p ModelPickerProps) ModelPickerProps {

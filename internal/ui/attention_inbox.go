@@ -37,7 +37,7 @@ type attentionInboxKindGroup struct {
 	Title string // 分组标题
 }
 
-// attentionInboxGroups 是收件箱的分组顺序与标题：会话相关分组在前，看板、自动化、bee 在后。
+// attentionInboxGroups 是收件箱的分组顺序与标题：会话相关分组在前，看板、bee 在后。
 var attentionInboxGroups = []attentionInboxKindGroup{
 	{Kind: "thread_stalled", Title: "会话卡住"},
 	{Kind: "thread_failed", Title: "会话出错"},
@@ -47,8 +47,6 @@ var attentionInboxGroups = []attentionInboxKindGroup{
 	{Kind: "kanban_needs_approval", Title: "看板待审批"},
 	{Kind: "kanban_review", Title: "看板待验收"},
 	{Kind: "kanban_plan_failed", Title: "规划失败"},
-	{Kind: "automation_failed", Title: "自动化失败"},
-	{Kind: "automation_finished", Title: "自动化完成"},
 	{Kind: "bee_failed", Title: "子代理失败"},
 	{Kind: "thread_no_progress", Title: "任务无进展"},
 }
