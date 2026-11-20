@@ -19,7 +19,6 @@ import (
 	"pigo/internal/agentconf"
 	"pigo/internal/apisource"
 	"pigo/internal/attention"
-	"pigo/internal/automation"
 	"pigo/internal/backup"
 	"pigo/internal/config"
 	"pigo/internal/git"
@@ -84,7 +83,6 @@ type App struct {
 	kanban        *kanban.Service
 	kanbanLeader  *kanban.Leader
 	scheduler     *kanban.GoalScheduler
-	automation    *automation.Service
 	swarm         *swarm.Manager
 	swarmPipeline *swarm.Pipeline
 	mcp           *mcp.Server
@@ -115,18 +113,11 @@ type App struct {
 	logOut  io.Writer
 	// retention 是 bee 消息保留任务的后台调度器：启动 2 分钟后跑第一次，之后每 24 小时一次。
 	retention *messageRetentionScheduler
-	// automationSleep 是自动化防休眠守卫：有自动化运行中或即将到期时阻止电脑休眠。
-	automationSleep *remote.SleepGuard
 }
 
 // Client 获取界面层 Client 适配器实例。
 func (a *App) Client() *Client {
 	return a.client
-}
-
-// Automation 获取自动化服务实例。
-func (a *App) Automation() *automation.Service {
-	return a.automation
 }
 
 // Hub 获取 StreamHub 实例。
@@ -143,7 +134,7 @@ func (a *App) RecoveredStoreBackupPath() string {
 	return a.store.RecoveredBackupPath()
 }
 
-// Close 关闭应用资源，关闭顺序为 bee 消息保留 -> 旧收件箱迁移 -> 待处理事件接线 -> mcpProxy.Close -> mcpHub.Close -> mcp.Close -> automationSleep.Stop -> automation.Stop -> scheduler.Stop -> kanban.Close -> kanbanLeader.Close -> swarmPipeline.Stop -> swarm.Stop -> remote.Stop -> hub.Close -> backend.Close -> store.Close -> 日志文件关闭。
+// Close 关闭应用资源，关闭顺序为 bee 消息保留 -> 旧收件箱迁移 -> 待处理事件接线 -> mcpProxy.Close -> mcpHub.Close -> mcp.Close -> scheduler.Stop -> kanban.Close -> kanbanLeader.Close -> swarmPipeline.Stop -> swarm.Stop -> remote.Stop -> hub.Close -> backend.Close -> store.Close -> 日志文件关闭。
 func (a *App) Close() error {
 	if a.quotaCancel != nil {
 		a.quotaCancel()
@@ -181,12 +172,6 @@ func (a *App) Close() error {
 	}
 	if a.mcp != nil {
 		_ = a.mcp.Close()
-	}
-	if a.automationSleep != nil {
-		a.automationSleep.Stop()
-	}
-	if a.automation != nil {
-		a.automation.Stop()
 	}
 	if a.scheduler != nil {
 		a.scheduler.Stop()
@@ -664,11 +649,7 @@ func Open(opts Options) (*App, error) {
 	var mcpProxy *mcp.Proxy
 	var mcpHub *mcp.Hub
 	var mcpSrv *mcp.Server
-	var autoSvc *automation.Service
-	// autoSleep 是自动化防休眠守卫，跟随 autoSvc 一起启动与停止。
-	var autoSleep *remote.SleepGuard
-	// attentionSvc 与 attentionSrc 在 client 装配之后才构造：自动化结算回调通过闭包延迟引用，
-	// 构造阶段为空时回调也不会出现空指针。
+	// attentionSvc 与 attentionSrc 在 client 装配之后才构造。
 	var attentionSvc *attention.Service
 	var attentionSrc *attentionWiring
 	var appInstance *App
@@ -691,12 +672,6 @@ func Open(opts Options) (*App, error) {
 		}
 		if mcpSrv != nil {
 			_ = mcpSrv.Close()
-		}
-		if autoSleep != nil {
-			autoSleep.Stop()
-		}
-		if autoSvc != nil {
-			autoSvc.Stop()
 		}
 		watchdog.Stop()
 		goalScheduler.Stop()
@@ -927,7 +902,7 @@ func Open(opts Options) (*App, error) {
 		if id, _, err := dbStore.GetSetting(context.Background(), "steward.feed_thread_id"); err == nil && id == threadID {
 			return ""
 		}
-		return frontdeskHandoffSection(opts.DataDir, threadID)
+		return ""
 	})
 
 	// Nowledge Mem 接入：客户端已在上方创建，拿到后首轮 Working Memory 注入与会话同步才生效。
@@ -1017,41 +992,6 @@ func Open(opts Options) (*App, error) {
 		primaryHarness = buildPiHarness(cfg, piBin, mcpInjection)
 		backend.SetHarness(primaryHarness, absWorkDir, permMode)
 	}
-
-	autoSvc = automation.New(automation.Options{
-		Store:     dbStore,
-		Driver:    backend,
-		Projects:  backend,
-		Evaluator: &automation.Evaluator{Harness: primaryHarness},
-		// 跨进程调度锁落在 <DataDir>/automation/scheduler.lock，保证多个实例只有一个负责触发。
-		DataDir: opts.DataDir,
-		// 运行结算只在这里挂一次：attention 服务此时可能尚未构造，闭包内延迟引用并判空。
-		OnRunSettled: func(def automation.Definition, run store.AutomationRun) {
-			if attentionSrc != nil {
-				attentionSrc.HandleAutomationRun(def, run)
-			}
-		},
-	})
-	autoSvc.Start()
-	// 自动化防休眠：开关开启时，运行中的自动化或 5 分钟内将到期的自动化会阻止电脑休眠，
-	// 保证定时任务按时触发。配置每次现读，设置里改完开关即时生效。
-	autoSleep = remote.NewSleepGuard(func() bool {
-		enabled := true
-		if c, err := config.Load(opts.DataDir); err == nil {
-			enabled = c.Automation.PreventSleepEnabled()
-		}
-		if !enabled {
-			return false
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
-		return automationKeepAwake(enabled, autoSvc.HasRunningRun(), func() bool {
-			return autoSvc.NextRunWithin(ctx, 5*time.Minute)
-		})
-	}, 20*time.Second)
-	autoSleep.Start()
-	startuptrace.Mark("automation started")
-	mcpSrv.SetAutomation(autoSvc)
 
 	projectName := filepath.Base(absWorkDir)
 	projectPath := absWorkDir
@@ -1160,15 +1100,14 @@ func Open(opts Options) (*App, error) {
 	attentionSvc = attention.New(dbStore, attention.Options{})
 	client.SetAttention(attentionSvc)
 	attentionSrc = newAttentionWiring(attentionWiringOptions{
-		Service:              attentionSvc,
-		Hub:                  hub,
-		Kanban:               kanbanSvc,
-		Swarm:                swarmMgr,
-		Client:               client,
-		Store:                dbStore,
-		Sessions:             backend,
-		DataDir:              opts.DataDir,
-		AppendStewardMessage: backend.AppendStewardMessage,
+		Service:  attentionSvc,
+		Hub:      hub,
+		Kanban:   kanbanSvc,
+		Swarm:    swarmMgr,
+		Client:   client,
+		Store:    dbStore,
+		Sessions: backend,
+		DataDir:  opts.DataDir,
 		Notify: func(title, body, threadID string) {
 			appInstanceMu.RLock()
 			instance := appInstance
@@ -1210,10 +1149,6 @@ func Open(opts Options) (*App, error) {
 		client.SetKanban(kanbanSvc)
 		kanbanSvc.SetOnChange(client.notifyKanbanChanged)
 	}
-	if autoSvc != nil {
-		client.SetAutomation(autoSvc)
-		autoSvc.SetOnChange(client.notifyAutomationChanged)
-	}
 	if swarmMgr != nil {
 		client.SetSwarmManager(swarmMgr)
 	}
@@ -1252,7 +1187,6 @@ func Open(opts Options) (*App, error) {
 		kanban:        kanbanSvc,
 		kanbanLeader:  kanbanLeader,
 		scheduler:     goalScheduler,
-		automation:    autoSvc,
 		swarm:         swarmMgr,
 		swarmPipeline: swarmPipeline,
 		mcp:           mcpSrv,
@@ -1267,15 +1201,10 @@ func Open(opts Options) (*App, error) {
 		// 旧收件箱迁移的取消函数与退出信号：App.Close 里先取消并等待，再关闭 store。
 		inboxMigrateCancel: migrateCancel,
 		inboxMigrateDone:   migrateDone,
-		// automationSleep 与 autoSvc 同时创建，这里只做保存，清理时统一 Stop。
-		automationSleep: autoSleep,
 	}
 	appInstanceMu.Unlock()
 	migrateOwned = false
 	modelsOwned = false
-	// 总管接线：待处理事件服务与 MCP 服务都已就绪，钩子直接引用 App 的通知方法，
-	// 所以放在 App 实例构造之后；总管自己的会话随后被排除在待处理事件之外。
-	wireFrontdesk(appInstance, opts.DataDir)
 	// 内置「对话」项目：无论总管是否启用都在后端可用后确保存在，供随手问答会话使用。
 	ensureChatsProject(context.Background(), backend, client, opts.DataDir)
 
@@ -1325,7 +1254,7 @@ func Open(opts Options) (*App, error) {
 	}
 
 	// 远程扩展接线：此时 backend 的各项 SetXxx 与 Swarm、看板、目标调度、自动化、Nowledge、
-	// 账号管理器均已构造完成，a.client/a.backend/a.store/a.swarm/a.kanban/a.automation/a.mcp
+	// 账号管理器均已构造完成，a.client/a.backend/a.store/a.swarm/a.kanban/a.mcp
 	// 等字段都可用，扩展只需把服务注入 backend 即可，无需改动 New 本身。
 	wireRemoteExtensions(appInstance)
 

@@ -370,8 +370,6 @@ func main() {
 	var trayActive bool
 	// sendOwnerNotification 是总管汇报的通知发送函数，同样由 setupNative 写入。
 	var sendOwnerNotification func(title, body, threadID string) error
-	// sendAutomationNotification 是自动化运行成功的通知发送函数，同样由 setupNative 写入。
-	var sendAutomationNotification func(title, body, threadID string) error
 	defer func() {
 		if cleanupNative != nil {
 			cleanupNative()
@@ -495,7 +493,7 @@ func main() {
 		// 主窗口开启界面状态持久化：启动时恢复侧边栏宽度与显隐，变化时写回 ui-state.json。
 		pigoui.OpenThreadWindow(a.Client(), "", title, pigoui.WithSettings(*dataFlag, lockedKeys), pigoui.WithLaunchMode(string(permMode)), pigoui.WithUIStatePersistence(), pigoui.WithOnboarding(autoOpen))
 		startuptrace.Mark("window created")
-		cleanupNative, trayActive, sendOwnerNotification, sendAutomationNotification = setupNative(a.Hub(), a.Client(), *dataFlag, cfg, showWindow, pigoui.ActivateThread, onForceQuit)
+		cleanupNative, trayActive, sendOwnerNotification = setupNative(a.Hub(), a.Client(), *dataFlag, cfg, showWindow, pigoui.ActivateThread, onForceQuit)
 		// 总管汇报走同一个通知器：同一时段的多条通知合并成一条；未接入时 notify_owner 会返回明确错误。
 		a.SetOwnerNotifier(func(title, body, threadID string) error {
 			if sendOwnerNotification == nil {
@@ -509,15 +507,6 @@ func main() {
 				return err
 			}
 			return nil
-		})
-		// 自动化运行成功也发一条桌面通知：用户没在看该会话且开着「完成后通知」时才真正弹出。
-		a.SetAutomationNotifier(func(title, body, threadID string) {
-			if sendAutomationNotification == nil {
-				return
-			}
-			if err := sendAutomationNotification(title, body, threadID); err != nil {
-				log.Printf("failed to send automation notification: %v", err)
-			}
 		})
 		startuptrace.Mark("native setup done")
 
