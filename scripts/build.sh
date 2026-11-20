@@ -34,5 +34,12 @@ else
     go tool mygo build
 fi
 
+# 声明了 CFBundleLocalizations 之后，系统角色菜单（编辑/窗口等）要按语言落地
+# 对应的 .lproj 目录才会真正本地化；空目录即可。
+for app in dist/*/Pigo.app; do
+    [[ -d "$app" ]] || continue
+    mkdir -p "$app/Contents/Resources/zh-Hans.lproj" "$app/Contents/Resources/en.lproj"
+done
+
 echo "==> 完成"
 ls -la dist 2>/dev/null || true

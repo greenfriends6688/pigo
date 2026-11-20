@@ -387,6 +387,9 @@ func renderAboutLanguageSetting(c *ui.Context, st *SettingsState) {
 				OnClick: func() {
 					_ = i18n.SaveLanguage(choice.tag)
 					i18n.SetLanguage(choice.tag)
+					// mygo 的系统角色菜单（编辑/窗口等）有自己的一套翻译，
+					// 跟着切换，否则菜单仍是切之前的语言。
+					mygo.App.SetLocale(choice.tag)
 					refreshAboutPageTitles()
 					InstallAppMenu()
 					st.invalidate()

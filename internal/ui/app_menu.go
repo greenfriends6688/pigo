@@ -221,7 +221,7 @@ func buildDarwinAppMenu() *mygo.Menu {
 				closeMenuItem(),
 			),
 		},
-		{Role: mygo.RoleEditMenu},
+		{Role: mygo.RoleEditMenu, Label: "编辑"},
 		{
 			Label:   i18n.T("menu.view"),
 			Submenu: buildViewMenuItems(),
@@ -230,7 +230,7 @@ func buildDarwinAppMenu() *mygo.Menu {
 			Label:   i18n.T("menu.thread"),
 			Submenu: buildThreadMenuItems(),
 		},
-		{Role: mygo.RoleWindowMenu},
+		{Role: mygo.RoleWindowMenu, Label: "窗口"},
 	})
 }
 
@@ -258,7 +258,7 @@ func buildWindowsAppMenu() *mygo.Menu {
 				&mygo.MenuItem{Role: mygo.RoleQuit, Label: i18n.T("menu.quit")},
 			),
 		},
-		{Role: mygo.RoleEditMenu},
+		{Role: mygo.RoleEditMenu, Label: "编辑"},
 		{
 			Label:   i18n.T("menu.view"),
 			Submenu: buildViewMenuItems(),
@@ -267,7 +267,7 @@ func buildWindowsAppMenu() *mygo.Menu {
 			Label:   i18n.T("menu.thread"),
 			Submenu: buildThreadMenuItems(),
 		},
-		{Role: mygo.RoleWindowMenu},
+		{Role: mygo.RoleWindowMenu, Label: "窗口"},
 		{
 			Label: i18n.T("menu.help"),
 			Submenu: []*mygo.MenuItem{

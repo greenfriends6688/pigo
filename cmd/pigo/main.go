@@ -23,6 +23,7 @@ import (
 	"pigo/internal/datadir"
 	"pigo/internal/git"
 	"pigo/internal/harness"
+	"pigo/internal/i18n"
 	"pigo/internal/mcp"
 	"pigo/internal/providers/loginenv"
 	"pigo/internal/startuptrace"
@@ -147,6 +148,11 @@ type openResult struct {
 
 func main() {
 	startuptrace.Mark("main entered")
+	// 声明 pigo 支持的三语：mygo 据此在用户首选语言里挑界面语言，系统角色菜单
+	// （编辑/窗口/文件等）才会本地化——不声明时 mygo 默认只写了英文，中文用户
+	// 看到的就是英文菜单。语言切换（关于页）用 SetLocale 跟随。
+	mygo.App.SetLanguages("en", "zh-Hans", "zh-Hant")
+	mygo.App.SetLocale(i18n.Language())
 	// 主 goroutine 的 panic 先记录日志、弹窗（Windows），再重新抛出交给 SetCrashOutput
 	// 写入 crash.log。放在最前面注册，保证它最后执行，也能接住其他 defer 里的 panic。
 	defer func() {

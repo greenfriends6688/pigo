@@ -10,7 +10,12 @@
     "minimumSystemVersion": "13.0",
     "entitlements": "resources/pigo.entitlements",
     "infoPlist": {
-      "NSAppleEventsUsageDescription": "Pigo 需要发送 Apple 事件来控制其他应用并读取它们的返回结果。"
+      "NSAppleEventsUsageDescription": "Pigo 需要发送 Apple 事件来控制其他应用并读取它们的返回结果。",
+      "CFBundleLocalizations": [
+        "zh-Hans",
+        "en"
+      ],
+      "CFBundleDevelopmentRegion": "zh-Hans"
     }
   }
 }
