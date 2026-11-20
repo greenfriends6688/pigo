@@ -1744,6 +1744,7 @@ func renderChatHeader(c *ui.Context, s *chatState, selectedID string, _ ThreadUs
 			renderSwarmHeaderButton(c, s)
 			renderHeaderPermissionCapsule(c, s, selectedID)
 			renderChatHeaderGit(c, s, selectedID)
+			renderChatBranchNav(c, s, selectedID)
 			renderChatHeaderTitle(c, s, selectedThread)
 		})
 		ui.Row(c.Key("chat-header-right")).Gap(Space2).AlignItems(ui.Center).Shrink(0).Children(func() {

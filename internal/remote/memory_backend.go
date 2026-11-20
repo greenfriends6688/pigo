@@ -210,6 +210,10 @@ type memoryThread struct {
 	// priorityFollowUps 记录以 priority 入队的跟进项 ID（swarm 汇报与提问转交）。
 	// 这些条目不等子代理收尾，上一轮结束就立刻投递；普通排队消息仍按 allowQueue 决定。
 	priorityFollowUps map[string]bool
+
+	// piPrevSessions 是 pi 会话在分支切换前的会话文件栈（仅进程内）：
+	// 分叉/克隆把当前 pi 进程切到新会话文件时压栈，「回到最新」据此切回。
+	piPrevSessions []string
 }
 
 // isPriorityFollowUpLocked 判断跟进项是否为 priority 条目（swarm 汇报与提问转交），调用方需持有 b.mu。

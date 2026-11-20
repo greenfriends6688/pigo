@@ -60,6 +60,16 @@ func messageContextMenuWithSelection(c *ui.Context, s *chatState, m Message, sel
 			if menu.Item("从此处另起分支").Chosen() {
 				s.branchFromHere(m)
 			}
+			// pi 会话有真正的上下文分支：就地切换（模型上下文截到该消息之前）与
+			// 按分叉点分叉独立新会话。其他引擎沿用上面的历史摘要降级路径。
+			if selectedThreadIsPi(s) {
+				if menu.Item(i18n.T("i18nEditFromHereTitle")).Chosen() {
+					s.branchAtMessageInPlace(m)
+				}
+				if menu.Item("从此处分叉新会话").Chosen() {
+					s.forkAtMessageNewThread(m)
+				}
+			}
 		}
 		if m.Role == "assistant" {
 			menu.Separator()

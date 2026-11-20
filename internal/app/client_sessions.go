@@ -14,6 +14,7 @@ import (
 	"sync"
 
 	"pigo/internal/git"
+	"pigo/internal/harness"
 	"pigo/internal/remote"
 	"pigo/internal/remote/wire"
 	pigoui "pigo/internal/ui"
@@ -385,6 +386,94 @@ func (c *Client) SplitSession(ctx context.Context, threadID string) error {
 		return errors.New("会话还没有内容，不需要分割")
 	}
 	return err
+}
+
+// CompactThread 手动压缩指定会话的上下文：pi 后端走 RPC compact，压缩完成后时间线出现
+// 「已压缩上下文」边界行；不支持的引擎返回明确的中文错误，不会投递文本。
+func (c *Client) CompactThread(ctx context.Context, threadID, customInstructions string) error {
+	if c.backend == nil {
+		return errors.New("backend 不可用")
+	}
+	return c.backend.CompactThread(ctx, threadID, customInstructions)
+}
+
+// BranchThreadAt 从指定时间线消息处切换分支（「从此处编辑」）：pi 分叉出新会话文件并就地
+// 切换，本会话继续，模型上下文从该消息之前开始。
+func (c *Client) BranchThreadAt(ctx context.Context, threadID, messageID string) error {
+	if c.backend == nil {
+		return errors.New("backend 不可用")
+	}
+	return c.backend.BranchThreadAt(ctx, threadID, messageID)
+}
+
+// BranchThreadAtEntry 从 provider 条目 id 直接切换分支（分支导航的分支点点击）。
+func (c *Client) BranchThreadAtEntry(ctx context.Context, threadID, entryID string) error {
+	if c.backend == nil {
+		return errors.New("backend 不可用")
+	}
+	return c.backend.BranchThreadAtEntry(ctx, threadID, entryID)
+}
+
+// ForkThreadAt 从指定时间线消息处分叉出独立新会话，返回新会话 ID；原会话保持不变。
+func (c *Client) ForkThreadAt(ctx context.Context, threadID, messageID string) (string, error) {
+	if c.backend == nil {
+		return "", errors.New("backend 不可用")
+	}
+	return c.backend.ForkThreadAt(ctx, threadID, messageID)
+}
+
+// CloneThread 克隆当前分支为独立新会话，返回新会话 ID；原会话保持不变。
+func (c *Client) CloneThread(ctx context.Context, threadID string) (string, error) {
+	if c.backend == nil {
+		return "", errors.New("backend 不可用")
+	}
+	return c.backend.CloneThread(ctx, threadID)
+}
+
+// ThreadBranchTree 返回会话的分支树（pi 后端 get_tree 的最小形状）。
+func (c *Client) ThreadBranchTree(ctx context.Context, threadID string) (*pigoui.BranchTree, error) {
+	if c.backend == nil {
+		return nil, errors.New("backend 不可用")
+	}
+	tree, err := c.backend.ThreadBranchTree(ctx, threadID)
+	if err != nil || tree == nil {
+		return nil, err
+	}
+	return &pigoui.BranchTree{LeafID: tree.LeafID, Roots: branchNodesToUI(tree.Roots)}, nil
+}
+
+// BranchNavLatestAvailable 报告线程是否存在分支切换前的会话（可「回到最新」）。
+func (c *Client) BranchNavLatestAvailable(threadID string) bool {
+	if c.backend == nil {
+		return false
+	}
+	return c.backend.BranchNavLatestAvailable(threadID)
+}
+
+// BackToLatestSession 把线程切回分支切换前的最新会话。
+func (c *Client) BackToLatestSession(ctx context.Context, threadID string) error {
+	if c.backend == nil {
+		return errors.New("backend 不可用")
+	}
+	return c.backend.BackToLatestSession(ctx, threadID)
+}
+
+// branchNodesToUI 把后端分支树节点转换成界面类型。
+func branchNodesToUI(nodes []*harness.BranchNode) []*pigoui.BranchNode {
+	if len(nodes) == 0 {
+		return nil
+	}
+	out := make([]*pigoui.BranchNode, 0, len(nodes))
+	for _, n := range nodes {
+		out = append(out, &pigoui.BranchNode{
+			ID:       n.ID,
+			Label:    n.Label,
+			Role:     n.Role,
+			Preview:  n.Preview,
+			Children: branchNodesToUI(n.Children),
+		})
+	}
+	return out
 }
 
 // Approvals 调用 ListRequests 查询待处理的交互与审批请求。
