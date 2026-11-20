@@ -586,7 +586,7 @@ func (m *Manager) returnAcceptanceFailure(ctx context.Context, leadThreadID stri
 	if m.beeAcceptanceStopped(leadThreadID, h.ThreadID) {
 		return false
 	}
-	msg := "mcode 在你汇报后运行验收命令，失败了：\n\n" + detail + acceptanceFailurePromptSuffix
+	msg := "Pigo 在你汇报后运行验收命令，失败了：\n\n" + detail + acceptanceFailurePromptSuffix
 	if err := messenger.SendFollowUp(ctx, h.ThreadID, msg); err != nil {
 		return false
 	}

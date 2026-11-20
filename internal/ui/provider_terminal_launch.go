@@ -61,7 +61,7 @@ func launchProviderTerminalAction(st *SettingsState, id, action string) {
 }
 
 func openTerminalScript(name, cmd string) error {
-	dir := filepath.Join(os.TempDir(), "mcode-login")
+	dir := filepath.Join(os.TempDir(), "pigo-login")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}

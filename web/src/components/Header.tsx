@@ -577,7 +577,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </button>
               </div>
             ) : (
-              <span className="text-base font-semibold text-foreground truncate">mcode</span>
+              <span className="text-base font-semibold text-foreground truncate">pigo</span>
             )}
           </div>
 

@@ -162,7 +162,7 @@ func makeTrayMenu(opts TrayOptions, n int) *mygo.Menu {
 		},
 		mygo.Separator(),
 		&mygo.MenuItem{
-			Label: "退出 MCode",
+			Label: "退出 Pigo",
 			Click: func(item *mygo.MenuItem, win *mygo.Window) {
 				if opts.OnQuit != nil {
 					opts.OnQuit()

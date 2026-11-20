@@ -1,7 +1,7 @@
 {
-  "name": "mcode 移动看板",
-  "short_name": "mcode 看板",
-  "description": "mcode 远程控制与任务审查移动看板",
+  "name": "Pigo 移动看板",
+  "short_name": "Pigo 看板",
+  "description": "Pigo 远程控制与任务审查移动看板",
   "id": "/",
   "buildID": "1.0.0",
   "start_url": "/",

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "mcode Remote Control Protocol Schema",
-  "description": "JSON Schema Draft 2020-12 specification for mcode Remote Control Phase 1 JSON-RPC 2.0 communication, session lifecycle, and kanban DTOs.",
+  "title": "Pigo Remote Control Protocol Schema",
+  "description": "JSON Schema Draft 2020-12 specification for Pigo Remote Control Phase 1 JSON-RPC 2.0 communication, session lifecycle, and kanban DTOs.",
   "type": [
     "object",
     "array"
@@ -3316,7 +3316,7 @@
         },
         "appVersion": {
           "type": "string",
-          "description": "宿主应用版本（与桌面端「关于」页同源）；不提供版本的宿主（如 cmd/mcode-server）省略该字段"
+          "description": "宿主应用版本（与桌面端「关于」页同源）；不提供版本的宿主（如 cmd/pigo-server）省略该字段"
         },
         "attachmentLimit": {
           "type": "integer",
@@ -5895,7 +5895,7 @@
         },
         "system": {
           "type": "boolean",
-          "description": "是否为 mcode 系统条目（priority 跟进：子代理汇报、提问转交与编排通知）；为真时客户端应只读展示，不提供编辑与撤回。"
+          "description": "是否为 Pigo 系统条目（priority 跟进：子代理汇报、提问转交与编排通知）；为真时客户端应只读展示，不提供编辑与撤回。"
         },
         "intent": {
           "type": "string",
@@ -8445,7 +8445,7 @@
         },
         "shadowRepo": {
           "type": "boolean",
-          "description": "项目不是 git 仓库，bee 在 mcode 私有影子仓库的独立副本中工作"
+          "description": "项目不是 git 仓库，bee 在 Pigo 私有影子仓库的独立副本中工作"
         },
         "sharedNoGit": {
           "type": "boolean",

@@ -1,8 +1,8 @@
-# MCode 使用引导
+# Pigo 使用引导
 
 ## 0. 术语
 
-- **智能体**：MCode 调用的 AI 编码 CLI，例如 Claude、Codex、Antigravity、pi。
+- **智能体**：Pigo 调用的 AI 编码 CLI，即 `pi`。
 - **会话**：绑定一个项目和一个智能体的消息记录。
 - **回合**：发送一条消息后，智能体完成一次回复的过程。
 - **项目**：本机的一个代码文件夹。
@@ -12,22 +12,15 @@
 - **总管**：主会话里的前台，负责把你说的事变成任务，并在需要时请你决定。
 - **收件箱**：存放需要你处理的提醒的位置。
 
-## 1. 安装 MCode
+## 1. 安装 Pigo
 
-MCode 要求 macOS 14.0 及以上版本和 Apple 芯片。发布页只有 arm64 版本的 DMG。Windows 为尽力支持。
+Pigo 要求 macOS 13.0 及以上版本和 Apple 芯片，目前不提供预编译安装包，需要从源码构建。
 
-下载地址：[MCode 发布页](https://github.com/miniers/MCode/releases/latest)。
+构建步骤见仓库的 [README](../README.md)：安装 Go 1.27 及以上版本后，在仓库根目录运行 `go tool mygo build`，产物为 `dist/darwin-arm64/Pigo.app`。
 
-| 系统 | 安装包 |
-| :--- | :--- |
-| macOS | `mcode-<版本>-arm64.dmg` |
-| Windows | `mcode-setup-<版本>-amd64.exe`（安装程序）；`MCode.exe`（免安装） |
-
-1. 打开发布页。
-2. 下载 `mcode-<版本>-arm64.dmg`。
-3. 打开 DMG。
-4. 将 MCode 拖入「应用程序」文件夹。
-5. 打开 MCode。
+1. 构建应用包。
+2. 将 `dist/darwin-arm64/Pigo.app` 复制到「应用程序」文件夹。
+3. 打开 Pigo。
 
 ### 1.1 让 AI agent 代为安装
 
@@ -36,24 +29,22 @@ MCode 要求 macOS 14.0 及以上版本和 Apple 芯片。发布页只有 arm64 
 把下面这段话发给 agent：
 
 ```text
-阅读 https://raw.githubusercontent.com/miniers/MCode/main/docs/agent-install.md ，按其中的步骤在这台电脑上安装和配置 MCode。
+阅读仓库里的 docs/agent-install.md，按其中的步骤在这台电脑上构建、安装和配置 Pigo。
 ```
 
 智能体登录和 API Key 必须由你自己完成。agent 会在需要时提示你。
 
 ### 1.2 软件更新
 
-MCode 默认从 [GitHub Releases（miniers/MCode）](https://github.com/miniers/MCode/releases) 检查新版本：启动约 1 分钟后检查一次，之后每 6 小时检查一次。
+Pigo 暂不内置更新源：点「设置 → 关于」中的「检查更新」会提示未配置更新源，也不会连接上游仓库下载安装包。
 
-在「设置 → 关于」中点「检查更新」可手动检查。发现新版本时，页面显示版本号和「前往下载页」，设置入口和关于页导航也会出现小圆点。点「前往下载页」下载安装包，再按「安装 MCode」的步骤覆盖安装：macOS 打开 DMG 并复制 `.app`，Windows 运行安装程序。
-
-同一位置的「自动检查更新」开关可以关闭后台检查，关闭后仍可手动检查。此设置保存在 `config.json` 中，会随备份一起备份和恢复。MCode 不会在应用内自动下载或替换安装。
+需要新版本时，重新拉取源码，按 README 的构建步骤生成新的 `Pigo.app` 并覆盖安装。
 
 ## 2. 首次启动引导
 
-全新安装后首次打开 MCode 时，会显示引导。引导包含以下步骤：
+全新安装后首次打开 Pigo 时，会显示引导。引导包含以下步骤：
 
-1. 「欢迎使用 mcode」
+1. 「欢迎使用 Pigo」
 2. 「选择你的智能体」
 3. 「连接 Magpie」
 4. 「准备好了」
@@ -78,7 +69,7 @@ Claude、Codex、pi 需要 Node.js 和 npm。缺少时，引导显示「需要�
 每行右侧的按钮按状态显示「安装」「登录」或「设置」。
 
 1. 点智能体右侧的「安装」。
-   MCode 在系统终端中运行安装命令。
+   Pigo 在系统终端中运行安装命令。
 2. 安装完成后，回到引导。
 3. 点「重新检测」。
 
@@ -124,7 +115,7 @@ Codex 已安装时，状态显示「已安装，登录状态未知」。
 3. 需要指定路径时，填写智能体的「可执行文件路径」。
 4. 点「保存」。
 
-「可执行文件路径」留空时，MCode 从 PATH 查找。新会话会记住上次使用的智能体。
+「可执行文件路径」留空时，Pigo 从 PATH 查找。新会话会记住上次使用的智能体。
 
 ### 3.7 Antigravity 多账号
 
@@ -142,7 +133,7 @@ Codex 已安装时，状态显示「已安装，登录状态未知」。
 3. 在终端运行复制的命令。
 4. 登录完成后，点「我已完成登录」。
 
-非默认账号可以点「设为默认」。这些操作只修改 MCode 的账号配置。这些操作不改动系统 `~/.gemini`。
+非默认账号可以点「设为默认」。这些操作只修改 Pigo 的账号配置。这些操作不改动系统 `~/.gemini`。
 
 ### 3.8 添加其他供应商
 
@@ -170,7 +161,7 @@ Magpie 网关的项目地址是 [https://github.com/yetone/magpie](https://githu
 
 可以从 [https://usemagpie.ai](https://usemagpie.ai) 下载应用。也可以从 [Magpie 发布页](https://github.com/yetone/magpie/releases/latest)下载安装包。Apple 芯片使用 `magpie-darwin-arm64.dmg`。Intel 芯片使用 `magpie-darwin-amd64.dmg`。
 
-Magpie 网关添加供应商后，才会返回模型。没有添加供应商时，MCode 显示「网关没有返回模型」。
+Magpie 网关添加供应商后，才会返回模型。没有添加供应商时，Pigo 显示「网关没有返回模型」。
 
 本机 Magpie 网关的默认地址是 `http://127.0.0.1:3425/v1`。
 
@@ -227,10 +218,10 @@ curl -fsSL https://usemagpie.ai/install.sh | sh -s -- --uninstall
 | 选项 | 作用 |
 | :--- | :--- |
 | 「直连」 | 智能体不经过 Magpie 网关。 |
-| 「仅 mcode」 | 只有 MCode 中运行的会话经过 Magpie 网关。不修改全局配置。 |
-| 「全局」 | MCode 将配置写入智能体的全局配置文件。MCode 外启动的智能体也经过 Magpie 网关。 |
+| 「仅 Pigo」 | 只有 Pigo 中运行的会话经过 Magpie 网关。不修改全局配置。 |
+| 「全局」 | Pigo 将配置写入智能体的全局配置文件。Pigo 外启动的智能体也经过 Magpie 网关。 |
 
-选择「全局」前，必须确认可以接受明文密钥。MCode 会把 API Key 以明文写入以下配置文件。
+选择「全局」前，必须确认可以接受明文密钥。Pigo 会把 API Key 以明文写入以下配置文件。
 
 | 智能体 | 全局配置文件 | 覆盖目录的环境变量 |
 | :--- | :--- | :--- |
@@ -238,9 +229,9 @@ curl -fsSL https://usemagpie.ai/install.sh | sh -s -- --uninstall
 | Codex | `~/.codex/config.toml` | `CODEX_HOME` |
 | pi | `~/.pi/agent/models.json`、`~/.pi/agent/settings.json` | `PI_CODING_AGENT_DIR` |
 
-切换时，界面弹出「切换到写全局配置？」。确认按钮是「写入全局配置」。界面状态显示「已写入 <路径>，mcode 外启动的 <智能体> 也经 Magpie」。
+切换时，界面弹出「切换到写全局配置？」。确认按钮是「写入全局配置」。界面状态显示「已写入 <路径>，Pigo 外启动的 <智能体> 也经 Magpie」。
 
-撤销时，把该智能体改回「直连」或「仅 mcode」。关闭全局配置时，MCode 恢复原配置。期间手改的字段不会被覆盖。发现配置被修改时，可以选「保留我的修改」。
+撤销时，把该智能体改回「直连」或「仅 Pigo」。关闭全局配置时，Pigo 恢复原配置。期间手改的字段不会被覆盖。发现配置被修改时，可以选「保留我的修改」。
 
 ## 5. 开始第一个会话
 
@@ -266,7 +257,7 @@ curl -fsSL https://usemagpie.ai/install.sh | sh -s -- --uninstall
 
 ## 6. 窗口布局
 
-![MCode 主窗口](images/hero-light.png)
+![Pigo 主窗口](images/hero-light.png)
 
 | 区域 | 作用或快捷键 |
 | :--- | :--- |

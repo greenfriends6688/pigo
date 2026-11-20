@@ -1358,7 +1358,7 @@ func renderProviderCLIExpanded(c *ui.Context, st *SettingsState, id string, acco
 		// ACP 类 Provider（droid/cline/cursor/opencode/grok/devin）的配置改动需要重启生效
 		if id == "droid" || id == "cline" || id == "cursor" || id == "opencode" || id == "grok" || id == "devin" {
 			ui.Column(c.Key("provider-restart-hint-"+id)).FillWidth().Padding(settingsRowPadY, settingsRowPadX).Children(func() {
-				ui.Text(c, "修改后需重启 MCode 生效").
+				ui.Text(c, "修改后需重启 Pigo 生效").
 					FontSize(uiFont(TypeFootnote)).
 					TextColor(ThemeSecondaryText(c))
 			})
@@ -1698,7 +1698,7 @@ func renderProvidersCard(c *ui.Context, st *SettingsState, lib *modelsLibraryVie
 				ui.Box(c.Key("provider-list-spacer-" + e.Kind + "-" + e.ID)).Grow(1)
 				ui.Text(c, e.Status).FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
 				if e.Kind == "cli" {
-					if route, known := magpieAgentRouteValue(st, e.ID); known && (route == "仅 mcode" || route == "全局") {
+					if route, known := magpieAgentRouteValue(st, e.ID); known && (route == "仅 Pigo" || route == "全局") {
 						ui.Text(c, "路由 · Magpie").FontSize(uiFont(TypeCaption)).TextColor(ThemeAccent(c))
 					}
 				}

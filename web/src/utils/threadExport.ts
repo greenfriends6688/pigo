@@ -58,7 +58,7 @@ const runeTail = (text: string, keep: number): string => {
 
 /**
  * 把会话标题清洗成文件名：去掉 / \ : * ? " < > | 与换行等非法字符、去掉首尾空白，
- * 最长 80 个字符，清洗后为空时回退为 "mcode-会话"，最后拼上扩展名。
+ * 最长 80 个字符，清洗后为空时回退为 "pigo-会话"，最后拼上扩展名。
  * 规则与桌面端 threadExportFileName 逐字符一致（桌面端文件名不含日期）。
  */
 export function threadExportFileName(title: string, ext: `.${ThreadExportFormat}`): string {
@@ -71,7 +71,7 @@ export function threadExportFileName(title: string, ext: `.${ThreadExportFormat}
   name = name.trim();
   if (runeCount(name) > 80) name = runeHead(name, 80);
   name = name.trim();
-  if (!name) name = 'mcode-会话';
+  if (!name) name = 'pigo-会话';
   return name + ext;
 }
 

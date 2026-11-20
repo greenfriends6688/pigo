@@ -1011,7 +1011,7 @@ type ProviderCredits struct {
 func (c ProviderCredits) Depleted() bool { return !c.Usable || c.Total <= 0 }
 
 // ErrNotImplemented 表示功能尚未实现。
-var ErrNotImplemented = errors.New("mcode: 功能尚未实现")
+var ErrNotImplemented = errors.New("pigo: 功能尚未实现")
 
 // quotaThreadKey 是额度请求上下文携带会话 ID 的键。
 type quotaThreadKey struct{}

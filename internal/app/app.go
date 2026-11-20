@@ -1139,13 +1139,13 @@ func Open(opts Options) (*App, error) {
 
 		// provider CLI 缺失或未登录时不再阻止启动：记一条警告后继续，界面里可以在设置中配置 CLI 路径或安装后重启。
 		if opts.Provider == "claude" && claudeErr != nil {
-			log.Printf("warning: claude binary %q not found in PATH: %v; MCode 将继续启动，可在设置中配置 CLI 路径或安装后重启", claudeBin, claudeErr)
+			log.Printf("warning: claude binary %q not found in PATH: %v; Pigo 将继续启动，可在设置中配置 CLI 路径或安装后重启", claudeBin, claudeErr)
 		}
 		if opts.Provider == "claude" && claudeAuthErr != nil {
-			log.Printf("warning: %v; MCode 将继续启动，可在设置中配置 CLI 路径或安装后重启", claudeAuthErr)
+			log.Printf("warning: %v; Pigo 将继续启动，可在设置中配置 CLI 路径或安装后重启", claudeAuthErr)
 		}
 		if opts.Provider == "codex" && codexErr != nil {
-			log.Printf("warning: codex binary %q not found in PATH: %v; MCode 将继续启动，可在设置中配置 CLI 路径或安装后重启", codexBin, codexErr)
+			log.Printf("warning: codex binary %q not found in PATH: %v; Pigo 将继续启动，可在设置中配置 CLI 路径或安装后重启", codexBin, codexErr)
 		}
 
 		fi, err := os.Stat(absWorkDir)
@@ -1224,7 +1224,7 @@ func Open(opts Options) (*App, error) {
 			if agyHarness != nil {
 				backend.SetHarness(agyHarness, absWorkDir, permMode)
 			} else {
-				log.Printf("warning: provider agy is not available (providers.agy.enabled=%v); MCode 将继续启动，可在设置中配置 CLI 路径或安装后重启", cfg.Providers.Agy.Enabled)
+				log.Printf("warning: provider agy is not available (providers.agy.enabled=%v); Pigo 将继续启动，可在设置中配置 CLI 路径或安装后重启", cfg.Providers.Agy.Enabled)
 			}
 		}
 	}
@@ -1337,7 +1337,7 @@ func Open(opts Options) (*App, error) {
 			SwarmEnabled:      false,
 		}
 
-		welcomeText := "这是 MCode 内存后端的演示线程，发一条消息试试流式回复"
+		welcomeText := "这是 Pigo 内存后端的演示线程，发一条消息试试流式回复"
 		switch opts.Provider {
 		case "claude":
 			welcomeText = fmt.Sprintf("这是 Claude Code 演示线程，消息会交给 Claude Code 在 %s 目录下执行（当前权限模式：%s）。", absWorkDir, permMode)

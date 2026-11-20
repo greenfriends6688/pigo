@@ -30,7 +30,7 @@ var gitPaneBranchPopover func(c *ui.Context, s *chatState, threadID string, widt
 // 远端弹窗由远端模块接入。
 var gitPaneRemotesDialog func(c *ui.Context, s *chatState, threadID string, open *bool)
 
-const gitSwitchStashMarker = "mcode 切换前自动贮藏"
+const gitSwitchStashMarker = "Pigo 切换前自动贮藏"
 
 var gitPaneFetchThrottle = struct {
 	sync.Mutex

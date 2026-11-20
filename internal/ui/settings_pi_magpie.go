@@ -481,7 +481,7 @@ func filterPiModelGroups(groups []piModelGroup, queries ...string) []piModelGrou
 func renderMagpieAgentModels(c *ui.Context, st *SettingsState, lib *modelsLibraryView, catalog ProviderInfo, agent string) {
 	opts := magpieModelPanelOptions{}
 	if agent == "pi" {
-		opts.Footer = "已启用的模型会注入 mcode 内启动的 pi"
+		opts.Footer = "已启用的模型会注入 Pigo 内启动的 pi"
 	} else {
 		opts.ShowDefault = true
 		// 只有 claude 写全局配置时后端会给出各档位实际指向的模型；codex 只写一个默认模型。

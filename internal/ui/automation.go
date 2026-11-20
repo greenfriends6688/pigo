@@ -773,7 +773,7 @@ func (s *chatState) runAutomationNow(id string) {
 					hint := automationSchedulerHint(as.schedulerStatus)
 					automationMu.Unlock()
 					if hint == "" {
-						hint = "定时任务已暂停：另一个 mcode 实例正在调度"
+						hint = "定时任务已暂停：另一个 Pigo 实例正在调度"
 					}
 					s.setToast(hint + "，无法立即运行")
 				} else {
@@ -1026,7 +1026,7 @@ func automationCardStatusColor(c *ui.Context, kind string) ui.Color {
 func automationSchedulerHint(st AutomationSchedulerStatus) string {
 	switch st.State {
 	case AutomationSchedulerPassiveHeld:
-		return "定时任务已暂停：另一个 mcode 实例正在调度"
+		return "定时任务已暂停：另一个 Pigo 实例正在调度"
 	case AutomationSchedulerPassiveError:
 		msg := st.Error
 		if msg == "" {

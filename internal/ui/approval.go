@@ -193,7 +193,7 @@ func approvalCardTitle(a Approval) string {
 	case "credential":
 		return joinApprovalTitle("读取凭证", a.Title)
 	case "controlPlane":
-		return joinApprovalTitle("改动 mcode 数据", a.Title)
+		return joinApprovalTitle("改动 Pigo 数据", a.Title)
 	}
 	switch a.Kind {
 	case ApprovalKindCommand:

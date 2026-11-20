@@ -238,7 +238,7 @@ func (m *Manager) LoginStartFor(ctx context.Context, targetID string) (*LoginSes
 		}
 
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte("<html><body style=\"font-family:sans-serif;padding:30px;\"><h2>登录成功</h2><p>已成功获取授权，可以关闭此窗口并返回 MCode。</p></body></html>"))
+		_, _ = w.Write([]byte("<html><body style=\"font-family:sans-serif;padding:30px;\"><h2>登录成功</h2><p>已成功获取授权，可以关闭此窗口并返回 Pigo。</p></body></html>"))
 
 		go session.exchangeAndFinish(reqCode)
 	})

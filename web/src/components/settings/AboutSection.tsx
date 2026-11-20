@@ -109,11 +109,11 @@ export const AboutSectionContent: React.FC<{
   const { status, unsupported, checked, busy, installing, error } = state;
 
   return (
-    <SettingsSection title="关于 MCode">
+    <SettingsSection title="关于 Pigo">
       <SettingsRow
         itemID="web-about-app-version"
         title="版本号"
-        desc="Mac 端 mcode 的当前构建版本"
+        desc="Mac 端 Pigo 的当前构建版本"
         control={<span className={valueClass}>{appVersionText}</span>}
       />
       {!unsupported && (

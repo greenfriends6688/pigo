@@ -154,7 +154,7 @@ func main() {
 
 	listenFlag := flag.String("listen", defaults.Remote.Listen, "TCP listen address")
 	portFlag := flag.Int("port", 0, "TCP port; overrides the port in -listen when > 0")
-	dataFlag := flag.String("data", defaultDataDir, "mcode data directory")
+	dataFlag := flag.String("data", defaultDataDir, "pigo data directory")
 	providerFlag := flag.String("provider", defaults.Models.Provider, "agent provider (memory, claude, codex, or enabled API source kind)")
 	workdirFlag := flag.String("workdir", defaultWorkDir, "working directory for agent harness")
 	modeFlag := flag.String("mode", defaults.Permissions.Mode, "permission mode (readonly, supervised, autoAcceptEdits, auto, fullAccess; agent, full_access still accepted)")
@@ -410,7 +410,7 @@ func main() {
 			SwarmEnabled:      false,
 		}
 
-		welcomeText := "这是 MCode 内存后端的演示线程，发一条消息试试流式回复"
+		welcomeText := "这是 Pigo 内存后端的演示线程，发一条消息试试流式回复"
 		switch settings.Provider {
 		case "claude":
 			welcomeText = fmt.Sprintf("这是 Claude Code 演示线程，消息会交给 Claude Code 在 %s 目录下执行（当前权限模式：%s）。", workdir, permMode)

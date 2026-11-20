@@ -49,7 +49,7 @@ func swarmInterruptedBannerTitle(interrupted int) string {
 	if interrupted <= 0 {
 		return ""
 	}
-	return fmt.Sprintf("有 %d 个子代理或排队任务在 MCode 重启时被中断", interrupted)
+	return fmt.Sprintf("有 %d 个子代理或排队任务在 Pigo 重启时被中断", interrupted)
 }
 
 // renderSwarmInterruptedBanner 在 bee 列表上方渲染续跑横幅；没有中断条目时不占布局。

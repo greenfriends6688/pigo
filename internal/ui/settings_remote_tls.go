@@ -48,7 +48,7 @@ var remoteTLSSection = settingsSection{
 			ID:      "row-remote-tls-domain",
 			Title:   "域名",
 			Aliases: []string{"域名", "Cloudflare", "DNS", "托管", "例外"},
-			Control: text(val(func(c *config.Config) *string { return &c.Remote.TLSDomain }, ""), "mcode.example.com"),
+			Control: text(val(func(c *config.Config) *string { return &c.Remote.TLSDomain }, ""), "pigo.example.com"),
 			Enabled: remoteTLSEnabled,
 		},
 		{

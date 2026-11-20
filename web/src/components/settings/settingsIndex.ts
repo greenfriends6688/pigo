@@ -380,7 +380,7 @@ export const SETTINGS_ITEMS: SettingsItemDef[] = [
   {
     id: 'web-about-app-version',
     page: 'about',
-    section: '关于 MCode',
+    section: '关于 Pigo',
     title: '版本号',
     aliases: ['版本', '版本号', 'version', '关于'],
     webOnly: true
@@ -388,7 +388,7 @@ export const SETTINGS_ITEMS: SettingsItemDef[] = [
   {
     id: 'web-about-web-build',
     page: 'about',
-    section: '关于 MCode',
+    section: '关于 Pigo',
     title: 'Web 端构建号',
     aliases: ['构建', '构建号', 'build', 'web'],
     webOnly: true
@@ -396,7 +396,7 @@ export const SETTINGS_ITEMS: SettingsItemDef[] = [
   {
     id: 'web-about-schema-version',
     page: 'about',
-    section: '关于 MCode',
+    section: '关于 Pigo',
     title: '协议版本',
     aliases: ['协议', '协议版本', 'schema', 'version'],
     webOnly: true

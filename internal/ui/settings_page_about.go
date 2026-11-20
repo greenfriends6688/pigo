@@ -231,7 +231,7 @@ func openExternalURL(url string) {
 var pageAbout = settingsPage{
 	ID: "about", Title: "关于", Icon: IconInfo(),
 	Sections: []settingsSection{
-		{ID: "about.app", Title: "关于 MCode", Rows: []setting{{ID: "row-about-app", Control: customFullWidth(renderAboutFooter)}}},
+		{ID: "about.app", Title: "关于 Pigo", Rows: []setting{{ID: "row-about-app", Control: customFullWidth(renderAboutFooter)}}},
 		{ID: "about.changelog", Title: "更新日志", Rows: []setting{{ID: "row-about-changelog", Control: customFullWidth(renderAboutChangelog)}}},
 	},
 }
@@ -578,9 +578,9 @@ func renderAboutDiagnosticsControls(c *ui.Context, st *SettingsState) {
 		})
 }
 
-// diagnosticsExportFileName 生成诊断日志的默认文件名：mcode-diagnostics-<yyyyMMdd-HHmmss>.log。
+// diagnosticsExportFileName 生成诊断日志的默认文件名：pigo-diagnostics-<yyyyMMdd-HHmmss>.log。
 func diagnosticsExportFileName(now time.Time) string {
-	return "mcode-diagnostics-" + now.Format("20060102-150405") + ".log"
+	return "pigo-diagnostics-" + now.Format("20060102-150405") + ".log"
 }
 
 // diagnosticsSaveDialog 是可注入的保存对话框，测试时替换以避免弹出真实窗口。

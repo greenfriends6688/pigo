@@ -106,7 +106,7 @@ func renderUpdateCapsule(c *ui.Context, s *chatState, st *SettingsState, fs *sid
 		if client, ok := s.client.(appUpdateNotesClient); ok {
 			notes = client.UpdateNotes()
 		}
-		renderUpdatePopover(c, s, st, "MCode "+status.Latest, notes, &status)
+		renderUpdatePopover(c, s, st, "Pigo "+status.Latest, notes, &status)
 	})
 }
 

@@ -21,7 +21,7 @@ import (
 
 // threadExportFileName 把会话标题清洗成文件名：
 // 去掉 / \ : * ? " < > | 与换行等非法字符、去掉首尾空白，最长 80 个字符，
-// 清洗后为空时回退为 "mcode-会话"，最后拼上扩展名（".md"、".html" 或 ".json"）。
+// 清洗后为空时回退为 "pigo-会话"，最后拼上扩展名（".md"、".html" 或 ".json"）。
 func threadExportFileName(title string, ext string) string {
 	var b strings.Builder
 	for _, r := range title {
@@ -37,7 +37,7 @@ func threadExportFileName(title string, ext string) string {
 	}
 	name = strings.TrimSpace(name)
 	if name == "" {
-		name = "mcode-会话"
+		name = "pigo-会话"
 	}
 	return name + ext
 }

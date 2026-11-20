@@ -39,7 +39,7 @@ export const PairingScreen: React.FC = () => {
     <main className="pairing-screen">
       <section className="pairing-panel" aria-labelledby="pairing-title">
         <div className="pairing-brand" aria-hidden="true"><span>D</span></div>
-        <p className="eyebrow">mcode</p>
+        <p className="eyebrow">pigo</p>
         <h1 id="pairing-title" className="pairing-title">
           {connectionState === 'auth_failed' ? '配对凭据已失效' : '连接你的 Mac'}
         </h1>

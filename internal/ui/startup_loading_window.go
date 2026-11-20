@@ -34,7 +34,7 @@ func OpenStartupLoadingWindow() *StartupLoadingWindow {
 	w := &StartupLoadingWindow{}
 	mygo.RunOnMain(func() {
 		win := mygo.NewWindow(mygo.WindowOptions{
-			Title:           "MCode",
+			Title:           "Pigo",
 			Width:           startupLoadingWindowWidth,
 			Height:          startupLoadingWindowHeight,
 			DisableResize:   true,

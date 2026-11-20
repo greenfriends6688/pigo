@@ -933,7 +933,7 @@ func defaultSaveMemoryExportDialog(defaultPath string) (string, error) {
 
 // memoryExportFileName 给出记忆导出文件的默认名：mcode-memories-YYYYMMDD-HHMMSS.md。
 func memoryExportFileName(now time.Time) string {
-	return "mcode-memories-" + now.Format("20060102-150405") + ".md"
+	return "pigo-memories-" + now.Format("20060102-150405") + ".md"
 }
 
 // exportMemories 在后台把项目空间记忆导出成 Markdown：

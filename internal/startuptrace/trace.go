@@ -2,11 +2,11 @@
 //
 // 默认不写任何日志。需要调试启动耗时的时候，设置环境变量 PIGO_STARTUP_TRACE=1 开启：
 //
-//	open --env PIGO_STARTUP_TRACE=1 -a MCode
+//	open --env PIGO_STARTUP_TRACE=1 -a Pigo
 //
 // 或者直接运行应用包里的可执行文件：
 //
-//	PIGO_STARTUP_TRACE=1 /Applications/MCode.app/Contents/MacOS/MCode
+//	PIGO_STARTUP_TRACE=1 /Applications/Pigo.app/Contents/MacOS/Pigo
 //
 // 从 Finder 启动的 .app 拿不到 shell 里的环境变量，所以要按上面的方式启动。
 // 日志写在数据目录下的 logs/pigo.log（默认 ~/.mcode/logs/pigo.log），搜索 startup: 即可。

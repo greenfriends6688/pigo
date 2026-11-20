@@ -32,12 +32,12 @@ func runAppUpdateInstall(st *SettingsState, client appUpdateInstallClient) {
 	}
 }
 
-// aboutDataDirTarget 在选取目录后计算实际迁移目标：目录已有内容时追加 MCode 子目录。
+// aboutDataDirTarget 在选取目录后计算实际迁移目标：目录已有内容时追加 Pigo 子目录。
 func aboutDataDirTarget(path string) string {
 	path = strings.TrimSpace(path)
 	entries, err := os.ReadDir(path)
 	if err == nil && len(entries) > 0 {
-		return filepath.Join(path, "MCode")
+		return filepath.Join(path, "Pigo")
 	}
 	return path
 }

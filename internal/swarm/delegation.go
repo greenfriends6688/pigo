@@ -913,12 +913,12 @@ func beeWorkRulesFor(cfg BeeConfig, hasAcceptance bool) string {
 		rules = []string{
 			"- 立即开始，先读代码定位问题，再设计改法；不改代码。",
 			"- 只能写入这些路径：" + strings.Join(cfg.WritePaths, "、") + "；其他路径的改动会被丢弃。",
-			"- 需要复现时可以跑有范围的测试：只针对相关包或模块，每条命令都要设超时，不依赖网络，不跑全量测试套件，不启动 mcode 本体。",
+			"- 需要复现时可以跑有范围的测试：只针对相关包或模块，每条命令都要设超时，不依赖网络，不跑全量测试套件，不启动 Pigo 本体。",
 		}
 	default:
-		selfCheckRule := "- 可以做有范围的自测：构建、vet 或 lint，以及只针对改动所在包或模块的测试（Go 项目用 go build ./...、go vet、go test ./<包>/ -run <测试名> -timeout 120s），每条命令都要设超时。自测不依赖网络，不跑全量测试套件，不启动 mcode 本体；不为了让测试通过去改任务范围外的测试。全量检查由主代理在自己的检出中执行。"
+		selfCheckRule := "- 可以做有范围的自测：构建、vet 或 lint，以及只针对改动所在包或模块的测试（Go 项目用 go build ./...、go vet、go test ./<包>/ -run <测试名> -timeout 120s），每条命令都要设超时。自测不依赖网络，不跑全量测试套件，不启动 Pigo 本体；不为了让测试通过去改任务范围外的测试。全量检查由主代理在自己的检出中执行。"
 		if hasAcceptance {
-			selfCheckRule = "- 汇报前不跑测试，测试由验收命令负责。可以跑构建和 vet（Go 项目用 go build ./...、go vet ./<包>/，vet 会编译测试文件），每条命令都要设超时，不跑全量测试套件，不启动 mcode 本体。验收失败、输出发回给你之后，再跑相关测试定位。"
+			selfCheckRule = "- 汇报前不跑测试，测试由验收命令负责。可以跑构建和 vet（Go 项目用 go build ./...、go vet ./<包>/，vet 会编译测试文件），每条命令都要设超时，不跑全量测试套件，不启动 Pigo 本体。验收失败、输出发回给你之后，再跑相关测试定位。"
 		}
 		rules = []string{
 			"- 立即开始，只读完成任务所需的内容，然后动手修改。",
@@ -955,7 +955,7 @@ func beeReportRulesFor(cfg BeeConfig, hasAcceptance bool) string {
 	default:
 		first = "- 汇报只写一次，几行即可，写成主代理能直接照着处理的内容：改了什么、在哪个文件、跑了哪些自测命令及结果（没跑就写未跑），以及仍未解决或不确定的地方。"
 		if hasAcceptance {
-			first = "- 汇报只写一次，几行即可，写成主代理能直接照着处理的内容：改了什么、在哪个文件、跑了哪些构建或 vet 命令及结果，以及仍未解决或不确定的地方；测试结果由 mcode 验收给出，不用写。"
+			first = "- 汇报只写一次，几行即可，写成主代理能直接照着处理的内容：改了什么、在哪个文件、跑了哪些构建或 vet 命令及结果，以及仍未解决或不确定的地方；测试结果由 Pigo 验收给出，不用写。"
 		}
 	}
 	return strings.Join([]string{
@@ -978,7 +978,7 @@ func beePrompt(name string, d Delegation, cfg BeeConfig) string {
 	}
 	hasAcceptance := len(d.Acceptance) > 0
 	if hasAcceptance {
-		b.WriteString("\n\n## 验收\nmcode 在你汇报后于工作副本根目录逐条运行以下命令，全部退出码为 0 才合并；汇报前不要自己跑这些命令或同一批测试，失败时 mcode 会把输出发回给你修。命令由 sh 执行（Windows 上为 Git Bash）：")
+		b.WriteString("\n\n## 验收\nPigo 在你汇报后于工作副本根目录逐条运行以下命令，全部退出码为 0 才合并；汇报前不要自己跑这些命令或同一批测试，失败时 mcode 会把输出发回给你修。命令由 sh 执行（Windows 上为 Git Bash）：")
 		for _, command := range d.Acceptance {
 			fmt.Fprintf(&b, "\n- `%s`", command)
 		}

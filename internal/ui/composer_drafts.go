@@ -78,7 +78,7 @@ func loadComposerDrafts() map[string]string {
 func saveComposerDrafts(m map[string]string) error {
 	path := composerDraftsPath()
 	if path == "" {
-		return errors.New("未找到 mcode 数据目录")
+		return errors.New("未找到 Pigo 数据目录")
 	}
 	file := composerDraftsFile{Drafts: make(map[string]composerDraftRecord, len(m))}
 	for id, text := range m {

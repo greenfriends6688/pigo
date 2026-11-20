@@ -905,7 +905,7 @@ func writeLastSelections(onErr func(error)) {
 // 返回临时文件 rename 时的修改时间与错误；放弃写入（文件损坏）时两者分别为零值与 errUIStateFileCorrupt。
 func flushUIStateLocked(uiOverride *UIState) (time.Time, error) {
 	if uiStatePath() == "" {
-		return time.Time{}, errors.New("未找到 mcode 数据目录")
+		return time.Time{}, errors.New("未找到 Pigo 数据目录")
 	}
 	file, exists, parseErr := loadUIStateFileStrict()
 	if exists && parseErr != nil {
@@ -1141,7 +1141,7 @@ func saveUIStateFile(file uiStateFile) error {
 func writeUIStateFile(file uiStateFile) (time.Time, error) {
 	path := uiStatePath()
 	if path == "" {
-		return time.Time{}, errors.New("未找到 mcode 数据目录")
+		return time.Time{}, errors.New("未找到 Pigo 数据目录")
 	}
 	file.SidebarWidth = clampSidebarWidth(file.SidebarWidth)
 	file.InspectorSessions = mergeInspectorPreferences(nil, file.InspectorSessions)

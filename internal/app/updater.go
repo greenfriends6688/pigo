@@ -15,7 +15,10 @@ import (
 )
 
 // UpdateFeedURL 是 GitHub releases/latest 接口地址，可通过 -ldflags -X 覆盖；为空时不检查。
-var UpdateFeedURL = "https://api.github.com/repos/miniers/MCode/releases/latest"
+//
+// Pigo 尚未发布自己的更新源；留空可避免沿用上游 MCode 的发布页，否则「检查更新」
+// 会把上游版本当成新版本，安装后覆盖 Pigo。需要自动更新时用 -ldflags 注入自己的地址。
+var UpdateFeedURL = ""
 
 // AppVersion 当前应用版本，可在构建时通过 -ldflags -X 覆盖。
 var AppVersion = "dev"
@@ -109,7 +112,9 @@ func (u *UpdateChecker) Check(ctx context.Context) (UpdateInfo, error) {
 		info := UpdateInfo{}
 		if update != nil {
 			version = strings.TrimPrefix(version, "v")
-			info = UpdateInfo{Latest: version, URL: "https://github.com/miniers/MCode/releases/tag/v" + version, Available: true, Installable: true, Notes: u.fetchReleaseNotes(ctx, version)}
+			// 不再拼上游 MCode 的发布页链接：Pigo 没有自己的发布页时留空，
+			// 关于页只显示「更新并重启」，不提供「前往下载页」。
+			info = UpdateInfo{Latest: version, Available: true, Installable: true, Notes: u.fetchReleaseNotes(ctx, version)}
 		}
 		now := time.Now
 		if u.Now != nil {

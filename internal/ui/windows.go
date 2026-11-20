@@ -345,7 +345,7 @@ func openThreadWindow(client Client, threadID, title string, opts ...Option) (*m
 	}
 
 	if title == "" {
-		title = "MCode"
+		title = "Pigo"
 	}
 	stateKey := "thread-window"
 	if threadID == "" {

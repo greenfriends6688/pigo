@@ -801,7 +801,7 @@ func (s *RemoteService) SendTestPush() (int, error) {
 	if push == nil || !running {
 		return 0, ErrRemoteNotRunning
 	}
-	return push.SendTest(context.Background(), "MCode", "测试推送：手机能收到这条通知，说明推送链路已经打通。")
+	return push.SendTest(context.Background(), "Pigo", "测试推送：手机能收到这条通知，说明推送链路已经打通。")
 }
 
 func summarizePlatform(ua string) string {

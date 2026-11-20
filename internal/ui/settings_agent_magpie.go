@@ -529,7 +529,7 @@ func magpieAgentRouteValue(st *SettingsState, agent string) (value string, known
 	case agentMagpieModeGlobal:
 		return "全局", true
 	case agentMagpieModeInject:
-		return "仅 mcode", true
+		return "仅 Pigo", true
 	}
 	return "直连", true
 }
@@ -626,7 +626,7 @@ func renderMagpieAgentRouteExtras(c *ui.Context, st *SettingsState, agent string
 // magpieAgentRouteChoice 按智能体能力提供路由选项：保存未完成前整段禁用，
 // 没有任何 Magpie 勾选时只能选直连。
 func magpieAgentRouteChoice(agent string) choiceFuncControl {
-	options := []string{"直连", "仅 mcode", "全局"}
+	options := []string{"直连", "仅 Pigo", "全局"}
 	needsModels := func(idx int) bool { return idx > 0 }
 	return choiceFunc(options,
 		func(st *SettingsState) (int, bool) {
@@ -655,7 +655,7 @@ func magpieAgentRouteChoice(agent string) choiceFuncControl {
 				st.setAgentMagpieMode(agent, agentMagpieModeOff)
 			case "全局":
 				st.setAgentMagpieConfirm(agent, true)
-			case "仅 mcode":
+			case "仅 Pigo":
 				st.setAgentMagpieMode(agent, agentMagpieModeInject)
 			}
 		}).withItemDisabled(func(st *SettingsState, idx int) bool {
@@ -691,13 +691,13 @@ func magpieAgentRouteDescription(agent string, snapshot AgentMagpieSetting, know
 		if path == "" {
 			path = title + " 全局配置"
 		}
-		return "已写入 " + path + "，mcode 外启动的 " + title + " 也经 Magpie"
+		return "已写入 " + path + "，Pigo 外启动的 " + title + " 也经 Magpie"
 	default:
 		switch agent {
 		case "claude":
-			return "在 mcode 中选用 Magpie 模型时经网关；不改 ~/.claude 配置"
+			return "在 Pigo 中选用 Magpie 模型时经网关；不改 ~/.claude 配置"
 		case "pi":
-			return "mcode 启动的 pi 可用 Magpie 模型；不改 pi 自身配置"
+			return "Pigo 启动的 pi 可用 Magpie 模型；不改 pi 自身配置"
 		case "codex":
 			return "使用 Codex 自身的登录与配置"
 		default:
@@ -741,7 +741,7 @@ func agentMagpieGlobalConfirmCopy(setting AgentMagpieSetting) (string, []string)
 	authDetail := "Claude Code 会改用该 key，退出 claude.ai 登录"
 	switch setting.Agent {
 	case "pi":
-		authDetail = "mcode 内外的 pi 都会改用该 key 与 Magpie provider，不再使用原来的登录"
+		authDetail = "Pigo 内外的 pi 都会改用该 key 与 Magpie provider，不再使用原来的登录"
 	case "codex":
 		authDetail = "Codex 会改用该 key 与 mcode-magpie provider，不再使用 ChatGPT 登录"
 	}

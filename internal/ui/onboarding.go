@@ -482,7 +482,7 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 
 // renderOnboardingStep 处理新手引导中的对应流程。
 func renderOnboardingStep(c *ui.Context, s *chatState, st *SettingsState, step onboardingStep, route onboardingRoute) {
-	titles := [...]string{"欢迎使用 mcode", "选择你的智能体", "连接 Magpie", "准备好了"}
+	titles := [...]string{"欢迎使用 Pigo", "选择你的智能体", "连接 Magpie", "准备好了"}
 	ui.Text(c, titles[step]).FontSize(uiFont(TypePageTitle)).TextColor(ThemePrimaryText(c))
 	switch step {
 	case onboardingWelcome:
