@@ -278,10 +278,10 @@ type chatState struct {
 	selectedThreadID      string
 	timelineLoadingThread string
 	timelineLoadErrors    map[string]string
-	stewardTaskThreadID  string
-	stewardTask          stewardTaskSnapshot
-	stewardTaskWatchStop func()
-	stewardTaskLoadSeq   uint64
+	stewardTaskThreadID   string
+	stewardTask           stewardTaskSnapshot
+	stewardTaskWatchStop  func()
+	stewardTaskLoadSeq    uint64
 	// beeBusyFrame 非 nil 时表示 renderSidebar 本帧已算好的「名下还有子代理在跑的主会话 ID」集合，
 	// 侧栏每帧对每个会话多次判定忙碌，逐次全表扫描在几千个会话时是 O(N²)。只在 UI 线程读写。
 	beeBusyFrame map[string]bool
