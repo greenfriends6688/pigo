@@ -1,6 +1,8 @@
 /dist/
 /build/
 build.noindex/
+# scripts/bundle-piruntime.sh 从本机 pi 安装目录拷贝的内置运行时，构建时生成
+/resources/rpc/
 /mcode
 # 构建产物：go build 直接落在 cmd 目录下的二进制不应入库
 /cmd/mcode/mcode
