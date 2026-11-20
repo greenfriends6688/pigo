@@ -774,8 +774,12 @@ var pageSwarm = settingsPage{
 			},
 			swarmForwardQuestionSetting(),
 		}},
-		{ID: "swarm.models", Title: "子代理默认模型", Rows: []setting{
-			swarmDefaultModelSetting(),
+		{ID: "swarm.models", Title: "子代理模型", Rows: []setting{
+			{
+				ID:      "block-swarm-model-inherit",
+				Aliases: []string{"子代理模型", "子代理默认模型", "编排", "子代理"},
+				Control: customFullWidth(renderSwarmModelInheritBody),
+			},
 		}},
 		{ID: "swarm.done", Title: "子代理完成时", Rows: []setting{
 			{
@@ -833,7 +837,7 @@ func swarmForwardQuestionSetting() setting {
 
 func init() { settingsTreePageDefs = append(settingsTreePageDefs, pageSwarm) }
 
-// renderPageSwarm 渲染 Swarm 设置页：多代理编排总开关、模型配对、并发与工作区、消息流向、默认模型及完成策略。
+// renderPageSwarm 渲染 Swarm 设置页：多代理编排总开关、模型配对、并发与工作区、消息流向、模型继承说明及完成策略。
 func renderPageSwarm(c *ui.Context, st *SettingsState) { renderSettingsTreePage(c, st, pageSwarm) }
 
 func renderSwarmPairsBody(c *ui.Context, st *SettingsState) {
@@ -1195,39 +1199,16 @@ func (swarmReviewCheckControl) renderDisabled(c *ui.Context, st *SettingsState, 
 	})
 }
 
-// swarmDefaultModelSetting 是子代理默认模型行：派发指令未指定模型时使用。
-func swarmDefaultModelSetting() setting {
-	return setting{
-		ID: "row-swarm-default-model", Title: "默认提供方与模型", Lock: "swarm-default-model",
-		Aliases: []string{"派发指令没有指定 provider 或 model 时使用的默认值；跟随主代理表示继承主代理设置", "子代理默认模型", "编排", "子代理"},
-		Control: swarmModelControl{
-			key:        "swarm-default-model",
-			emptyLabel: "跟随主代理",
-			trigger:    "选择子代理默认模型",
-			clearLabel: "跟随主代理",
-			value: func(st *SettingsState) ModelSelection {
-				return ModelSelection{
-					Provider: st.cfg.Orchestration.DefaultProvider,
-					Model:    st.cfg.Orchestration.DefaultModel,
-					Effort:   st.cfg.Orchestration.DefaultEffort,
-				}
-			},
-			set: func(st *SettingsState, next ModelSelection) {
-				commitSettingsControl(st, func(cfg *config.Config) {
-					cfg.Orchestration.DefaultProvider = next.Provider
-					cfg.Orchestration.DefaultModel = next.Model
-					cfg.Orchestration.DefaultEffort = next.Effort
-				})
-			},
-			clear: func(st *SettingsState) {
-				commitSettingsControl(st, func(cfg *config.Config) {
-					cfg.Orchestration.DefaultProvider = ""
-					cfg.Orchestration.DefaultModel = ""
-					cfg.Orchestration.DefaultEffort = ""
-				})
-			},
-		},
-	}
+// renderSwarmModelInheritBody 取代旧的「子代理默认模型」选择器：子代理默认沿用主会话模型，
+// 只有用户在消息里点名模型或会话里显式指定子代理模型时才单独选模型。
+func renderSwarmModelInheritBody(c *ui.Context, st *SettingsState) {
+	ui.Row(c.Key("row-swarm-model-inherit")).
+		Padding(settingsRowPadY, settingsRowPadX).
+		Children(func() {
+			ui.Text(c, "子代理沿用主会话模型").
+				FontSize(uiFont(TypeBody)).
+				TextColor(ThemeSecondaryText(c))
+		})
 }
 
 // swarmReviewModeSetting 是合并前审查的档位选择行。

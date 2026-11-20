@@ -102,10 +102,15 @@ type ResolveInput struct {
 	SessionBeeModel    string
 	// SessionBeeEffort 是会话里选的子代理推理强度，跟着 SessionBeeModel 一起生效，同样优先于档位自带的强度。
 	SessionBeeEffort string
+	// LeadProvider/LeadModel 是主会话当前使用的服务商与模型：默认档位不再带独立模型，
+	// 子代理直接继承这两个值。只有显式选了档位/Profile 时才用其自带模型覆盖。
+	LeadProvider string
+	LeadModel    string
 }
 
-// ResolveBeeConfig 按「档位/Profile → 会话子代理模型 → 配对覆盖 → 线程覆盖 → 委派直属指定」的顺序逐层覆盖
-// （非空才覆盖），返回最终配置以及给 Lead 的中文提示。这里不套用任何全局默认 Provider。
+// ResolveBeeConfig 按「主会话模型（默认）→ 显式档位/Profile → 会话子代理模型 → 配对覆盖 →
+// 线程覆盖 → 委派直属指定」的顺序逐层覆盖（非空才覆盖），返回最终配置以及给 Lead 的中文提示。
+// 未显式选档位时子代理沿用主会话当前的 provider + model；这里不套用任何全局默认 Provider。
 func ResolveBeeConfig(in ResolveInput) (BeeConfig, []string) {
 	var cfg BeeConfig
 	apply := func(provider, model, effort string) {
@@ -117,18 +122,28 @@ func ResolveBeeConfig(in ResolveInput) (BeeConfig, []string) {
 	var notes []string
 	d := in.Delegation
 
-	// a. 确定档位引用
+	// a. 确定档位引用；只有用户在委派里点名了档位或 Profile 才算「显式选档位」，
+	// 由 DefaultTier 兜底得到的引用不算，那一路要继承主会话模型。
 	ref := strings.TrimSpace(d.Tier)
 	if ref == "" {
 		ref = strings.TrimSpace(d.Profile)
 	}
+	explicitRef := ref != ""
 	if ref == "" {
 		ref = strings.TrimSpace(in.DefaultTier)
 	}
 
-	// b. 匹配档位或降级匹配 legacy Profile
+	// b0. 默认模型继承主会话当前 provider + model；显式选档位/Profile 时由下面的分支覆盖。
+	inheritLeadBeeModel(apply, in.LeadProvider, in.LeadModel)
+
+	// b. 匹配档位或降级匹配 legacy Profile。显式选档位时其 Model 才生效；
+	// 默认档位只贡献强度、系统提示与读写约束，不再携带独立模型。
 	if tier, ok := FindTier(in.Tiers, ref); ok {
-		apply(tier.Provider, tier.Model, tier.Effort)
+		if explicitRef {
+			apply(tier.Provider, tier.Model, tier.Effort)
+		} else {
+			apply("", "", tier.Effort)
+		}
 		cfg.FastMode = tier.FastMode
 		if tier.SystemPrompt != "" {
 			cfg.SystemPrompt = tier.SystemPrompt
@@ -138,7 +153,11 @@ func ResolveBeeConfig(in ResolveInput) (BeeConfig, []string) {
 		cfg.Tier = tier.ID
 	} else if ref != "" {
 		if p, ok := FindProfile(in.Profiles, ref); ok {
-			apply(p.Provider, p.Model, p.Effort)
+			if explicitRef {
+				apply(p.Provider, p.Model, p.Effort)
+			} else {
+				apply("", "", p.Effort)
+			}
 			cfg.SystemPrompt = p.SystemPrompt
 			cfg.Profile = p.Name
 		} else if len(in.Tiers) == 0 {
@@ -146,7 +165,7 @@ func ResolveBeeConfig(in ResolveInput) (BeeConfig, []string) {
 		} else {
 			notes = append(notes, fmt.Sprintf("未找到档位 %q，已按默认档位 %q 派发", ref, in.DefaultTier))
 			if defTier, ok := FindTier(in.Tiers, in.DefaultTier); ok {
-				apply(defTier.Provider, defTier.Model, defTier.Effort)
+				apply("", "", defTier.Effort)
 				cfg.FastMode = defTier.FastMode
 				if defTier.SystemPrompt != "" {
 					cfg.SystemPrompt = defTier.SystemPrompt
@@ -165,7 +184,8 @@ func ResolveBeeConfig(in ResolveInput) (BeeConfig, []string) {
 		apply(in.SessionBeeProvider, in.SessionBeeModel, in.SessionBeeEffort)
 		sessionApplied = true
 	} else if in.SessionBeeEffort != "" {
-		// 只选了强度没选模型时，仅沿用档位模型覆盖强度，不算会话模型生效。
+		// 只选了强度没选模型时，只覆盖当前模型的强度（可能是继承来的主会话模型），
+		// 不算会话模型生效。
 		apply("", "", in.SessionBeeEffort)
 	}
 
