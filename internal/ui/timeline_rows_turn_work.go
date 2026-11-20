@@ -1,5 +1,5 @@
 // 轮次工作摘要和工具思考内容。
-package mcodeui
+package pigoui
 
 import (
 	"github.com/egoist/mygo/ui"

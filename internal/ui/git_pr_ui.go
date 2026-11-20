@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 // PR 只读查看弹窗：左列是当前仓库开放的 PR/MR 列表，右侧是选中项的详情。

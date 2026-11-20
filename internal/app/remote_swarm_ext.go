@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
-	"mcode/internal/swarm"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
+	"pigo/internal/swarm"
 )
 
 // 本文件把桌面端的「重启中断续跑」与失败子代理「沿用改动续做」能力注入远程扩展方法

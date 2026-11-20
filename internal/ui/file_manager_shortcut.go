@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 // fileManagerHasClosableTab 报告文件面板当前是否有可关闭的预览标签页。
 // 面板没打开或没有激活的 tab 时没有可关的内容。

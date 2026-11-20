@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"unicode/utf8"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/fsutil"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 const (

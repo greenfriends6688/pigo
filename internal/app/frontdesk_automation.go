@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/automation"
-	"mcode/internal/frontdesk"
+	"pigo/internal/automation"
+	"pigo/internal/frontdesk"
 )
 
 type frontdeskAutomation struct {

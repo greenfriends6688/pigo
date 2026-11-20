@@ -1,10 +1,10 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/kanban"
+	"pigo/internal/kanban"
 )
 
 // kanbanTaskBlockReason 从任务已有字段拼出阻塞原因，供「启动」按钮的提示展示。

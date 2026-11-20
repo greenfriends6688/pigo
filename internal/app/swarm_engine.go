@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/swarm"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/swarm"
 )
 
 // 本地自定义端点可以不需要 Key。

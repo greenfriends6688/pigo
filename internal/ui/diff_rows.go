@@ -1,11 +1,11 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
 	"strconv"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 const diffLargeFileLineThreshold = 2000

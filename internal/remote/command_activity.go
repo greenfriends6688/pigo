@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/procs"
-	"mcode/internal/remote/wire"
+	"pigo/internal/harness"
+	"pigo/internal/procs"
+	"pigo/internal/remote/wire"
 )
 
 var procSnapshot = procs.Snapshot

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // files.create / files.rename / files.trash / files.duplicate：

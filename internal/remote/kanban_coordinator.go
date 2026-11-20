@@ -3,7 +3,7 @@ package remote
 import (
 	"context"
 
-	"mcode/internal/kanban"
+	"pigo/internal/kanban"
 )
 
 var _ kanban.InteractionModeSetter = (*MemoryBackend)(nil)

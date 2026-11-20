@@ -1,10 +1,10 @@
-package mcodeui
+package pigoui
 
 import (
 	"math"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // 时间线内容列的最大宽度。标准档为 768，宽档在宽屏上放宽，

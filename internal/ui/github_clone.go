@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"bytes"
@@ -13,8 +13,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // githubReposLimit 是 gh repo list 拉取的仓库数量上限。

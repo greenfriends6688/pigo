@@ -7,13 +7,13 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/modelsdev"
-	"mcode/internal/providers/magpie"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
+	"pigo/internal/agent/llm"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/modelsdev"
+	"pigo/internal/providers/magpie"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
 )
 
 type textgenCandidate struct {

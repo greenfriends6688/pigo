@@ -16,32 +16,32 @@ import (
 	"sync/atomic"
 	"time"
 
-	"mcode/internal/agentconf"
-	"mcode/internal/attention"
-	"mcode/internal/automation"
-	"mcode/internal/config"
-	"mcode/internal/git"
-	"mcode/internal/kanban"
-	"mcode/internal/mcp"
-	"mcode/internal/nmem"
-	"mcode/internal/procattr"
-	"mcode/internal/projctx"
-	"mcode/internal/providers/agy/accounts"
-	"mcode/internal/providers/claude"
-	"mcode/internal/providers/codex"
-	"mcode/internal/providers/copilot"
-	"mcode/internal/providers/credits"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/providers/magpie"
-	"mcode/internal/providers/multiaccount"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
-	"mcode/internal/swarm"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/agentconf"
+	"pigo/internal/attention"
+	"pigo/internal/automation"
+	"pigo/internal/config"
+	"pigo/internal/git"
+	"pigo/internal/kanban"
+	"pigo/internal/mcp"
+	"pigo/internal/nmem"
+	"pigo/internal/procattr"
+	"pigo/internal/projctx"
+	"pigo/internal/providers/agy/accounts"
+	"pigo/internal/providers/claude"
+	"pigo/internal/providers/codex"
+	"pigo/internal/providers/copilot"
+	"pigo/internal/providers/credits"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/providers/magpie"
+	"pigo/internal/providers/multiaccount"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
+	"pigo/internal/swarm"
+	pigoui "pigo/internal/ui"
 )
 
-// Client 实现 mcodeui.Client 接口，基于进程内的 remote.MemoryBackend 进行适配。
+// Client 实现 pigoui.Client 接口，基于进程内的 remote.MemoryBackend 进行适配。
 type Client struct {
 	updateChecker  *UpdateChecker
 	backend        *remote.MemoryBackend
@@ -140,10 +140,10 @@ func (c *Client) setChatsProjectID(id string) {
 	c.chatsProjectID.Store(id)
 }
 
-var _ mcodeui.Client = (*Client)(nil)
+var _ pigoui.Client = (*Client)(nil)
 
-// 文件树写操作是可选能力，单独断言，避免扩大 mcodeui.Client 接口影响其他实现。
-var _ mcodeui.FileOpsClient = (*Client)(nil)
+// 文件树写操作是可选能力，单独断言，避免扩大 pigoui.Client 接口影响其他实现。
+var _ pigoui.FileOpsClient = (*Client)(nil)
 
 // 包级函数变量，便于测试替换。
 var (
@@ -292,8 +292,8 @@ type localConn struct {
 	mu          sync.Mutex
 	closed      bool
 	threadID    string
-	onUpdate    func(mcodeui.ThreadUpdate)
-	onApprovals func([]mcodeui.Approval)
+	onUpdate    func(pigoui.ThreadUpdate)
+	onApprovals func([]pigoui.Approval)
 	// eventMu 串行化快照与事件回调；关闭连接不等待回调，避免与界面锁互相等待。
 	eventMu         sync.Mutex
 	runID           string
@@ -602,7 +602,7 @@ func wrapConflictErr(err error) error {
 		return nil
 	}
 	if errors.Is(err, store.ErrRevisionConflict) {
-		return fmt.Errorf("%w: %v", mcodeui.ErrRevisionConflict, err)
+		return fmt.Errorf("%w: %v", pigoui.ErrRevisionConflict, err)
 	}
 	return err
 }
@@ -658,7 +658,7 @@ func (c *Client) WatchConfig(onChange func()) (stop func()) {
 }
 
 // applySwarmThinking 在 bee 长时间无进展时把活动文案替换为「思考中 N 分钟…」。
-func applySwarmThinking(src []swarm.Bee, bees []mcodeui.SwarmBee) {
+func applySwarmThinking(src []swarm.Bee, bees []pigoui.SwarmBee) {
 	for i := range bees {
 		if i < len(src) && src[i].ThinkingMinutes > 0 {
 			bees[i].Activity = fmt.Sprintf("思考中 %d 分钟…", src[i].ThinkingMinutes)
@@ -667,7 +667,7 @@ func applySwarmThinking(src []swarm.Bee, bees []mcodeui.SwarmBee) {
 }
 
 // Scripts 列出会话的项目级脚本与工作区 package.json 中的脚本：项目脚本在前，package 脚本在后。
-func (c *Client) Scripts(ctx context.Context, threadID string) ([]mcodeui.Script, error) {
+func (c *Client) Scripts(ctx context.Context, threadID string) ([]pigoui.Script, error) {
 	if c.backend == nil {
 		return nil, errors.New("backend 不可用")
 	}
@@ -680,9 +680,9 @@ func (c *Client) Scripts(ctx context.Context, threadID string) ([]mcodeui.Script
 	if err != nil {
 		return nil, err
 	}
-	scripts := make([]mcodeui.Script, 0, len(projectScripts)+len(res.PackageScripts))
+	scripts := make([]pigoui.Script, 0, len(projectScripts)+len(res.PackageScripts))
 	for _, s := range projectScripts {
-		scripts = append(scripts, mcodeui.Script{
+		scripts = append(scripts, pigoui.Script{
 			Name:                s.Name,
 			Command:             s.Command,
 			Kind:                "project",
@@ -692,7 +692,7 @@ func (c *Client) Scripts(ctx context.Context, threadID string) ([]mcodeui.Script
 		})
 	}
 	for _, s := range res.PackageScripts {
-		scripts = append(scripts, mcodeui.Script{
+		scripts = append(scripts, pigoui.Script{
 			Name:     s.Name,
 			Command:  s.Command,
 			Runner:   res.Runner,
@@ -704,7 +704,7 @@ func (c *Client) Scripts(ctx context.Context, threadID string) ([]mcodeui.Script
 }
 
 // ProjectScripts 读取会话所属项目的项目级脚本。
-func (c *Client) ProjectScripts(ctx context.Context, threadID string) ([]mcodeui.ProjectScript, error) {
+func (c *Client) ProjectScripts(ctx context.Context, threadID string) ([]pigoui.ProjectScript, error) {
 	if c.backend == nil {
 		return nil, errors.New("backend 不可用")
 	}
@@ -712,9 +712,9 @@ func (c *Client) ProjectScripts(ctx context.Context, threadID string) ([]mcodeui
 	if err != nil {
 		return nil, err
 	}
-	scripts := make([]mcodeui.ProjectScript, len(stored))
+	scripts := make([]pigoui.ProjectScript, len(stored))
 	for i, s := range stored {
-		scripts[i] = mcodeui.ProjectScript{
+		scripts[i] = pigoui.ProjectScript{
 			ID:                  s.ID,
 			Name:                s.Name,
 			Command:             s.Command,
@@ -726,7 +726,7 @@ func (c *Client) ProjectScripts(ctx context.Context, threadID string) ([]mcodeui
 }
 
 // SetProjectScripts 覆盖保存会话所属项目的项目级脚本。
-func (c *Client) SetProjectScripts(ctx context.Context, threadID string, scripts []mcodeui.ProjectScript) error {
+func (c *Client) SetProjectScripts(ctx context.Context, threadID string, scripts []pigoui.ProjectScript) error {
 	if c.backend == nil {
 		return errors.New("backend 不可用")
 	}
@@ -836,13 +836,13 @@ func runGitDiffForCommit(ctx context.Context, workDir string, extraArgs ...strin
 }
 
 // FollowUpsWireToUI 将 wire 协议层的 FollowUp 切片转换为 UI 层的 QueuedFollowUp 切片。
-func FollowUpsWireToUI(fus []wire.FollowUp) []mcodeui.QueuedFollowUp {
+func FollowUpsWireToUI(fus []wire.FollowUp) []pigoui.QueuedFollowUp {
 	if fus == nil {
 		return nil
 	}
-	items := make([]mcodeui.QueuedFollowUp, len(fus))
+	items := make([]pigoui.QueuedFollowUp, len(fus))
 	for i, fu := range fus {
-		items[i] = mcodeui.QueuedFollowUp{
+		items[i] = pigoui.QueuedFollowUp{
 			ID:              fu.ID,
 			Text:            fu.Text,
 			CreatedAt:       fu.CreatedAt,
@@ -866,8 +866,8 @@ func contextDocName(name string) (string, error) {
 	return projctx.DocsDir + "/" + ref.Name, nil
 }
 
-func contextDocToUI(name string, d projctx.Doc) mcodeui.ContextDoc {
-	return mcodeui.ContextDoc{
+func contextDocToUI(name string, d projctx.Doc) pigoui.ContextDoc {
+	return pigoui.ContextDoc{
 		Name:    name,
 		Content: d.Content,
 		Hash:    d.Hash,
@@ -900,8 +900,8 @@ func memoryReadError(err error) error {
 }
 
 // memoryProposalToUI 把 store 版本的记忆提议转成 UI 版本。
-func memoryProposalToUI(p store.MemoryProposal) mcodeui.MemoryProposal {
-	return mcodeui.MemoryProposal{
+func memoryProposalToUI(p store.MemoryProposal) pigoui.MemoryProposal {
+	return pigoui.MemoryProposal{
 		ID:             p.ID,
 		ProjectPath:    p.ProjectPath,
 		ThreadID:       p.ThreadID,
@@ -934,7 +934,7 @@ func memoryCallCtx(ctx context.Context) (context.Context, context.CancelFunc) {
 }
 
 // UpdateModelPreference 更新指定固定模型的偏好配置。
-func (c *Client) UpdateModelPreference(ctx context.Context, pin mcodeui.ModelPin, pref mcodeui.ModelPreference) error {
+func (c *Client) UpdateModelPreference(ctx context.Context, pin pigoui.ModelPin, pref pigoui.ModelPreference) error {
 	dir := c.effectiveDataDir()
 	if dir == "" {
 		return errors.New("dataDir 未初始化")
@@ -946,7 +946,7 @@ func (c *Client) UpdateModelPreference(ctx context.Context, pin mcodeui.ModelPin
 }
 
 // ReorderModelList 重新排序固定模型列表。
-func (c *Client) ReorderModelList(ctx context.Context, pins []mcodeui.ModelPin) error {
+func (c *Client) ReorderModelList(ctx context.Context, pins []pigoui.ModelPin) error {
 	dir := c.effectiveDataDir()
 	if dir == "" {
 		return errors.New("dataDir 未初始化")
@@ -958,7 +958,7 @@ func (c *Client) ReorderModelList(ctx context.Context, pins []mcodeui.ModelPin) 
 }
 
 // ModelList 获取当前固定模型列表及上限容量。
-func (c *Client) ModelList(ctx context.Context) ([]mcodeui.ModelPin, int, error) {
+func (c *Client) ModelList(ctx context.Context) ([]pigoui.ModelPin, int, error) {
 	dir := c.effectiveDataDir()
 	if dir == "" {
 		return nil, 0, errors.New("dataDir 未初始化")
@@ -967,13 +967,13 @@ func (c *Client) ModelList(ctx context.Context) ([]mcodeui.ModelPin, int, error)
 	if err != nil {
 		return nil, 0, err
 	}
-	list := make([]mcodeui.ModelPin, len(cfg.Models.Pins))
+	list := make([]pigoui.ModelPin, len(cfg.Models.Pins))
 	copy(list, cfg.Models.Pins)
 	return list, cfg.Models.EffectiveModelListLimit(), nil
 }
 
 // AddModelToList 向固定模型列表追加模型。
-func (c *Client) AddModelToList(ctx context.Context, pin mcodeui.ModelPin) (bool, error) {
+func (c *Client) AddModelToList(ctx context.Context, pin pigoui.ModelPin) (bool, error) {
 	dir := c.effectiveDataDir()
 	if dir == "" {
 		return false, errors.New("dataDir 未初始化")
@@ -990,7 +990,7 @@ func (c *Client) AddModelToList(ctx context.Context, pin mcodeui.ModelPin) (bool
 }
 
 // RemoveModelFromList 从固定模型列表移除模型。
-func (c *Client) RemoveModelFromList(ctx context.Context, pin mcodeui.ModelPin) (bool, error) {
+func (c *Client) RemoveModelFromList(ctx context.Context, pin pigoui.ModelPin) (bool, error) {
 	dir := c.effectiveDataDir()
 	if dir == "" {
 		return false, errors.New("dataDir 未初始化")
@@ -1007,14 +1007,14 @@ func (c *Client) RemoveModelFromList(ctx context.Context, pin mcodeui.ModelPin) 
 }
 
 // ModelPreferences 获取指定固定模型的偏好设置。
-func (c *Client) ModelPreferences(ctx context.Context, pin mcodeui.ModelPin) (mcodeui.ModelPreference, error) {
+func (c *Client) ModelPreferences(ctx context.Context, pin pigoui.ModelPin) (pigoui.ModelPreference, error) {
 	dir := c.effectiveDataDir()
 	if dir == "" {
-		return mcodeui.ModelPreference{}, errors.New("dataDir 未初始化")
+		return pigoui.ModelPreference{}, errors.New("dataDir 未初始化")
 	}
 	cfg, err := config.Load(dir)
 	if err != nil {
-		return mcodeui.ModelPreference{}, err
+		return pigoui.ModelPreference{}, err
 	}
 	return cfg.Models.ModelPreferenceFor(pin), nil
 }
@@ -1088,8 +1088,8 @@ func codexAccountHome() string {
 }
 
 // codexQuotaWindows 把直连 Codex 的额度结果转成 UI 窗口。
-func codexQuotaWindows(limits codex.RateLimits) []mcodeui.ProviderQuotaWindow {
-	var windows []mcodeui.ProviderQuotaWindow
+func codexQuotaWindows(limits codex.RateLimits) []pigoui.ProviderQuotaWindow {
+	var windows []pigoui.ProviderQuotaWindow
 	add := func(account, plan, source string, readAt time.Time, list []codex.RateLimitWindow) int {
 		start := len(windows)
 		for _, w := range list {
@@ -1097,7 +1097,7 @@ func codexQuotaWindows(limits codex.RateLimits) []mcodeui.ProviderQuotaWindow {
 			if w.ResetsAt != nil {
 				resetsAt = *w.ResetsAt
 			}
-			windows = append(windows, mcodeui.ProviderQuotaWindow{
+			windows = append(windows, pigoui.ProviderQuotaWindow{
 				ID: w.ID, Period: w.Period, Label: w.Title, UsedPercent: w.UsedPercent, ResetsAt: resetsAt,
 				Account: account, Plan: plan, Source: source, ReadAt: readAt,
 			})
@@ -1111,8 +1111,8 @@ func codexQuotaWindows(limits codex.RateLimits) []mcodeui.ProviderQuotaWindow {
 // claudeQuotaWindows 把 Claude 的额度窗口映射成 UI 窗口：经 Magpie 网关时带上来源与
 // 卡片元数据，直连时保持原来的字段（没有 Source、没有账号级路由信息）；路由命中时
 // 只给本会话实际应答的账号标在用。
-func claudeQuotaWindows(limits claude.PlanLimits, route sessionRoute, hasRoute bool) []mcodeui.ProviderQuotaWindow {
-	windows := make([]mcodeui.ProviderQuotaWindow, 0, len(limits.Windows))
+func claudeQuotaWindows(limits claude.PlanLimits, route sessionRoute, hasRoute bool) []pigoui.ProviderQuotaWindow {
+	windows := make([]pigoui.ProviderQuotaWindow, 0, len(limits.Windows))
 	magpieSource := limits.Source == codex.QuotaSourceMagpie
 	for _, w := range limits.Windows {
 		var resetsAt time.Time
@@ -1123,7 +1123,7 @@ func claudeQuotaWindows(limits claude.PlanLimits, route sessionRoute, hasRoute b
 		if magpieSource {
 			source = codex.QuotaSourceMagpie
 		}
-		windows = append(windows, mcodeui.ProviderQuotaWindow{
+		windows = append(windows, pigoui.ProviderQuotaWindow{
 			ID: w.ID, Period: claudeQuotaPeriod(w.ID), Label: w.Label, UsedPercent: w.UsedPercent, ResetsAt: resetsAt, Account: w.Account,
 			Source: source, Provider: w.Provider, User: w.User, Kind: w.Kind, Last: w.Last,
 			LastServedAt: w.LastServedAt, ReadAt: w.ReadAt,

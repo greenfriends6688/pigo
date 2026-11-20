@@ -22,7 +22,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 // Antigravity 官方客户端 OAuth 凭据常量。

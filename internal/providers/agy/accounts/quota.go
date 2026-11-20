@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"mcode/internal/providers/agy/quota"
+	"pigo/internal/providers/agy/quota"
 )
 
 var (

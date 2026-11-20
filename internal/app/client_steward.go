@@ -5,10 +5,10 @@ import (
 	"errors"
 	"strings"
 
-	mcodeui "mcode/internal/ui"
+	pigoui "pigo/internal/ui"
 )
 
-var _ mcodeui.StewardClient = (*Client)(nil)
+var _ pigoui.StewardClient = (*Client)(nil)
 
 // AnswerStewardDecision 回答总管决策卡。
 func (c *Client) AnswerStewardDecision(ctx context.Context, id, answer string) error {

@@ -6,8 +6,8 @@ import (
 	"log"
 	"time"
 
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 // StewardDesk 接收总管主会话的消息。

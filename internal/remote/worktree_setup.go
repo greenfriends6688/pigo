@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 const (
@@ -59,8 +59,8 @@ func runWorktreeSetupScripts(ctx context.Context, projectRoot, worktreePath stri
 		ctx = context.Background()
 	}
 	env := append(os.Environ(),
-		"MCODE_WORKTREE_PATH="+worktreePath,
-		"MCODE_PROJECT_ROOT="+projectRoot,
+		"PIGO_WORKTREE_PATH="+worktreePath,
+		"PIGO_PROJECT_ROOT="+projectRoot,
 	)
 
 	var results []WorktreeScriptResult

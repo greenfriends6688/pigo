@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/harness"
+	"pigo/internal/fsutil"
+	"pigo/internal/harness"
 )
 
 // approvalMod 是 mcode 的 Command Code 扩展源码（TypeScript，CLI 加载时编译）。
@@ -29,7 +29,7 @@ const (
 	// approvalModFile 是 mod 写到临时目录里的文件名。
 	approvalModFile = "mcode-approvals.ts"
 	// approvalsEnv 是 mod 读取审批目录的环境变量名，须与 approval_mod.ts 一致。
-	approvalsEnv = "MCODE_APPROVALS"
+	approvalsEnv = "PIGO_APPROVALS"
 	// approvalPollInterval 是轮询审批目录的间隔；mod 侧以 40ms 的节奏等待回复文件。
 	approvalPollInterval = 50 * time.Millisecond
 )

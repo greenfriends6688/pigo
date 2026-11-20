@@ -13,8 +13,8 @@ import (
 	"time"
 	"unicode"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/git"
+	"pigo/internal/fsutil"
+	"pigo/internal/git"
 )
 
 const (
@@ -175,7 +175,7 @@ func (s *Service) InboxPath() string {
 }
 
 func (s *Service) isRedirected() (bool, error) {
-	mcodeDir := filepath.Join(s.root, ".mcode")
+	mcodeDir := filepath.Join(s.root, ".pigo")
 	if fi, err := os.Lstat(mcodeDir); err == nil {
 		if fi.Mode()&os.ModeSymlink != 0 {
 			return true, nil

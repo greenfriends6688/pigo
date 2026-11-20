@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/agentconf"
+	"pigo/internal/agentconf"
 )
 
 var (
@@ -26,7 +26,7 @@ var (
 )
 
 // SetToolPolicyPath 显式指定 MCP 工具策略文件路径；
-// 进程入口应在代理开始服务前调用，未指定时按 MCODE_DATA 环境变量或 ~/.mcode 解析。
+// 进程入口应在代理开始服务前调用，未指定时按 PIGO_DATA 环境变量或 ~/.mcode 解析。
 func SetToolPolicyPath(path string) {
 	toolPolicyMu.Lock()
 	toolPolicyPath = path

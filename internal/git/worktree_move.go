@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // WorktreeMovePreview 描述把当前工作区迁入 worktree 时将被转移的内容。

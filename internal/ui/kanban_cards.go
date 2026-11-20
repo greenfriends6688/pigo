@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mcode/internal/kanban"
+	"pigo/internal/kanban"
 )
 
 // kanbanDragPayload 是看板卡片拖拽传递的载荷数据。

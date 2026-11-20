@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"mcode/internal/automation"
-	"mcode/internal/harness"
-	"mcode/internal/store"
+	"pigo/internal/automation"
+	"pigo/internal/harness"
+	"pigo/internal/store"
 )
 
 // automationRunView 把运行记录转成工具返回结构，附带只读的已读与归档状态。

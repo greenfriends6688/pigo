@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/localmem"
-	"mcode/internal/memspace"
-	"mcode/internal/nmem"
-	"mcode/internal/store"
-	"mcode/internal/textgen"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/config"
+	"pigo/internal/localmem"
+	"pigo/internal/memspace"
+	"pigo/internal/nmem"
+	"pigo/internal/store"
+	"pigo/internal/textgen"
+	pigoui "pigo/internal/ui"
 )
 
 // memoryStoreConn 返回记忆提议用的 store 连接。
@@ -40,7 +40,7 @@ func (c *Client) memoryStoreConn() (*store.Store, error) {
 	if dir == "" {
 		return nil, errors.New("无法定位 mcode 数据目录，记忆提议暂不可用")
 	}
-	s, err := store.Open(filepath.Join(dir, "mcode.db"))
+	s, err := store.Open(filepath.Join(dir, "pigo.db"))
 	if err != nil {
 		return nil, fmt.Errorf("打开记忆提议数据库失败: %w", err)
 	}
@@ -82,7 +82,7 @@ func (c *Client) memorySpace(projectPath string) string {
 }
 
 // MemoryProposals 列出指定项目的记忆提议（按创建时间倒序）；status 为空表示不过滤。
-func (c *Client) MemoryProposals(projectPath, status string) ([]mcodeui.MemoryProposal, error) {
+func (c *Client) MemoryProposals(projectPath, status string) ([]pigoui.MemoryProposal, error) {
 	st, err := c.memoryStoreConn()
 	if err != nil {
 		return nil, err
@@ -93,7 +93,7 @@ func (c *Client) MemoryProposals(projectPath, status string) ([]mcodeui.MemoryPr
 	if err != nil {
 		return nil, err
 	}
-	out := make([]mcodeui.MemoryProposal, 0, len(items))
+	out := make([]pigoui.MemoryProposal, 0, len(items))
 	for _, p := range items {
 		out = append(out, memoryProposalToUI(p))
 	}
@@ -112,7 +112,7 @@ func (c *Client) CountPendingMemoryProposals(projectPath string) (int, error) {
 }
 
 // UpdateMemoryProposal 保存用户编辑的标题、内容、类型、重要度与写入范围，其余字段（状态、来源、远端 ID、错误）保持不变。
-func (c *Client) UpdateMemoryProposal(p mcodeui.MemoryProposal) error {
+func (c *Client) UpdateMemoryProposal(p pigoui.MemoryProposal) error {
 	if strings.TrimSpace(p.ID) == "" {
 		return errors.New("记忆提议 ID 不能为空")
 	}
@@ -223,22 +223,22 @@ func (c *Client) CondenseMemory(projectPath, title, content, mergeWith string) (
 // 写入成功时状态置为 accepted 并记下远端 ID；失败时把错误回写到提议上、保持 pending，并把错误返回给界面。
 func (c *Client) MemoryBackend() string { return getMemoryBackend() }
 
-func (c *Client) AcceptMemoryProposal(id string) (mcodeui.MemoryProposal, error) {
+func (c *Client) AcceptMemoryProposal(id string) (pigoui.MemoryProposal, error) {
 	if strings.TrimSpace(id) == "" {
-		return mcodeui.MemoryProposal{}, errors.New("记忆提议 ID 不能为空")
+		return pigoui.MemoryProposal{}, errors.New("记忆提议 ID 不能为空")
 	}
 	st, err := c.memoryStoreConn()
 	if err != nil {
-		return mcodeui.MemoryProposal{}, err
+		return pigoui.MemoryProposal{}, err
 	}
 	readCtx, cancelRead := memoryTimeoutCtx()
 	p, err := st.GetMemoryProposal(readCtx, id)
 	cancelRead()
 	if errors.Is(err, store.ErrNotFound) {
-		return mcodeui.MemoryProposal{}, errors.New("记忆提议不存在或已被删除")
+		return pigoui.MemoryProposal{}, errors.New("记忆提议不存在或已被删除")
 	}
 	if err != nil {
-		return mcodeui.MemoryProposal{}, err
+		return pigoui.MemoryProposal{}, err
 	}
 	if p.Status != store.MemoryProposalStatusPending {
 		return memoryProposalToUI(p), fmt.Errorf("只有待审核的记忆提议才能写入，当前状态为 %s", p.Status)
@@ -292,16 +292,16 @@ func (c *Client) RejectMemoryProposal(id string) error {
 }
 
 // CreateMemoryProposal 用户手动新建一条记忆提议：来源记为 user，状态为 pending，等待本人确认后才写入。
-func (c *Client) CreateMemoryProposal(projectPath, threadID, title, content string) (mcodeui.MemoryProposal, error) {
+func (c *Client) CreateMemoryProposal(projectPath, threadID, title, content string) (pigoui.MemoryProposal, error) {
 	if strings.TrimSpace(projectPath) == "" {
-		return mcodeui.MemoryProposal{}, errors.New("projectPath 不能为空")
+		return pigoui.MemoryProposal{}, errors.New("projectPath 不能为空")
 	}
 	if strings.TrimSpace(title) == "" {
-		return mcodeui.MemoryProposal{}, errors.New("记忆标题不能为空")
+		return pigoui.MemoryProposal{}, errors.New("记忆标题不能为空")
 	}
 	st, err := c.memoryStoreConn()
 	if err != nil {
-		return mcodeui.MemoryProposal{}, err
+		return pigoui.MemoryProposal{}, err
 	}
 	ctx, cancel := memoryTimeoutCtx()
 	defer cancel()
@@ -315,7 +315,7 @@ func (c *Client) CreateMemoryProposal(projectPath, threadID, title, content stri
 		Status:      store.MemoryProposalStatusPending,
 	})
 	if err != nil {
-		return mcodeui.MemoryProposal{}, err
+		return pigoui.MemoryProposal{}, err
 	}
 	return memoryProposalToUI(p), nil
 }
@@ -413,7 +413,7 @@ func (c *Client) DistillThreadMemories(projectPath, threadID string) (int, error
 }
 
 // SearchMemories 在项目对应的空间里语义检索记忆。
-func (c *Client) SearchMemories(projectPath, query string) ([]mcodeui.MemoryItem, error) {
+func (c *Client) SearchMemories(projectPath, query string) ([]pigoui.MemoryItem, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
 		return nil, errors.New("搜索内容不能为空")
@@ -425,9 +425,9 @@ func (c *Client) SearchMemories(projectPath, query string) ([]mcodeui.MemoryItem
 		if err != nil {
 			return nil, err
 		}
-		out := make([]mcodeui.MemoryItem, 0, len(mems))
+		out := make([]pigoui.MemoryItem, 0, len(mems))
 		for _, m := range mems {
-			out = append(out, mcodeui.MemoryItem{ID: m.ID, Title: m.Title, Content: m.Content, UnitType: m.UnitType, Importance: m.Importance, Labels: append([]string(nil), m.Labels...), CreatedAt: m.CreatedAt})
+			out = append(out, pigoui.MemoryItem{ID: m.ID, Title: m.Title, Content: m.Content, UnitType: m.UnitType, Importance: m.Importance, Labels: append([]string(nil), m.Labels...), CreatedAt: m.CreatedAt})
 		}
 		return out, nil
 	}
@@ -441,13 +441,13 @@ func (c *Client) SearchMemories(projectPath, query string) ([]mcodeui.MemoryItem
 	if err != nil {
 		return nil, memoryReadError(err)
 	}
-	out := make([]mcodeui.MemoryItem, 0, len(mems))
+	out := make([]pigoui.MemoryItem, 0, len(mems))
 	for _, m := range mems {
 		// 已标记废弃的记忆不再出现在面板搜索结果里。
 		if nmem.IsDeprecated(m) {
 			continue
 		}
-		out = append(out, mcodeui.MemoryItem{
+		out = append(out, pigoui.MemoryItem{
 			ID:         m.ID,
 			Title:      m.Title,
 			Content:    m.Content,
@@ -599,9 +599,9 @@ func (c *Client) WorkingMemory(projectPath string) (string, error) {
 }
 
 // MemorySpaces 列出 Nowledge Mem 中所有记忆空间，供设置页的项目记忆空间下拉框使用。
-func (c *Client) MemorySpaces(ctx context.Context) ([]mcodeui.MemorySpace, error) {
+func (c *Client) MemorySpaces(ctx context.Context) ([]pigoui.MemorySpace, error) {
 	if getMemoryBackend() == config.MemoryBackendLocal {
-		return []mcodeui.MemorySpace{}, nil
+		return []pigoui.MemorySpace{}, nil
 	}
 	cl, err := c.nmemClient()
 	if err != nil {
@@ -613,27 +613,27 @@ func (c *Client) MemorySpaces(ctx context.Context) ([]mcodeui.MemorySpace, error
 	if err != nil {
 		return nil, memoryReadError(err)
 	}
-	out := make([]mcodeui.MemorySpace, 0, len(spaces))
+	out := make([]pigoui.MemorySpace, 0, len(spaces))
 	for _, s := range spaces {
-		out = append(out, mcodeui.MemorySpace{ID: s.ID, Name: s.Name})
+		out = append(out, pigoui.MemorySpace{ID: s.ID, Name: s.Name})
 	}
 	return out, nil
 }
 
 // ResolveMemorySpace 解析项目路径对应的记忆空间：override 非空时按它匹配，
 // 否则按仓库目录同名匹配（与子进程注入 NMEM_SPACE 的规则一致）。
-func (c *Client) ResolveMemorySpace(ctx context.Context, projectPath, override string) (mcodeui.MemorySpaceResolution, error) {
+func (c *Client) ResolveMemorySpace(ctx context.Context, projectPath, override string) (pigoui.MemorySpaceResolution, error) {
 	if getMemoryBackend() == config.MemoryBackendLocal {
-		return mcodeui.MemorySpaceResolution{}, nil
+		return pigoui.MemorySpaceResolution{}, nil
 	}
 	cl, err := c.nmemClient()
 	if err != nil {
-		return mcodeui.MemorySpaceResolution{}, err
+		return pigoui.MemorySpaceResolution{}, err
 	}
 	callCtx, cancel := memoryCallCtx(ctx)
 	defer cancel()
 	res := memspace.Describe(callCtx, cl, projectPath, override)
-	return mcodeui.MemorySpaceResolution{
+	return pigoui.MemorySpaceResolution{
 		Space:        res.Space,
 		FromOverride: res.FromOverride,
 		Hit:          res.Hit,

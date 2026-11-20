@@ -1,10 +1,10 @@
-package mcodeui
+package pigoui
 
 import (
 	"sync"
 	"sync/atomic"
 
-	"mcode/internal/projctx"
+	"pigo/internal/projctx"
 )
 
 // workbenchContextBuilds 仅用于测试观测 projctx.New 的实际构建次数。

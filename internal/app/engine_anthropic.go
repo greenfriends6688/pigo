@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/harness"
-	providermcode "mcode/internal/providers/mcode"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
+	"pigo/internal/agent/llm"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/harness"
+	providermcode "pigo/internal/providers/mcode"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
 )
 
 // anthropicEngineKind 是 Anthropic API 来源的 Provider ID。

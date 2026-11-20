@@ -1,11 +1,11 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // 「显示完整输出」弹窗：工具详情里的 30 行预览放不下时，用独立弹窗展示可滚动的等宽全文，

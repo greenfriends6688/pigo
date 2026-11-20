@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"os"
@@ -13,7 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // miniEditorTopPadding 是迷你编辑器正文的顶部留白，为上方工具条让出固定高度。
@@ -104,13 +104,13 @@ func takePendingMiniEditorWorkbench() (config.WorkbenchConfig, bool) {
 
 // loadMiniEditorWorkbench 读取数据目录下的工作台设置；读取失败时返回零值（沿用内置默认）。
 func loadMiniEditorWorkbench() config.WorkbenchConfig {
-	dataDir := strings.TrimSpace(os.Getenv("MCODE_DATA"))
+	dataDir := strings.TrimSpace(os.Getenv("PIGO_DATA"))
 	if dataDir == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			return config.WorkbenchConfig{}
 		}
-		dataDir = filepath.Join(home, ".mcode")
+		dataDir = filepath.Join(home, ".pigo")
 	}
 	cfg, err := config.Load(dataDir)
 	if err != nil {

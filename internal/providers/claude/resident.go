@@ -38,10 +38,10 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/harness"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
+	"pigo/internal/providers/loginenv"
 )
 
 // 编译期接口断言：上层按 io.Closer 或 CloseIdle() 探测释放常驻进程。

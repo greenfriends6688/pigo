@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 type pointer struct {
@@ -20,8 +20,8 @@ type pointer struct {
 	MoveFrom string `json:"move_from,omitempty"`
 }
 
-const relaunchParentEnv = "MCODE_RELAUNCH_PARENT"
-const inheritedEnv = "MCODE_DATA_INHERITED"
+const relaunchParentEnv = "PIGO_RELAUNCH_PARENT"
+const inheritedEnv = "PIGO_DATA_INHERITED"
 
 var mu sync.Mutex
 
@@ -32,7 +32,7 @@ func pointerPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "mcode", "data-dir.json"), nil
+	return filepath.Join(dir, "pigo", "data-dir.json"), nil
 }
 
 func readPointer() (pointer, error) {
@@ -74,15 +74,15 @@ func writePointer(p pointer) error {
 
 func defaultDir() string {
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".mcode")
+	return filepath.Join(home, ".pigo")
 }
 
-// Resolve 的优先级为显式 -data、MCODE_DATA、用户指针、默认目录。
+// Resolve 的优先级为显式 -data、PIGO_DATA、用户指针、默认目录。
 func Resolve(flagValue string, flagSet bool) string {
 	if flagSet {
 		return flagValue
 	}
-	if dir := os.Getenv("MCODE_DATA"); dir != "" {
+	if dir := os.Getenv("PIGO_DATA"); dir != "" {
 		return dir
 	}
 	p, err := readPointer()
@@ -96,7 +96,7 @@ func Resolve(flagValue string, flagSet bool) string {
 
 // Export 设置当前进程的数据目录，并记录它是否由用户固定。
 func Export(dir string, pinned bool) error {
-	if err := os.Setenv("MCODE_DATA", dir); err != nil {
+	if err := os.Setenv("PIGO_DATA", dir); err != nil {
 		return err
 	}
 	if pinned {
@@ -112,10 +112,10 @@ func Export(dir string, pinned bool) error {
 	return nil
 }
 
-// ClearInherited 在启动时清除从未固定数据目录的 mcode 进程继承的 MCODE_DATA，让用户指针生效。
+// ClearInherited 在启动时清除从未固定数据目录的 mcode 进程继承的 PIGO_DATA，让用户指针生效。
 func ClearInherited() {
-	if dir := os.Getenv("MCODE_DATA"); dir != "" && dir == os.Getenv(inheritedEnv) {
-		_ = os.Unsetenv("MCODE_DATA")
+	if dir := os.Getenv("PIGO_DATA"); dir != "" && dir == os.Getenv(inheritedEnv) {
+		_ = os.Unsetenv("PIGO_DATA")
 	}
 	_ = os.Unsetenv(inheritedEnv)
 }
@@ -133,7 +133,7 @@ func PrepareRelaunch() {
 	defer mu.Unlock()
 	_ = os.Setenv(relaunchParentEnv, strconv.Itoa(os.Getpid()))
 	if !exportedPinned {
-		_ = os.Unsetenv("MCODE_DATA")
+		_ = os.Unsetenv("PIGO_DATA")
 		_ = os.Unsetenv(inheritedEnv)
 	}
 }

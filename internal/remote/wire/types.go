@@ -66,7 +66,7 @@ type SessionRenameDeviceResult struct {
 // --- 能力声明 ---
 
 // Capabilities 对应 capabilities.get 成功结果
-// AppVersion 是宿主应用版本（与桌面端「关于」页同源）；不提供版本的宿主（如 cmd/mcode-server）省略该字段。
+// AppVersion 是宿主应用版本（与桌面端「关于」页同源）；不提供版本的宿主（如 cmd/pigo-server）省略该字段。
 type Capabilities struct {
 	SchemaVersion   int      `json:"schemaVersion"`
 	Methods         []string `json:"methods"`

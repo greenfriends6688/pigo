@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	"mcode/internal/textgen"
+	"pigo/internal/config"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	"pigo/internal/textgen"
 )
 
 // DefaultThreadTitle mcode 现有的新会话默认标题。
@@ -203,7 +203,7 @@ func generateAutoTitle(ctx context.Context, dataDir string, in autoTitleInput) (
 	defer cancel()
 
 	genCtx = withTextgenGlobalSelection(genCtx, cfg)
-	out, err := autoTitleGenerateText(genCtx, cfg, config.NewSecretStore("mcode"), provider, model, effort, prompt)
+	out, err := autoTitleGenerateText(genCtx, cfg, config.NewSecretStore("pigo"), provider, model, effort, prompt)
 	if err != nil {
 		return "", err
 	}

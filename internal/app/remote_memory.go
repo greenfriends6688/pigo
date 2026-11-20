@@ -12,8 +12,8 @@ import (
 	"errors"
 	"time"
 
-	"mcode/internal/remote/wire"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/remote/wire"
+	pigoui "pigo/internal/ui"
 )
 
 // remoteMemoryExt 把 *Client 的记忆提议收件箱适配为远程协议接口。
@@ -156,17 +156,17 @@ func (x remoteMemoryExt) SearchMemories(ctx context.Context, projectPath, query 
 }
 
 // proposalByID 在收件箱里按 ID 找一条提议（不限项目与状态）；找不到时与 Client 同文案报错。
-func (x remoteMemoryExt) proposalByID(id string) (mcodeui.MemoryProposal, error) {
+func (x remoteMemoryExt) proposalByID(id string) (pigoui.MemoryProposal, error) {
 	items, err := x.client.MemoryProposals("", "")
 	if err != nil {
-		return mcodeui.MemoryProposal{}, err
+		return pigoui.MemoryProposal{}, err
 	}
 	for _, p := range items {
 		if p.ID == id {
 			return p, nil
 		}
 	}
-	return mcodeui.MemoryProposal{}, errors.New("记忆提议不存在或已被删除")
+	return pigoui.MemoryProposal{}, errors.New("记忆提议不存在或已被删除")
 }
 
 // RejectProposal 驳回一条待审提议：只改本地状态，不碰远端。
@@ -178,7 +178,7 @@ func (x remoteMemoryExt) RejectProposal(ctx context.Context, id string) error {
 }
 
 // memoryExtProposalToWire 把桌面端提议转成协议类型；Labels 复制一份，避免共享底层数组。
-func memoryExtProposalToWire(p mcodeui.MemoryProposal) wire.MemoryExtProposal {
+func memoryExtProposalToWire(p pigoui.MemoryProposal) wire.MemoryExtProposal {
 	return wire.MemoryExtProposal{
 		ID:             p.ID,
 		ProjectPath:    p.ProjectPath,

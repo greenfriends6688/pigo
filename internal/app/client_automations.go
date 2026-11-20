@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"mcode/internal/automation"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/automation"
+	pigoui "pigo/internal/ui"
 )
 
 func (c *Client) notifyAutomationChanged() {
@@ -41,7 +41,7 @@ func (c *Client) WatchAutomations(onChange func()) (stop func()) {
 }
 
 // Automations 获取指定项目的自动化列表。
-func (c *Client) Automations(ctx context.Context, projectID string) ([]mcodeui.Automation, error) {
+func (c *Client) Automations(ctx context.Context, projectID string) ([]pigoui.Automation, error) {
 	c.kanbanMu.Lock()
 	a := c.automation
 	c.kanbanMu.Unlock()
@@ -52,7 +52,7 @@ func (c *Client) Automations(ctx context.Context, projectID string) ([]mcodeui.A
 	if err != nil {
 		return nil, wrapConflictErr(err)
 	}
-	res := make([]mcodeui.Automation, len(defs))
+	res := make([]pigoui.Automation, len(defs))
 	for i, d := range defs {
 		res[i] = AutomationToUI(d)
 	}
@@ -60,12 +60,12 @@ func (c *Client) Automations(ctx context.Context, projectID string) ([]mcodeui.A
 }
 
 // CreateAutomation 创建自动化任务。
-func (c *Client) CreateAutomation(ctx context.Context, in mcodeui.AutomationInput) (mcodeui.Automation, error) {
+func (c *Client) CreateAutomation(ctx context.Context, in pigoui.AutomationInput) (pigoui.Automation, error) {
 	c.kanbanMu.Lock()
 	a := c.automation
 	c.kanbanMu.Unlock()
 	if a == nil {
-		return mcodeui.Automation{}, wrapConflictErr(errors.New("自动化服务不可用"))
+		return pigoui.Automation{}, wrapConflictErr(errors.New("自动化服务不可用"))
 	}
 	spec := AutomationInputToSpec(in, automation.Spec{})
 	def, err := a.Create(ctx, automation.CreateInput{
@@ -76,22 +76,22 @@ func (c *Client) CreateAutomation(ctx context.Context, in mcodeui.AutomationInpu
 		Enabled:   in.Enabled,
 	})
 	if err != nil {
-		return mcodeui.Automation{}, wrapConflictErr(err)
+		return pigoui.Automation{}, wrapConflictErr(err)
 	}
 	return AutomationToUI(def), nil
 }
 
 // UpdateAutomation 更新自动化任务。
-func (c *Client) UpdateAutomation(ctx context.Context, id string, in mcodeui.AutomationInput, revision int) (mcodeui.Automation, error) {
+func (c *Client) UpdateAutomation(ctx context.Context, id string, in pigoui.AutomationInput, revision int) (pigoui.Automation, error) {
 	c.kanbanMu.Lock()
 	a := c.automation
 	c.kanbanMu.Unlock()
 	if a == nil {
-		return mcodeui.Automation{}, wrapConflictErr(errors.New("自动化服务不可用"))
+		return pigoui.Automation{}, wrapConflictErr(errors.New("自动化服务不可用"))
 	}
 	existing, err := a.Get(ctx, id)
 	if err != nil {
-		return mcodeui.Automation{}, wrapConflictErr(err)
+		return pigoui.Automation{}, wrapConflictErr(err)
 	}
 	spec := AutomationInputToSpec(in, existing.Spec)
 	update := automation.UpdateInput{
@@ -104,22 +104,22 @@ func (c *Client) UpdateAutomation(ctx context.Context, id string, in mcodeui.Aut
 	}
 	def, err := a.Update(ctx, id, update, revision)
 	if err != nil {
-		return mcodeui.Automation{}, wrapConflictErr(err)
+		return pigoui.Automation{}, wrapConflictErr(err)
 	}
 	return AutomationToUI(def), nil
 }
 
 // SetAutomationEnabled 只改变启用状态，显式启用时重置失败状态。
-func (c *Client) SetAutomationEnabled(ctx context.Context, id string, enabled bool, revision int) (mcodeui.Automation, error) {
+func (c *Client) SetAutomationEnabled(ctx context.Context, id string, enabled bool, revision int) (pigoui.Automation, error) {
 	c.kanbanMu.Lock()
 	a := c.automation
 	c.kanbanMu.Unlock()
 	if a == nil {
-		return mcodeui.Automation{}, wrapConflictErr(errors.New("自动化服务不可用"))
+		return pigoui.Automation{}, wrapConflictErr(errors.New("自动化服务不可用"))
 	}
 	def, err := a.Update(ctx, id, automation.UpdateInput{Enabled: &enabled}, revision)
 	if err != nil {
-		return mcodeui.Automation{}, wrapConflictErr(err)
+		return pigoui.Automation{}, wrapConflictErr(err)
 	}
 	return AutomationToUI(def), nil
 }
@@ -136,40 +136,40 @@ func (c *Client) DeleteAutomation(ctx context.Context, id string) error {
 }
 
 // RunAutomation 立即触发运行一次自动化任务。
-func (c *Client) RunAutomation(ctx context.Context, id string) (mcodeui.AutomationRun, error) {
+func (c *Client) RunAutomation(ctx context.Context, id string) (pigoui.AutomationRun, error) {
 	c.kanbanMu.Lock()
 	a := c.automation
 	c.kanbanMu.Unlock()
 	if a == nil {
-		return mcodeui.AutomationRun{}, wrapConflictErr(errors.New("自动化服务不可用"))
+		return pigoui.AutomationRun{}, wrapConflictErr(errors.New("自动化服务不可用"))
 	}
 	run, err := a.RunNow(ctx, id)
 	if err != nil {
 		if errors.Is(err, automation.ErrSchedulerPassive) {
-			return mcodeui.AutomationRun{}, fmt.Errorf("%w: %v", mcodeui.ErrAutomationSchedulerPassive, err)
+			return pigoui.AutomationRun{}, fmt.Errorf("%w: %v", pigoui.ErrAutomationSchedulerPassive, err)
 		}
-		return mcodeui.AutomationRun{}, wrapConflictErr(err)
+		return pigoui.AutomationRun{}, wrapConflictErr(err)
 	}
 	return AutomationRunToUI(run), nil
 }
 
 // AutomationSchedulerStatus 返回当前实例的定时调度锁状态，供页面提示使用。
-func (c *Client) AutomationSchedulerStatus(ctx context.Context) (mcodeui.AutomationSchedulerStatus, error) {
+func (c *Client) AutomationSchedulerStatus(ctx context.Context) (pigoui.AutomationSchedulerStatus, error) {
 	c.kanbanMu.Lock()
 	a := c.automation
 	c.kanbanMu.Unlock()
 	if a == nil {
-		return mcodeui.AutomationSchedulerStatus{}, wrapConflictErr(errors.New("自动化服务不可用"))
+		return pigoui.AutomationSchedulerStatus{}, wrapConflictErr(errors.New("自动化服务不可用"))
 	}
 	st := a.SchedulerLockState()
-	return mcodeui.AutomationSchedulerStatus{
-		State: mcodeui.AutomationSchedulerState(st.State),
+	return pigoui.AutomationSchedulerStatus{
+		State: pigoui.AutomationSchedulerState(st.State),
 		Error: st.Error,
 	}, nil
 }
 
 // AutomationRuns 获取指定自动化任务的历史运行记录。
-func (c *Client) AutomationRuns(ctx context.Context, id string, limit int) ([]mcodeui.AutomationRun, error) {
+func (c *Client) AutomationRuns(ctx context.Context, id string, limit int) ([]pigoui.AutomationRun, error) {
 	c.kanbanMu.Lock()
 	a := c.automation
 	c.kanbanMu.Unlock()
@@ -180,7 +180,7 @@ func (c *Client) AutomationRuns(ctx context.Context, id string, limit int) ([]mc
 	if err != nil {
 		return nil, wrapConflictErr(err)
 	}
-	res := make([]mcodeui.AutomationRun, len(runs))
+	res := make([]pigoui.AutomationRun, len(runs))
 	for i, r := range runs {
 		res[i] = AutomationRunToUI(r)
 	}

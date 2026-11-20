@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"strings"
 
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/providers/loginenv"
 )
 
 // 这三个变量包起来只为让测试替换环境：真实运行时就是 os.LookupEnv、

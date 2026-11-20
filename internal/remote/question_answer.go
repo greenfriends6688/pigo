@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // ThreadMessageKindQuestionAnswer 是问答记录消息的类型标识。

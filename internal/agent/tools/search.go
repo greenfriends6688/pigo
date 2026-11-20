@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 func globMatch(pattern, path string) (bool, error) {

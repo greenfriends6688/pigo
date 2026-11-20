@@ -7,10 +7,10 @@ import (
 	"log"
 	"strings"
 
-	"mcode/internal/providers/claude"
-	"mcode/internal/providers/codex"
-	"mcode/internal/remote"
-	"mcode/internal/textgen"
+	"pigo/internal/providers/claude"
+	"pigo/internal/providers/codex"
+	"pigo/internal/remote"
+	"pigo/internal/textgen"
 )
 
 func cliModel(model string, known []string) string {
@@ -48,7 +48,7 @@ func (d *Desk) cliFallback(ctx context.Context, in Inbound, snap Snapshot, opts 
 		for _, model := range codex.CachedModels() {
 			known = append(known, model.ID)
 		}
-	case "pi", "memory", "mcode":
+	case "pi", "memory", "pigo":
 		for _, model := range remote.ProviderModels(provider) {
 			known = append(known, model.ID)
 		}

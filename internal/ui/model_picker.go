@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
@@ -8,9 +8,9 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/harness"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/harness"
 )
 
 // ModelPickerMode 决定模型选择组件的形态。
@@ -158,7 +158,7 @@ func newModelPickerMagpieFilter(_ config.Config) modelPickerMagpieFilter {
 func filterModelPickerMagpie(providers []ProviderInfo, _ modelPickerMagpieFilter) []ProviderInfo {
 	filtered := make([]ProviderInfo, 0, len(providers))
 	for _, provider := range providers {
-		if provider.ID == "mcode" {
+		if provider.ID == "pigo" {
 			continue
 		}
 		filtered = append(filtered, provider)
@@ -595,7 +595,7 @@ func readySwarmPairs(cfg config.Config, pairs []SwarmPair, providers []ProviderI
 	var out []SwarmPair
 	for _, p := range pairs {
 		leadProvider, leadModel, leadMapped := apisource.NormalizeBeeModel(cfg, nil, p.LeadProvider, p.LeadModel)
-		if p.LeadProvider == "mcode" {
+		if p.LeadProvider == "pigo" {
 			if _, ok := findProviderInfo(providers, p.LeadProvider); !ok || !leadMapped {
 				continue
 			}
@@ -609,7 +609,7 @@ func readySwarmPairs(cfg config.Config, pairs []SwarmPair, providers []ProviderI
 			originalWorkerModel = p.LeadModel
 		}
 		workerProvider, workerModel, workerMapped := apisource.NormalizeBeeModel(cfg, nil, originalWorkerProvider, originalWorkerModel)
-		if originalWorkerProvider == "mcode" && !workerMapped {
+		if originalWorkerProvider == "pigo" && !workerMapped {
 			continue
 		}
 		workerProv, ok := findProviderInfo(providers, workerProvider)

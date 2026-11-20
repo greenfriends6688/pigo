@@ -10,7 +10,7 @@
 //     下一轮以 `--resume <sessionFile>` 启动。
 //   - 运行模式注入：omp 自身不是门禁（用户配置的 tools.approval 能把工具
 //     直接放行，yolo 也不再追问），所以任何权限模式都以 `--approval-mode yolo` 启动；
-//     真正的裁决在门禁扩展（-e）里，它按启动前写入的运行模式文件（MCODE_OMP_GATE）
+//     真正的裁决在门禁扩展（-e）里，它按启动前写入的运行模式文件（PIGO_OMP_GATE）
 //     决定放行、询问还是拦截。询问以标题 "mcode-gate {…}" 的 select 回到适配器，按
 //     turn.Approver 应答。计划模式把只读规则追加进系统提示词（--append-system-prompt）。
 //   - 底层 provider 凭证：omp 自己持有登录（~/.omp/agent/agent.db，外部不读那个库），
@@ -37,10 +37,10 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/harness"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
+	"pigo/internal/providers/loginenv"
 )
 
 var (
@@ -55,7 +55,7 @@ var (
 const DefaultBinary = "omp"
 
 // GateEnvVar 是门禁扩展读取运行模式注入文件的路径环境变量。
-const GateEnvVar = "MCODE_OMP_GATE"
+const GateEnvVar = "PIGO_OMP_GATE"
 
 // GateCommand 是门禁扩展注册的斜杠命令名：它出现在 get_available_commands 的命令表里
 // 就说明门禁已加载。

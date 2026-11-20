@@ -12,12 +12,12 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/agent/gate"
-	"mcode/internal/agent/llm"
-	"mcode/internal/agent/sandbox"
-	"mcode/internal/agent/session"
-	"mcode/internal/agent/tools"
-	"mcode/internal/harness"
+	"pigo/internal/agent/gate"
+	"pigo/internal/agent/llm"
+	"pigo/internal/agent/sandbox"
+	"pigo/internal/agent/session"
+	"pigo/internal/agent/tools"
+	"pigo/internal/harness"
 )
 
 var (

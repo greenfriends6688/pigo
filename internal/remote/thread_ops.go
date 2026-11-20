@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/agentconf"
-	"mcode/internal/remote/wire"
+	"pigo/internal/agentconf"
+	"pigo/internal/remote/wire"
 )
 
 // ThreadOpsBackend 定义 Dispatcher 所需的高级会话与队列操作后端接口。

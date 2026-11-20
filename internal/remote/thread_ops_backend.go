@@ -14,11 +14,11 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/git"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
-	"mcode/internal/textgen"
+	"pigo/internal/config"
+	"pigo/internal/git"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
+	"pigo/internal/textgen"
 )
 
 // 编译期断言：保证 dispatcher 对 ThreadOpsBackend 及 BulkThreadsBackend 的类型断言能够成立。
@@ -2720,7 +2720,7 @@ func worktreeMoveBranchName(title, threadID string) string {
 	if slug := worktreeMoveSlug(title); slug != "" {
 		return slug
 	}
-	return "mcode/" + worktreeMoveShortID(threadID)
+	return "pigo/" + worktreeMoveShortID(threadID)
 }
 
 // worktreeMoveModelSlug 把模型输出归一化为本地 slug：先 trim 并去掉 mcode/ 前缀；

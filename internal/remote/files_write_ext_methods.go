@@ -13,8 +13,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/remote/wire"
+	"pigo/internal/fsutil"
+	"pigo/internal/remote/wire"
 )
 
 // files.write：远程覆盖保存工作区文件，对应桌面端内置编辑器的保存动作。

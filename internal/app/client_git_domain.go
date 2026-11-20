@@ -9,27 +9,27 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/git"
-	"mcode/internal/remote/wire"
-	"mcode/internal/swarm"
-	"mcode/internal/textgen"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/config"
+	"pigo/internal/git"
+	"pigo/internal/remote/wire"
+	"pigo/internal/swarm"
+	"pigo/internal/textgen"
+	pigoui "pigo/internal/ui"
 )
 
 // GitState 调用 backend.GitState 读取会话所在仓库的分支、worktree 与改动状态。
-func (c *Client) GitState(ctx context.Context, threadID string) (mcodeui.GitState, error) {
+func (c *Client) GitState(ctx context.Context, threadID string) (pigoui.GitState, error) {
 	if c.backend == nil {
-		return mcodeui.GitState{}, errors.New("backend 不可用")
+		return pigoui.GitState{}, errors.New("backend 不可用")
 	}
 	st, err := c.backend.GitState(ctx, threadID)
 	if err != nil {
-		return mcodeui.GitState{}, err
+		return pigoui.GitState{}, err
 	}
 	workDir := filepath.Clean(st.WorkDir)
-	worktrees := make([]mcodeui.GitWorktree, len(st.Worktrees))
+	worktrees := make([]pigoui.GitWorktree, len(st.Worktrees))
 	for i, wt := range st.Worktrees {
-		worktrees[i] = mcodeui.GitWorktree{
+		worktrees[i] = pigoui.GitWorktree{
 			Path:    wt.Path,
 			Branch:  strings.TrimPrefix(wt.Branch, "refs/heads/"),
 			Current: wt.Current || filepath.Clean(wt.Path) == workDir,
@@ -39,7 +39,7 @@ func (c *Client) GitState(ctx context.Context, threadID string) (mcodeui.GitStat
 	if rURL, err := c.gitRunner().RemoteURL(ctx, st.WorkDir); err == nil {
 		remoteURL = rURL
 	}
-	return mcodeui.GitState{
+	return pigoui.GitState{
 		WorkDir:   st.WorkDir,
 		Branch:    st.Branch,
 		Detached:  st.Detached,
@@ -83,7 +83,7 @@ func (c *Client) GitCommit(ctx context.Context, threadID, message string) error 
 }
 
 // GitChangedFiles 调用 backend.GitChangedFiles 列出会话工作目录的改动文件。
-func (c *Client) GitChangedFiles(ctx context.Context, threadID string) ([]mcodeui.GitChangedFile, error) {
+func (c *Client) GitChangedFiles(ctx context.Context, threadID string) ([]pigoui.GitChangedFile, error) {
 	if c.backend == nil {
 		return nil, errors.New("backend 不可用")
 	}
@@ -91,9 +91,9 @@ func (c *Client) GitChangedFiles(ctx context.Context, threadID string) ([]mcodeu
 	if err != nil {
 		return nil, err
 	}
-	out := make([]mcodeui.GitChangedFile, len(files))
+	out := make([]pigoui.GitChangedFile, len(files))
 	for i, file := range files {
-		out[i] = mcodeui.GitChangedFile{Path: file.Path, OrigPath: file.OrigPath, Status: file.Status}
+		out[i] = pigoui.GitChangedFile{Path: file.Path, OrigPath: file.OrigPath, Status: file.Status}
 	}
 	return out, nil
 }
@@ -267,13 +267,13 @@ func (c *Client) MoveToWorktree(ctx context.Context, threadID, branch string, tr
 }
 
 // ScanWorktrees 扫描并返回所有 Git worktree 列表。
-func (c *Client) ScanWorktrees(ctx context.Context) ([]mcodeui.WorktreeInfo, error) {
+func (c *Client) ScanWorktrees(ctx context.Context) ([]pigoui.WorktreeInfo, error) {
 	roots, err := c.worktreeRepoRoots(ctx)
 	if err != nil {
 		return nil, err
 	}
 	inUse := c.worktreeInUseFunc()
-	var out []mcodeui.WorktreeInfo
+	var out []pigoui.WorktreeInfo
 	for _, root := range roots {
 		// ctx 已取消或超时：不再对剩余仓库发起扫描，直接返回已收集的结果。
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -284,7 +284,7 @@ func (c *Client) ScanWorktrees(ctx context.Context) ([]mcodeui.WorktreeInfo, err
 			continue
 		}
 		for _, it := range items {
-			out = append(out, mcodeui.WorktreeInfo{
+			out = append(out, pigoui.WorktreeInfo{
 				Path:        it.Path,
 				Branch:      it.Branch,
 				ProjectPath: it.RepoRoot,

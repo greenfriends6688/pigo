@@ -1,10 +1,10 @@
-package mcodeui
+package pigoui
 
 import (
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/native"
+	"pigo/internal/config"
+	"pigo/internal/native"
 )
 
 // autoDormantScanInterval 是自动休眠扫描的最小间隔：距上次扫描不足该间隔时不再重复扫描。

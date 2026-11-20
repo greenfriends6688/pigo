@@ -18,8 +18,8 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // PlanLimits 包含 Claude 账号的订阅方案与额度窗口。

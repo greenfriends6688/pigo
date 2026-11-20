@@ -15,11 +15,11 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/magpiecfg"
-	"mcode/internal/magpieinject"
-	"mcode/internal/providers/magpie"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/config"
+	"pigo/internal/magpiecfg"
+	"pigo/internal/magpieinject"
+	"pigo/internal/providers/magpie"
+	pigoui "pigo/internal/ui"
 )
 
 // agentMagpieFetchTimeout 是读取端点模型目录的超时。设置页只需要模型名，
@@ -28,14 +28,14 @@ var agentMagpieFetchTimeout = 5 * time.Second
 
 // AgentMagpie 返回某 agent 的 magpie 设置：各端点的可选模型与已勾选模型、
 // 当前模式，以及支持 global 的 agent 的全局配置接管状态。
-func (c *Client) AgentMagpie(ctx context.Context, agent string) (mcodeui.AgentMagpieSetting, error) {
+func (c *Client) AgentMagpie(ctx context.Context, agent string) (pigoui.AgentMagpieSetting, error) {
 	agent = strings.TrimSpace(agent)
 	if agent == "" {
-		return mcodeui.AgentMagpieSetting{}, errors.New("agent 不能为空")
+		return pigoui.AgentMagpieSetting{}, errors.New("agent 不能为空")
 	}
 	cfg, ok := c.loadConfig()
 	if !ok {
-		return mcodeui.AgentMagpieSetting{}, errors.New("dataDir 未初始化")
+		return pigoui.AgentMagpieSetting{}, errors.New("dataDir 未初始化")
 	}
 	c.providersMu.Lock()
 	secrets := c.secrets
@@ -44,10 +44,10 @@ func (c *Client) AgentMagpie(ctx context.Context, agent string) (mcodeui.AgentMa
 	setting := config.MagpieAgentSetting(cfg, agent)
 	targets := magpieinject.Targets(cfg, secrets, nil)
 	names := agentMagpieEndpointNames(cfg)
-	out := mcodeui.AgentMagpieSetting{
+	out := pigoui.AgentMagpieSetting{
 		Agent:     agent,
 		Mode:      string(setting.Mode),
-		Endpoints: make([]mcodeui.PiMagpieEndpoint, 0, len(targets)),
+		Endpoints: make([]pigoui.PiMagpieEndpoint, 0, len(targets)),
 		// 默认模型可能指向已删除的端点或已取消勾选的模型，原样带出供 UI 判断。
 		DefaultEndpointID: setting.DefaultEndpointID,
 		DefaultModel:      setting.DefaultModel,
@@ -55,7 +55,7 @@ func (c *Client) AgentMagpie(ctx context.Context, agent string) (mcodeui.AgentMa
 		InjectSupported: config.MagpieAgentSupportsInject(agent),
 	}
 	for _, target := range targets {
-		ep := mcodeui.PiMagpieEndpoint{
+		ep := pigoui.PiMagpieEndpoint{
 			ID:         target.Endpoint,
 			Name:       names[target.Endpoint],
 			ProviderID: target.ProviderID,
@@ -74,9 +74,9 @@ func (c *Client) AgentMagpie(ctx context.Context, agent string) (mcodeui.AgentMa
 			out.Endpoints = append(out.Endpoints, ep)
 			continue
 		}
-		ep.Models = make([]mcodeui.PiMagpieModel, 0, len(models))
+		ep.Models = make([]pigoui.PiMagpieModel, 0, len(models))
 		for _, m := range models {
-			ep.Models = append(ep.Models, mcodeui.PiMagpieModel{ID: m.ID, Name: magpie.ShortName(m)})
+			ep.Models = append(ep.Models, pigoui.PiMagpieModel{ID: m.ID, Name: magpie.ShortName(m)})
 		}
 		out.Endpoints = append(out.Endpoints, ep)
 	}
@@ -105,9 +105,9 @@ func (c *Client) AgentMagpie(ctx context.Context, agent string) (mcodeui.AgentMa
 				selections = append(selections, magpiecfg.ClaudeSelection{ID: id})
 			}
 			tiers := magpiecfg.ClaudeTierModels(main, selections)
-			out.Tiers = make([]mcodeui.AgentMagpieTier, 0, len(magpiecfg.ClaudeTiers))
+			out.Tiers = make([]pigoui.AgentMagpieTier, 0, len(magpiecfg.ClaudeTiers))
 			for _, tier := range magpiecfg.ClaudeTiers {
-				out.Tiers = append(out.Tiers, mcodeui.AgentMagpieTier{
+				out.Tiers = append(out.Tiers, pigoui.AgentMagpieTier{
 					Tier:       tier,
 					EndpointID: endpointID,
 					ModelID:    tiers[tier],
@@ -115,7 +115,7 @@ func (c *Client) AgentMagpie(ctx context.Context, agent string) (mcodeui.AgentMa
 			}
 		}
 	}
-	global := mcodeui.AgentMagpieGlobal{Supported: true}
+	global := pigoui.AgentMagpieGlobal{Supported: true}
 	switch agent {
 	case config.ProviderClaude:
 		if path, err := magpiecfg.ClaudeSettingsPath(); err == nil {

@@ -7,28 +7,28 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/config"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/config"
+	pigoui "pigo/internal/ui"
 )
 
 // RemoteStatus 获取远程控制服务的运行状态（桌面专用，不走 RPC）。
-func (c *Client) RemoteStatus(ctx context.Context) (mcodeui.RemoteStatus, error) {
+func (c *Client) RemoteStatus(ctx context.Context) (pigoui.RemoteStatus, error) {
 	c.kanbanMu.Lock()
 	r := c.remote
 	c.kanbanMu.Unlock()
 	if r == nil {
-		return mcodeui.RemoteStatus{State: mcodeui.RemoteStateStopped}, ErrRemoteNotRunning
+		return pigoui.RemoteStatus{State: pigoui.RemoteStateStopped}, ErrRemoteNotRunning
 	}
 	return r.Status(), nil
 }
 
 // SetRemoteEnabled 开启或关闭远程控制服务（桌面专用，不走 RPC）。
-func (c *Client) SetRemoteEnabled(ctx context.Context, enabled bool) (mcodeui.RemoteStatus, error) {
+func (c *Client) SetRemoteEnabled(ctx context.Context, enabled bool) (pigoui.RemoteStatus, error) {
 	c.kanbanMu.Lock()
 	r := c.remote
 	c.kanbanMu.Unlock()
 	if r == nil {
-		return mcodeui.RemoteStatus{State: mcodeui.RemoteStateStopped}, ErrRemoteNotRunning
+		return pigoui.RemoteStatus{State: pigoui.RemoteStateStopped}, ErrRemoteNotRunning
 	}
 
 	if enabled {
@@ -52,24 +52,24 @@ func (c *Client) SetRemoteEnabled(ctx context.Context, enabled bool) (mcodeui.Re
 }
 
 // RemotePairing 获取或换发远程控制配对信息（桌面专用，不走 RPC）。
-func (c *Client) RemotePairing(ctx context.Context, refresh bool) (mcodeui.RemotePairing, error) {
+func (c *Client) RemotePairing(ctx context.Context, refresh bool) (pigoui.RemotePairing, error) {
 	c.kanbanMu.Lock()
 	r := c.remote
 	c.kanbanMu.Unlock()
 	if r == nil {
-		return mcodeui.RemotePairing{}, ErrRemoteNotRunning
+		return pigoui.RemotePairing{}, ErrRemoteNotRunning
 	}
 
 	// 先取状态再取配对信息：CurrentPairingURLs 会自动换码，不能用于状态判断。
 	state := r.PairingState()
 	info, err := r.Pairing(refresh)
 	if err != nil {
-		return mcodeui.RemotePairing{}, err
+		return pigoui.RemotePairing{}, err
 	}
 	if refresh {
 		state = r.PairingState()
 	}
-	return mcodeui.RemotePairing{
+	return pigoui.RemotePairing{
 		PairingURL:          info.PairingURL,
 		LANPairingURL:       info.LANPairingURL,
 		TLSPairingURL:       info.TLSPairingURL,
@@ -81,7 +81,7 @@ func (c *Client) RemotePairing(ctx context.Context, refresh bool) (mcodeui.Remot
 }
 
 // RemoteDevices 获取所有已授权的远程设备列表（桌面专用，不走 RPC）。
-func (c *Client) RemoteDevices(ctx context.Context) ([]mcodeui.RemoteDevice, error) {
+func (c *Client) RemoteDevices(ctx context.Context) ([]pigoui.RemoteDevice, error) {
 	c.kanbanMu.Lock()
 	r := c.remote
 	c.kanbanMu.Unlock()
@@ -125,12 +125,12 @@ func (c *Client) RevokeAllRemoteDevices(ctx context.Context) error {
 }
 
 // RestartRemote 使用当前配置重启远程控制服务（桌面专用，不走 RPC）。
-func (c *Client) RestartRemote(ctx context.Context) (mcodeui.RemoteStatus, error) {
+func (c *Client) RestartRemote(ctx context.Context) (pigoui.RemoteStatus, error) {
 	c.kanbanMu.Lock()
 	r := c.remote
 	c.kanbanMu.Unlock()
 	if r == nil {
-		return mcodeui.RemoteStatus{State: mcodeui.RemoteStateStopped}, ErrRemoteNotRunning
+		return pigoui.RemoteStatus{State: pigoui.RemoteStateStopped}, ErrRemoteNotRunning
 	}
 	return r.Restart(ctx)
 }
@@ -147,19 +147,19 @@ func (c *Client) SendRemoteTestPush(ctx context.Context) (int, error) {
 }
 
 // RemoteTLSStatus 获取远程控制 TLS 证书与监听状态（桌面专用，不走 RPC）。
-func (c *Client) RemoteTLSStatus(ctx context.Context) (mcodeui.RemoteTLSStatus, error) {
+func (c *Client) RemoteTLSStatus(ctx context.Context) (pigoui.RemoteTLSStatus, error) {
 	c.kanbanMu.Lock()
 	r := c.remote
 	c.kanbanMu.Unlock()
 	if r == nil {
-		return mcodeui.RemoteTLSStatus{}, ErrRemoteNotRunning
+		return pigoui.RemoteTLSStatus{}, ErrRemoteNotRunning
 	}
 	return r.TLSStatus(), nil
 }
 
 // SaveRemoteCloudflareToken 保存或清除 Cloudflare API Token（桌面专用，不走 RPC）。
 func (c *Client) SaveRemoteCloudflareToken(token string) error {
-	store := config.NewSecretStore("mcode")
+	store := config.NewSecretStore("pigo")
 	trimmed := strings.TrimSpace(token)
 	if trimmed == "" {
 		return store.Delete("cloudflare_api_token")
@@ -173,23 +173,23 @@ func (c *Client) HasRemoteCloudflareToken() bool {
 }
 
 // IssueRemoteTLSCertificate 立即签发远程控制 TLS 证书（桌面专用，不走 RPC）。
-func (c *Client) IssueRemoteTLSCertificate(ctx context.Context) (mcodeui.RemoteTLSStatus, error) {
+func (c *Client) IssueRemoteTLSCertificate(ctx context.Context) (pigoui.RemoteTLSStatus, error) {
 	c.kanbanMu.Lock()
 	r := c.remote
 	c.kanbanMu.Unlock()
 	if r == nil {
-		return mcodeui.RemoteTLSStatus{}, ErrRemoteNotRunning
+		return pigoui.RemoteTLSStatus{}, ErrRemoteNotRunning
 	}
 	return r.IssueTLSCertificate(ctx)
 }
 
 // ImportRemoteTLSCertificate 导入外部 TLS 证书与私钥（桌面专用，不走 RPC）。
-func (c *Client) ImportRemoteTLSCertificate(ctx context.Context, chainPath, keyPath string) (mcodeui.RemoteTLSStatus, error) {
+func (c *Client) ImportRemoteTLSCertificate(ctx context.Context, chainPath, keyPath string) (pigoui.RemoteTLSStatus, error) {
 	c.kanbanMu.Lock()
 	r := c.remote
 	c.kanbanMu.Unlock()
 	if r == nil {
-		return mcodeui.RemoteTLSStatus{}, ErrRemoteNotRunning
+		return pigoui.RemoteTLSStatus{}, ErrRemoteNotRunning
 	}
 	return r.ImportTLSCertificate(ctx, chainPath, keyPath)
 }
@@ -206,23 +206,23 @@ func (c *Client) RemoveRemoteTLSCertificate(ctx context.Context) error {
 }
 
 // RemoteTailscaleStatus 获取内嵌 Tailscale 入口的状态（桌面专用，不走 RPC）。
-func (c *Client) RemoteTailscaleStatus(ctx context.Context) (mcodeui.RemoteTailscaleStatus, error) {
+func (c *Client) RemoteTailscaleStatus(ctx context.Context) (pigoui.RemoteTailscaleStatus, error) {
 	c.kanbanMu.Lock()
 	r := c.remote
 	c.kanbanMu.Unlock()
 	if r == nil {
-		return mcodeui.RemoteTailscaleStatus{}, ErrRemoteNotRunning
+		return pigoui.RemoteTailscaleStatus{}, ErrRemoteNotRunning
 	}
 	return r.TailscaleStatus(), nil
 }
 
 // SetRemoteTailscaleEnabled 在当前运行中的远程服务上启用或停用 Tailscale 入口（桌面专用，不走 RPC）。
-func (c *Client) SetRemoteTailscaleEnabled(ctx context.Context, enabled bool) (mcodeui.RemoteTailscaleStatus, error) {
+func (c *Client) SetRemoteTailscaleEnabled(ctx context.Context, enabled bool) (pigoui.RemoteTailscaleStatus, error) {
 	c.kanbanMu.Lock()
 	r := c.remote
 	c.kanbanMu.Unlock()
 	if r == nil {
-		return mcodeui.RemoteTailscaleStatus{}, ErrRemoteNotRunning
+		return pigoui.RemoteTailscaleStatus{}, ErrRemoteNotRunning
 	}
 	return r.SetTailscaleEnabled(ctx, enabled)
 }

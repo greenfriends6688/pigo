@@ -21,9 +21,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/commandcode"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/commandcode"
+	"pigo/internal/providers/loginenv"
 )
 
 // ErrUnsupported 表示该 provider 没有最新版本来源: 只展示版本，不做更新检查，

@@ -191,7 +191,7 @@ func (r *Runner) ensurePRWorktree(ctx context.Context, root, path string, number
 		}
 	}
 
-	branch = fmt.Sprintf("mcode/pr-%d", number)
+	branch = fmt.Sprintf("pigo/pr-%d", number)
 	_, existsErr := r.run(ctx, root, nil, "rev-parse", "--verify", "--quiet", "refs/heads/"+branch)
 	if existsErr == nil {
 		if _, err := r.run(ctx, root, nil, "worktree", "add", "--", path, branch); err != nil {
@@ -254,7 +254,7 @@ func (r *Runner) PRWorktreeKeepReason(ctx context.Context, root, path string, fo
 		break
 	}
 
-	branch := "mcode/pr-" + strconv.Itoa(number)
+	branch := "pigo/pr-" + strconv.Itoa(number)
 	if _, err := r.run(ctx, root, nil, "show-ref", "--verify", "--quiet", "refs/heads/"+branch); err != nil {
 		if isExitCode(err, 1) {
 			return "", nil
@@ -296,7 +296,7 @@ func (r *Runner) PRRemoveWorktree(ctx context.Context, root, path string, number
 			break
 		}
 	}
-	branch := "mcode/pr-" + strconv.Itoa(number)
+	branch := "pigo/pr-" + strconv.Itoa(number)
 	if _, err := r.run(ctx, root, nil, "show-ref", "--verify", "--quiet", "refs/heads/"+branch); err != nil {
 		if isExitCode(err, 1) {
 			return nil

@@ -1,10 +1,10 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // advancedConversation 是会话页的高级设置。

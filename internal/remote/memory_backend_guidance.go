@@ -3,14 +3,14 @@ package remote
 
 import (
 	"log"
-	"mcode/internal/agentconf"
-	"mcode/internal/config"
-	"mcode/internal/harness"
-	"mcode/internal/memspace"
-	"mcode/internal/nmem"
-	"mcode/internal/projctx"
-	"mcode/internal/remote/wire"
 	"os"
+	"pigo/internal/agentconf"
+	"pigo/internal/config"
+	"pigo/internal/harness"
+	"pigo/internal/memspace"
+	"pigo/internal/nmem"
+	"pigo/internal/projctx"
+	"pigo/internal/remote/wire"
 	"strings"
 )
 

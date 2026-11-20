@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 // MergeStage 表示编排自动合并流水线的 7 个阶段（C-HY-15）。
@@ -941,7 +941,7 @@ func pipelineBranchName(leadThreadID, sha string) string {
 	if len(sha) > 7 {
 		sha = sha[:7]
 	}
-	return "mcode/swarm-" + lead + "-" + sha
+	return "pigo/swarm-" + lead + "-" + sha
 }
 
 // sanitizeRefPart 过滤不能出现在 Git 引用中的字符，保证分支名合法。

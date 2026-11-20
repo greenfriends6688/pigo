@@ -11,8 +11,8 @@ import (
 	"sort"
 	"strings"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // ErrNoHead 表示仓库还没有任何提交。

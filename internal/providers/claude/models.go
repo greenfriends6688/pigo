@@ -15,10 +15,10 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/providers/modelcache"
-	"mcode/internal/startuptrace"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/providers/modelcache"
+	"pigo/internal/startuptrace"
 )
 
 // Model 是 Claude CLI 在 initialize 握手中报告的模型目录里的一行。

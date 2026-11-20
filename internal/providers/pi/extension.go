@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"mcode/internal/harness"
-	"mcode/internal/procutil"
+	"pigo/internal/harness"
+	"pigo/internal/procutil"
 )
 
 // gateTitlePrefix 是 pi 扩展在 select 标题里标记工具门禁的前缀。

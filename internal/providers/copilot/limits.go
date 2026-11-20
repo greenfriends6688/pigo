@@ -12,7 +12,7 @@ import (
 	"time"
 	"unicode"
 
-	"mcode/internal/providers/credits"
+	"pigo/internal/providers/credits"
 )
 
 // PlanLimitsMethod 是 Copilot CLI 上报订阅配额所用的 RPC 方法名。

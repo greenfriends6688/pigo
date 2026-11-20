@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 func (s *chatState) syncKanbanProject(projectID string) {

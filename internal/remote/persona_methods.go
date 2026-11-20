@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // 本文件注册会话人设相关的扩展方法：

@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"mcode/internal/nmem"
-	"mcode/internal/projctx"
-	"mcode/internal/store"
+	"pigo/internal/nmem"
+	"pigo/internal/projctx"
+	"pigo/internal/store"
 )
 
 type Threads struct{ Store *store.Store }
@@ -42,7 +42,7 @@ func (t Threads) Search(ctx context.Context, projectPath, query string, limit in
 	}
 	var out []nmem.ThreadHit
 	for _, hit := range hits {
-		h := nmem.ThreadHit{ThreadID: hit.ThreadID, Title: hit.Title, Source: "mcode", MessageCount: hit.MessageCount, LastActivity: hit.LastActivity}
+		h := nmem.ThreadHit{ThreadID: hit.ThreadID, Title: hit.Title, Source: "pigo", MessageCount: hit.MessageCount, LastActivity: hit.LastActivity}
 		for _, match := range hit.Matches {
 			h.Matches = append(h.Matches, nmem.ThreadMatch{Index: match.Offset, Role: match.Role, Snippet: match.Snippet})
 		}

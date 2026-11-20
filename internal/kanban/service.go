@@ -18,11 +18,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"mcode/internal/config"
-	"mcode/internal/git"
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/store"
+	"pigo/internal/config"
+	"pigo/internal/git"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/store"
 )
 
 // ErrInvalidTransition 表示非法的状态迁移或无效输入。
@@ -877,7 +877,7 @@ func kanbanBranchName(taskID string) string {
 	if len(prefix) > 8 {
 		prefix = prefix[:8]
 	}
-	return "mcode/kanban-" + prefix
+	return "pigo/kanban-" + prefix
 }
 
 // clipPromptRunes 按字符截断提示词片段，超长时以省略号收尾。
@@ -1062,7 +1062,7 @@ func (s *Service) autoMergeTaskLocked(ctx context.Context, task *store.Task) boo
 	if len(prefix) > 8 {
 		prefix = prefix[:8]
 	}
-	branch := "mcode/kanban-" + prefix
+	branch := "pigo/kanban-" + prefix
 
 	// 1. worktree 内先提交全部未提交改动，确保 squash 合并带上完整变更
 	if err := s.opts.Git.AddAll(ctx, wtPath); err != nil {

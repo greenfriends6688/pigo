@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/harness"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
+	"pigo/internal/providers/loginenv"
 )
 
 // ProbedModel 是 Agent 在 session/new 应答里广告的一个模型（ACP models.availableModels）。
@@ -95,7 +95,7 @@ func probeModels(ctx context.Context, agent Agent, binary string, disableLaunchS
 	initParams := map[string]any{
 		"protocolVersion":    1,
 		"clientCapabilities": map[string]any{"fs": map[string]any{"readTextFile": false, "writeTextFile": false}, "terminal": false},
-		"clientInfo":         map[string]any{"name": "mcode", "title": "mcode", "version": "1.0.0"},
+		"clientInfo":         map[string]any{"name": "pigo", "title": "pigo", "version": "1.0.0"},
 	}
 	if err := conn.Call(ctx, "initialize", initParams, nil); err != nil {
 		return nil, probeError("initialize", err, stderrBuf)

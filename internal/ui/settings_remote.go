@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -13,8 +13,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/skip2/go-qrcode"
-	"mcode/internal/config"
-	remotepkg "mcode/internal/remote"
+	"pigo/internal/config"
+	remotepkg "pigo/internal/remote"
 )
 
 type remotePageState struct {
@@ -52,16 +52,16 @@ type remotePageState struct {
 	renameBusyID    string
 	deviceActionErr string
 
-	tls              RemoteTLSStatus
-	tlsLoaded        bool
-	tlsBusy          bool
-	tlsErr           string
-	tlsResult        string
-	tlsResultErr     bool
-	tlsRemoveConfirm bool
-	tlsFieldsInit    bool
-	tlsDomainText    string
-	tlsPortText      string
+	tls                  RemoteTLSStatus
+	tlsLoaded            bool
+	tlsBusy              bool
+	tlsErr               string
+	tlsResult            string
+	tlsResultErr         bool
+	tlsRemoveConfirm     bool
+	tlsFieldsInit        bool
+	tlsDomainText        string
+	tlsPortText          string
 	tlsTokenInput        string
 	tlsHasToken          bool
 	tlsTokenClearConfirm bool

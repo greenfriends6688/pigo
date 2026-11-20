@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	"mcode/internal/config"
-	"mcode/internal/fsutil"
+	"pigo/internal/config"
+	"pigo/internal/fsutil"
 )
 
 // MCPToolInfo 表示 MCP 服务提供的工具描述信息。
@@ -271,12 +271,12 @@ func trustScannedProjectServer(opts Options, serverName string, only *MCPServer)
 
 func getMCPConfigPath(opts Options, scope string) string {
 	if strings.EqualFold(scope, "project") && opts.ProjectDir != "" {
-		return filepath.Join(opts.ProjectDir, ".mcode", "mcp.json")
+		return filepath.Join(opts.ProjectDir, ".pigo", "mcp.json")
 	}
 	dataDir := resolveDataDir(opts)
 	if dataDir == "" {
 		home, _, _ := resolveOptions(opts)
-		dataDir = filepath.Join(home, ".mcode")
+		dataDir = filepath.Join(home, ".pigo")
 	}
 	return filepath.Join(dataDir, "mcp.json")
 }

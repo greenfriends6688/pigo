@@ -3,7 +3,7 @@ package acp
 import (
 	"os"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 // Agent 表示支持 ACP 协议的 Agent 种类。

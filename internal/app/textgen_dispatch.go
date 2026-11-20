@@ -7,14 +7,14 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/harness"
-	"mcode/internal/providers/claude"
-	"mcode/internal/providers/codex"
-	"mcode/internal/providers/magpie"
-	"mcode/internal/providers/pi"
-	"mcode/internal/textgen"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/harness"
+	"pigo/internal/providers/claude"
+	"pigo/internal/providers/codex"
+	"pigo/internal/providers/magpie"
+	"pigo/internal/providers/pi"
+	"pigo/internal/textgen"
 )
 
 // textgenBin 返回 CLI 型 provider 使用的可执行文件路径，未知 provider 返回空串。
@@ -315,7 +315,7 @@ func (c *Client) textgenSecrets() config.SecretStore {
 	secrets := c.secrets
 	c.providersMu.Unlock()
 	if secrets == nil {
-		return config.NewSecretStore("mcode")
+		return config.NewSecretStore("pigo")
 	}
 	return secrets
 }

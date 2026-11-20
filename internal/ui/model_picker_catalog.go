@@ -1,8 +1,8 @@
-package mcodeui
+package pigoui
 
 import (
-	"mcode/internal/apisource"
-	"mcode/internal/config"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
 )
 
 type modelPickerCatalog struct {

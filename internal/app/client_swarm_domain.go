@@ -9,9 +9,9 @@ import (
 	"os"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/swarm"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/config"
+	"pigo/internal/swarm"
+	pigoui "pigo/internal/ui"
 )
 
 // SetSwarmManager 设置 Swarm 多协作者管理器。
@@ -115,16 +115,16 @@ func (c *Client) deliverSwarmChanged(leadThreadID string) {
 }
 
 // Swarm 获取指定会话或其所属主会话的 Swarm 状态。
-func (c *Client) Swarm(ctx context.Context, threadID string) (mcodeui.SwarmState, error) {
+func (c *Client) Swarm(ctx context.Context, threadID string) (pigoui.SwarmState, error) {
 	c.kanbanMu.Lock()
 	m := c.swarm
 	c.kanbanMu.Unlock()
 	if m == nil {
-		return mcodeui.SwarmState{
+		return pigoui.SwarmState{
 			Available:           false,
 			PlansOnly:           c.globalLeadPlansOnly(),
 			PlansOnlyOverridden: false,
-			Bees:                []mcodeui.SwarmBee{},
+			Bees:                []pigoui.SwarmBee{},
 		}, nil
 	}
 	if lead, ok := m.BeeOwner(threadID); ok {
@@ -151,7 +151,7 @@ func (c *Client) globalLeadPlansOnly() bool {
 	return cfg.Orchestration.LeadPlansOnly
 }
 
-func (c *Client) swarmStateToUI(st swarm.State, leadThreadID string, isBee, available bool) mcodeui.SwarmState {
+func (c *Client) swarmStateToUI(st swarm.State, leadThreadID string, isBee, available bool) pigoui.SwarmState {
 	res := swarmStateToUI(st, leadThreadID, isBee, available)
 	res.Queued = st.Queued
 	res.Interrupted = st.Interrupted
@@ -166,7 +166,7 @@ func (c *Client) swarmStateToUI(st swarm.State, leadThreadID string, isBee, avai
 	return res
 }
 
-func (c *Client) swarmState(ctx context.Context, st swarm.State, leadID string, isBee bool) mcodeui.SwarmState {
+func (c *Client) swarmState(ctx context.Context, st swarm.State, leadID string, isBee bool) pigoui.SwarmState {
 	result := c.swarmStateToUI(st, leadID, isBee, true)
 	if c.backend == nil {
 		return result
@@ -256,12 +256,12 @@ func (c *Client) storeSwarmBeeProgress(threadID string, progress swarmBeeProgres
 }
 
 // SetSwarmEnabled 开启或关闭指定主会话的 Swarm 协作模式。
-func (c *Client) SetSwarmEnabled(ctx context.Context, threadID string, enabled bool) (mcodeui.SwarmState, error) {
+func (c *Client) SetSwarmEnabled(ctx context.Context, threadID string, enabled bool) (pigoui.SwarmState, error) {
 	c.kanbanMu.Lock()
 	m := c.swarm
 	c.kanbanMu.Unlock()
 	if m == nil {
-		return mcodeui.SwarmState{}, errors.New("编排服务不可用")
+		return pigoui.SwarmState{}, errors.New("编排服务不可用")
 	}
 
 	leadID := threadID
@@ -276,12 +276,12 @@ func (c *Client) SetSwarmEnabled(ctx context.Context, threadID string, enabled b
 }
 
 // SetSwarmPlansOnly 设置指定主会话的 Swarm 只规划开关覆盖。
-func (c *Client) SetSwarmPlansOnly(ctx context.Context, threadID string, plansOnly bool) (mcodeui.SwarmState, error) {
+func (c *Client) SetSwarmPlansOnly(ctx context.Context, threadID string, plansOnly bool) (pigoui.SwarmState, error) {
 	c.kanbanMu.Lock()
 	m := c.swarm
 	c.kanbanMu.Unlock()
 	if m == nil {
-		return mcodeui.SwarmState{}, errors.New("编排服务不可用")
+		return pigoui.SwarmState{}, errors.New("编排服务不可用")
 	}
 
 	leadID := threadID
@@ -339,16 +339,16 @@ func (c *Client) ClearFinishedSwarmBees(ctx context.Context, leadThreadID string
 }
 
 // pendingBeeQuestion 返回子线程当前待回答的提问，没有则返回 nil。
-func (c *Client) pendingBeeQuestion(ctx context.Context, beeThreadID string) *mcodeui.SwarmBeeQuestion {
+func (c *Client) pendingBeeQuestion(ctx context.Context, beeThreadID string) *pigoui.SwarmBeeQuestion {
 	approvals, err := c.Approvals(ctx, beeThreadID)
 	if err != nil {
 		return nil
 	}
 	for _, a := range approvals {
-		if a.Kind != mcodeui.ApprovalKindQuestion {
+		if a.Kind != pigoui.ApprovalKindQuestion {
 			continue
 		}
-		q := &mcodeui.SwarmBeeQuestion{
+		q := &pigoui.SwarmBeeQuestion{
 			RequestID: a.RequestID,
 			Questions: a.Questions,
 			Forwarded: c.questionForwarded(beeThreadID, a.RequestID),
@@ -517,9 +517,9 @@ func (c *Client) forwardBeeQuestion(ctx context.Context, leadThreadID, beeThread
 	if err != nil {
 		return err
 	}
-	var target *mcodeui.Approval
+	var target *pigoui.Approval
 	for i := range approvals {
-		if approvals[i].RequestID == requestID && approvals[i].Kind == mcodeui.ApprovalKindQuestion {
+		if approvals[i].RequestID == requestID && approvals[i].Kind == pigoui.ApprovalKindQuestion {
 			target = &approvals[i]
 			break
 		}
@@ -566,16 +566,16 @@ func (c *Client) forwardBeeQuestion(ctx context.Context, leadThreadID, beeThread
 }
 
 // SwarmMergeDiff 获取 bee 待合并改动（Diff 为 unified diff 文本，FilesChanged 为改动文件）。
-func (c *Client) SwarmMergeDiff(ctx context.Context, leadThreadID, beeThreadID string) (mcodeui.ThreadDiff, error) {
+func (c *Client) SwarmMergeDiff(ctx context.Context, leadThreadID, beeThreadID string) (pigoui.ThreadDiff, error) {
 	c.kanbanMu.Lock()
 	m := c.swarm
 	c.kanbanMu.Unlock()
 	if m == nil {
-		return mcodeui.ThreadDiff{}, errors.New("编排服务不可用")
+		return pigoui.ThreadDiff{}, errors.New("编排服务不可用")
 	}
 	patch, err := m.MergeDiff(ctx, leadThreadID, beeThreadID)
 	if err != nil {
-		return mcodeui.ThreadDiff{}, err
+		return pigoui.ThreadDiff{}, err
 	}
 	var filesChanged []string
 	st := m.State(leadThreadID)
@@ -586,7 +586,7 @@ func (c *Client) SwarmMergeDiff(ctx context.Context, leadThreadID, beeThreadID s
 			break
 		}
 	}
-	return mcodeui.ThreadDiff{
+	return pigoui.ThreadDiff{
 		Diff:         string(patch),
 		FilesChanged: filesChanged,
 	}, nil
@@ -639,7 +639,7 @@ func (c *Client) WatchSwarm(onChange func(leadThreadID string)) (stop func()) {
 }
 
 // SwarmPairs 获取所有 Swarm 主导与执行模型配对列表。
-func (c *Client) SwarmPairs(ctx context.Context) ([]mcodeui.SwarmPair, error) {
+func (c *Client) SwarmPairs(ctx context.Context) ([]pigoui.SwarmPair, error) {
 	dir := c.effectiveDataDir()
 	if dir == "" {
 		return nil, errors.New("dataDir 未初始化")
@@ -648,30 +648,30 @@ func (c *Client) SwarmPairs(ctx context.Context) ([]mcodeui.SwarmPair, error) {
 	if err != nil {
 		return nil, err
 	}
-	res := make([]mcodeui.SwarmPair, len(cfg.Orchestration.Pairs))
+	res := make([]pigoui.SwarmPair, len(cfg.Orchestration.Pairs))
 	copy(res, cfg.Orchestration.Pairs)
 	return res, nil
 }
 
 // AddSwarmPair 添加一组 Swarm 主导与执行模型配对。
-func (c *Client) AddSwarmPair(ctx context.Context, p mcodeui.SwarmPair) (mcodeui.SwarmPair, error) {
+func (c *Client) AddSwarmPair(ctx context.Context, p pigoui.SwarmPair) (pigoui.SwarmPair, error) {
 	dir := c.effectiveDataDir()
 	if dir == "" {
-		return mcodeui.SwarmPair{}, errors.New("dataDir 未初始化")
+		return pigoui.SwarmPair{}, errors.New("dataDir 未初始化")
 	}
-	var added mcodeui.SwarmPair
+	var added pigoui.SwarmPair
 	err := config.Update(dir, func(latest *config.Config) error {
 		added = latest.Orchestration.AddPair(p)
 		return nil
 	})
 	if err != nil {
-		return mcodeui.SwarmPair{}, err
+		return pigoui.SwarmPair{}, err
 	}
 	return added, nil
 }
 
 // UpdateSwarmPair 更新一组已有的 Swarm 主导与执行模型配对。
-func (c *Client) UpdateSwarmPair(ctx context.Context, p mcodeui.SwarmPair) error {
+func (c *Client) UpdateSwarmPair(ctx context.Context, p pigoui.SwarmPair) error {
 	dir := c.effectiveDataDir()
 	if dir == "" {
 		return errors.New("dataDir 未初始化")

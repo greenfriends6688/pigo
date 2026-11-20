@@ -5,8 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"mcode/internal/remote/wire"
-	"mcode/internal/swarm"
+	"pigo/internal/remote/wire"
+	"pigo/internal/swarm"
 	"strings"
 )
 

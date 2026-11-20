@@ -28,10 +28,10 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/harness"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
+	"pigo/internal/providers/loginenv"
 )
 
 var _ harness.Harness = (*Harness)(nil)
@@ -347,7 +347,7 @@ func buildMCPArgs(turn harness.Turn, builtin harness.BuiltinMCP, external []harn
 		if workdirHeader {
 			headers["X-Mcode-Workdir"] = turn.WorkDir
 		}
-		servers["mcode"] = mcpServerConfig{
+		servers["pigo"] = mcpServerConfig{
 			Type:    "http",
 			URL:     url,
 			Headers: headers,
@@ -356,7 +356,7 @@ func buildMCPArgs(turn harness.Turn, builtin harness.BuiltinMCP, external []harn
 	}
 
 	for _, ep := range external {
-		if ep.Name == "mcode" || ep.Name == "mcode_approval" {
+		if ep.Name == "pigo" || ep.Name == "mcode_approval" {
 			continue
 		}
 		headers := make(map[string]string)
@@ -384,7 +384,7 @@ func buildMCPArgs(turn harness.Turn, builtin harness.BuiltinMCP, external []harn
 // sessionParameters 构造 session.create / session.resume 的公共参数。
 func (h *Harness) sessionParameters(turn harness.Turn, workDir string) map[string]any {
 	params := map[string]any{
-		"clientName":                     "mcode",
+		"clientName":                     "pigo",
 		"workingDirectory":               workDir,
 		"streaming":                      true,
 		"requestPermission":              true,
@@ -573,7 +573,7 @@ func (h *Harness) startProcess(ctx context.Context, turn harness.Turn) (*session
 	var pong struct {
 		ProtocolVersion *int `json:"protocolVersion"`
 	}
-	if err := conn.Call(ctx, "ping", map[string]any{"message": "mcode"}, &pong); err != nil {
+	if err := conn.Call(ctx, "ping", map[string]any{"message": "pigo"}, &pong); err != nil {
 		proc.kill()
 		return nil, fmt.Errorf("copilot: ping failed: %w", err)
 	}
@@ -1044,7 +1044,7 @@ func connect(ctx context.Context, binary string, env []string) (*Conn, *exec.Cmd
 	var pong struct {
 		ProtocolVersion *int `json:"protocolVersion"`
 	}
-	if err := conn.Call(ctx, "ping", map[string]any{"message": "mcode"}, &pong); err != nil {
+	if err := conn.Call(ctx, "ping", map[string]any{"message": "pigo"}, &pong); err != nil {
 		closeConnection(conn, cmd)
 		return nil, nil, fmt.Errorf("copilot: ping failed: %w", err)
 	}

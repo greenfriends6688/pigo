@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/config"
+	"pigo/internal/agent/llm"
+	"pigo/internal/config"
 )
 
 // mcodeGenerateText 用内置 mcode provider 的模型完成一次性文本生成。

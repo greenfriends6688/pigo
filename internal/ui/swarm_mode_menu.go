@@ -1,6 +1,6 @@
-package mcodeui
+package pigoui
 
-import "mcode/internal/swarm"
+import "pigo/internal/swarm"
 
 // swarmModeOption 描述会话级 Swarm 工作模式菜单中的一项。
 // 模式取值与内部 swarm.Mode* 常量一致。

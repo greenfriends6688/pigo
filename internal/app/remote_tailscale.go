@@ -12,11 +12,11 @@ import (
 	"path/filepath"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/remote"
-	"mcode/internal/remote/tailnet"
-	mcodeui "mcode/internal/ui"
-	"mcode/internal/webassets"
+	"pigo/internal/config"
+	"pigo/internal/remote"
+	"pigo/internal/remote/tailnet"
+	pigoui "pigo/internal/ui"
+	"pigo/internal/webassets"
 )
 
 const (
@@ -225,7 +225,7 @@ func (s *RemoteService) restartTailscale(ctx context.Context) {
 	_ = teardown(context.Background())
 
 	s.mu.Lock()
-	if s.state == mcodeui.RemoteStateRunning && cfg.TailscaleEnabled() {
+	if s.state == pigoui.RemoteStateRunning && cfg.TailscaleEnabled() {
 		s.startTailscaleLocked(cfg, s.dispatcher)
 	}
 	s.mu.Unlock()
@@ -353,7 +353,7 @@ func stopTailnetManager(ctx context.Context, mgr tailnetManager) error {
 }
 
 // TailscaleStatus 获取内嵌 Tailscale 入口的当前状态。
-func (s *RemoteService) TailscaleStatus() mcodeui.RemoteTailscaleStatus {
+func (s *RemoteService) TailscaleStatus() pigoui.RemoteTailscaleStatus {
 	cfg := s.loadRemoteConfig()
 	s.mu.Lock()
 	state := s.state
@@ -370,7 +370,7 @@ func (s *RemoteService) TailscaleStatus() mcodeui.RemoteTailscaleStatus {
 	}
 	startedURL, _ := s.tailscaleURL.Load().(string)
 
-	res := mcodeui.RemoteTailscaleStatus{
+	res := pigoui.RemoteTailscaleStatus{
 		Enabled:       cfg.TailscaleEnabled(),
 		Hostname:      cfg.TailscaleHost(),
 		AuthURL:       st.AuthURL,
@@ -385,9 +385,9 @@ func (s *RemoteService) TailscaleStatus() mcodeui.RemoteTailscaleStatus {
 	}
 
 	switch {
-	case !res.Enabled, state != mcodeui.RemoteStateRunning:
+	case !res.Enabled, state != pigoui.RemoteStateRunning:
 		// 开关关闭或远程服务没跑：入口不可用，后者明确告诉界面「服务未运行」。
-		res.State = mcodeui.RemoteTailscaleDisabled
+		res.State = pigoui.RemoteTailscaleDisabled
 		if res.Enabled {
 			res.Error = ErrRemoteNotRunning.Error()
 		}
@@ -396,16 +396,16 @@ func (s *RemoteService) TailscaleStatus() mcodeui.RemoteTailscaleStatus {
 		res.State = string(failState)
 	case st.State == tailnet.StateLoginRequired && st.AuthURL == "":
 		// 还在等 AuthURL，对界面就是「启动中」。
-		res.State = mcodeui.RemoteTailscaleStarting
+		res.State = pigoui.RemoteTailscaleStarting
 	case mgr == nil && starting:
 		// 启动协程还在跑但管理器未结好。
-		res.State = mcodeui.RemoteTailscaleStarting
+		res.State = pigoui.RemoteTailscaleStarting
 	case mgr == nil:
 		// 没在启动也没有管理器（如刚重置）：视为未启用。
-		res.State = mcodeui.RemoteTailscaleDisabled
+		res.State = pigoui.RemoteTailscaleDisabled
 	case st.State == "":
 		// 管理器已建但还没上报状态，同样属于启动中。
-		res.State = mcodeui.RemoteTailscaleStarting
+		res.State = pigoui.RemoteTailscaleStarting
 	default:
 		res.State = string(st.State)
 	}
@@ -414,13 +414,13 @@ func (s *RemoteService) TailscaleStatus() mcodeui.RemoteTailscaleStatus {
 
 // SetTailscaleEnabled 在当前运行中的远程服务上启用或停用 Tailscale 入口。
 // 配置由界面先行保存，这里只让运行时生效；远程服务未运行时不做事。
-func (s *RemoteService) SetTailscaleEnabled(ctx context.Context, enabled bool) (mcodeui.RemoteTailscaleStatus, error) {
+func (s *RemoteService) SetTailscaleEnabled(ctx context.Context, enabled bool) (pigoui.RemoteTailscaleStatus, error) {
 	// 配置文件读取放在锁外，避免持锁做磁盘 IO。
 	cfg := s.loadRemoteConfig()
 	s.lifecycle.Lock()
 	s.mu.Lock()
 	var teardown func(context.Context) error
-	if s.state == mcodeui.RemoteStateRunning {
+	if s.state == pigoui.RemoteStateRunning {
 		if enabled {
 			if s.tailscaleCancel == nil {
 				s.startTailscaleLocked(cfg, s.dispatcher)

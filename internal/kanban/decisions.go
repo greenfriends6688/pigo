@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/store"
+	"pigo/internal/store"
 )
 
 const decisionReanswerWindow = 5 * time.Minute

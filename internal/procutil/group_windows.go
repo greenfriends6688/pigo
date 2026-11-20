@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 func SetProcessGroup(cmd *exec.Cmd) {

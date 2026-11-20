@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/providers/credits"
+	"pigo/internal/providers/credits"
 )
 
 // commandCodeDefaultBaseURL 是 CLI 的 API 基地址。

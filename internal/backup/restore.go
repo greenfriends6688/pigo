@@ -17,9 +17,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/native/keyring"
-	"mcode/internal/store"
+	"pigo/internal/config"
+	"pigo/internal/native/keyring"
+	"pigo/internal/store"
 )
 
 type bkJournalEntry struct {
@@ -146,7 +146,7 @@ func Stage(ctx context.Context, opts StageOptions) (Result, error) {
 			unpackErr = ErrInvalidArchive
 			break
 		}
-		if h.Name != "manifest.json" && h.Name != "secrets.json" && h.Name != "db/mcode.db" && !bkAllowed(h.Name, true) {
+		if h.Name != "manifest.json" && h.Name != "secrets.json" && h.Name != "db/pigo.db" && !bkAllowed(h.Name, true) {
 			unpackErr = ErrInvalidArchive
 			break
 		}
@@ -242,8 +242,8 @@ func Stage(ctx context.Context, opts StageOptions) (Result, error) {
 			return result, ErrUnsupportedVersion
 		}
 	}
-	if listed["db/mcode.db"] {
-		db := filepath.Join(dir, "db", "mcode.db")
+	if listed["db/pigo.db"] {
+		db := filepath.Join(dir, "db", "pigo.db")
 		if e := store.PrepareSnapshot(ctx, db); e != nil {
 			if errors.Is(e, store.ErrSnapshotTooNew) {
 				return result, fmt.Errorf("%w: %v", ErrUnsupportedVersion, e)
@@ -490,8 +490,8 @@ func bkApplyPending(dataDir string, journal *bkJournal) (Result, error) {
 		}
 		if manifest.IncludeHistory {
 			for _, item := range manifest.Files {
-				if item.Path == "db/mcode.db" {
-					journal.Entries = append(journal.Entries, bkJournalEntry{Path: "mcode.db-wal"}, bkJournalEntry{Path: "mcode.db-shm"}, bkJournalEntry{Path: "mcode.db"})
+				if item.Path == "db/pigo.db" {
+					journal.Entries = append(journal.Entries, bkJournalEntry{Path: "pigo.db-wal"}, bkJournalEntry{Path: "pigo.db-shm"}, bkJournalEntry{Path: "pigo.db"})
 					break
 				}
 			}
@@ -513,12 +513,12 @@ func bkApplyPending(dataDir string, journal *bkJournal) (Result, error) {
 		}
 		// Keep a consistent database rollback copy even when the database will be merged.
 		if !manifest.IncludeHistory {
-			if err = bkNoSymlink(dataDir, "mcode.db"); err != nil {
+			if err = bkNoSymlink(dataDir, "pigo.db"); err != nil {
 				return result, err
 			}
-			db := filepath.Join(dataDir, "mcode.db")
+			db := filepath.Join(dataDir, "pigo.db")
 			if _, e := os.Stat(db); e == nil {
-				rollbackDB := filepath.Join(journal.RollbackDir, "mcode.db")
+				rollbackDB := filepath.Join(journal.RollbackDir, "pigo.db")
 				if e = store.SnapshotFile(context.Background(), db, rollbackDB, true); e != nil {
 					return result, e
 				}
@@ -579,10 +579,10 @@ func bkApplyPending(dataDir string, journal *bkJournal) (Result, error) {
 		if !e.Installed {
 			e.Installed = true
 			source := filepath.Join(pending, "files", filepath.FromSlash(e.Path))
-			if e.Path == "mcode.db" {
-				source = filepath.Join(pending, "db", "mcode.db")
+			if e.Path == "pigo.db" {
+				source = filepath.Join(pending, "db", "pigo.db")
 			}
-			if e.Path != "mcode.db-wal" && e.Path != "mcode.db-shm" {
+			if e.Path != "pigo.db-wal" && e.Path != "pigo.db-shm" {
 				if e.Path == "config.json" {
 					var data []byte
 					data, err = bkMergeConfig(source, old)
@@ -637,7 +637,7 @@ func CompletePending(ctx context.Context, dataDir string, s *store.Store) (Resul
 		return bkRestoreFailure(dataDir, &journal, err)
 	}
 	if !journal.History {
-		db := filepath.Join(pending, "db", "mcode.db")
+		db := filepath.Join(pending, "db", "pigo.db")
 		if _, err := os.Stat(db); err == nil {
 			if err = s.MergeBackup(ctx, db, journal.RestoreID); err != nil {
 				if ctx.Err() != nil {

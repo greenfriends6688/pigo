@@ -5,7 +5,7 @@ import (
 	"html"
 	"strings"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // bundleFollowUpText 将多条排队消息合并拼接为包含分段标题与附件清单的复合 Prompt。

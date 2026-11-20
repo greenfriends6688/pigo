@@ -9,8 +9,8 @@ import (
 	"errors"
 	"time"
 
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 // attentionResolvedByRemote 是网页端手动消解时记录的消解者；attention 包没有对应常量。

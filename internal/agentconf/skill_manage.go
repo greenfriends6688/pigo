@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 var skillImportMu sync.Mutex

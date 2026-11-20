@@ -5,8 +5,8 @@ import (
 	"log"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/remote/wire"
+	"pigo/internal/harness"
+	"pigo/internal/remote/wire"
 )
 
 // errRequestWithdrawn 是卡片被宿主撤下时 Provider 侧 Interact 收到的错误。

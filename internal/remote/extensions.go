@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // ExtensionHandler 是扩展方法的处理函数。

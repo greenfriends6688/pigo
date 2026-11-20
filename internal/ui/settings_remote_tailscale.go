@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // tailscaleAdminConsoleURL 是 Tailscale 管理台的 DNS 页，开启 MagicDNS 与 HTTPS 证书都在这里。
@@ -403,7 +403,7 @@ var remoteTailscaleNodeSection = settingsSection{
 		{
 			ID:      "row-remote-tailscale-hostname",
 			Title:   "节点名称",
-			Aliases: []string{"hostname", "设备名", "mcode"},
+			Aliases: []string{"hostname", "设备名", "pigo"},
 			Control: remoteTailscaleHostnameControl{},
 			Status:  remoteTailscaleHostnameStatus,
 		},
@@ -645,7 +645,7 @@ func (remoteTailscaleHostnameControl) renderDisabled(c *ui.Context, st *Settings
 			st.mu.Unlock()
 			applyRemoteTailscaleHostname(st, text)
 		},
-		"mcode",
+		"pigo",
 	).renderDisabled(c, st, s, disabled)
 }
 

@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // 本地内容服务的固定参数：只监听回环地址，单文件上限 50 MiB，

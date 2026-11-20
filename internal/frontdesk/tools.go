@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/store"
+	"pigo/internal/agent/llm"
+	"pigo/internal/store"
 )
 
 // Tool 定义一个前台工具。

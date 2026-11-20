@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
@@ -10,8 +10,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/agentconf"
-	"mcode/internal/projctx"
+	"pigo/internal/agentconf"
+	"pigo/internal/projctx"
 )
 
 type skillsPageState struct {

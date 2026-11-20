@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/harness"
-	"mcode/internal/remote/wire"
+	"pigo/internal/harness"
+	"pigo/internal/remote/wire"
 )
 
 // MaxInlineAnswerChoices 是推送通知内联按钮允许的最大选项数。

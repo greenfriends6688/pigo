@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/agent/gate"
-	"mcode/internal/procattr"
-	"mcode/internal/store"
+	"pigo/internal/agent/gate"
+	"pigo/internal/procattr"
+	"pigo/internal/store"
 )
 
 const MaxWaitWakes = 6

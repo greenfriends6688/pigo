@@ -8,8 +8,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 const stewardDecisionsListMethod = "steward.decisions.list"

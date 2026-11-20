@@ -88,7 +88,7 @@ func legacyProjectSkillsConfigPath(opts Options) string {
 	if opts.ProjectDir == "" {
 		return ""
 	}
-	return filepath.Join(opts.ProjectDir, ".mcode", "skills.json")
+	return filepath.Join(opts.ProjectDir, ".pigo", "skills.json")
 }
 
 // projectSkillsConfigPath 返回项目级技能配置路径：<dataDir>/skills-projects/<hash>.json。
@@ -106,7 +106,7 @@ func projectSkillsConfigPath(opts Options) string {
 	dataDir := resolveDataDir(opts)
 	if dataDir == "" {
 		home, _, _ := resolveOptions(opts)
-		dataDir = filepath.Join(home, ".mcode")
+		dataDir = filepath.Join(home, ".pigo")
 	}
 	return filepath.Join(dataDir, "skills-projects", hex.EncodeToString(sum[:8])+".json")
 }
@@ -118,7 +118,7 @@ func getSkillsConfigPath(opts Options, scope string) string {
 	dataDir := resolveDataDir(opts)
 	if dataDir == "" {
 		home, _, _ := resolveOptions(opts)
-		dataDir = filepath.Join(home, ".mcode")
+		dataDir = filepath.Join(home, ".pigo")
 	}
 	return filepath.Join(dataDir, "skills.json")
 }

@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/filelock"
-	"mcode/internal/store"
+	"pigo/internal/filelock"
+	"pigo/internal/store"
 )
 
 // Leader 在首次调度时尝试获取跨进程锁，持有至 Close。

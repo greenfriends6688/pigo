@@ -30,7 +30,7 @@ check_pkg_forbidden() {
     done
 }
 
-# 规则 1: internal/harness, store, git, remote, runtime 都不得 import mcode/internal/ui 和 github.com/egoist/mygo
+# 规则 1: internal/harness, store, git, remote, runtime 都不得 import pigo/internal/ui 和 github.com/egoist/mygo
 RULE1_PKGS=(
     "internal/harness"
     "internal/store"
@@ -46,17 +46,17 @@ RULE1_PKGS=(
 )
 
 for pkg in "${RULE1_PKGS[@]}"; do
-    check_pkg_forbidden "$pkg" "mcode/internal/ui" "github.com/egoist/mygo"
+    check_pkg_forbidden "$pkg" "pigo/internal/ui" "github.com/egoist/mygo"
 done
 
-# 规则 2: internal/ui 不得 import mcode/internal/store 与 mcode/internal/remote/wire
-# 说明：顶层 mcode/internal/remote 是允许的——设置页（internal/ui/settings_remote.go:17）
+# 规则 2: internal/ui 不得 import pigo/internal/store 与 pigo/internal/remote/wire
+# 说明：顶层 pigo/internal/remote 是允许的——设置页（internal/ui/settings_remote.go:17）
 # 需要 remotepkg.LANIPv4s() 这类展示逻辑，方向为 ui → remote；反方向 remote → ui
 # 才由规则 1 拦截。wire 是协议层，UI 应经 Client 接口而非直接读写 JSON-RPC 包体，故继续禁止。
-check_pkg_forbidden "internal/ui" "mcode/internal/store" "mcode/internal/remote/wire"
+check_pkg_forbidden "internal/ui" "pigo/internal/store" "pigo/internal/remote/wire"
 
 # 规则 3: internal/native 不得 import ui/remote/config
-check_pkg_forbidden "internal/native" "mcode/internal/ui" "mcode/internal/remote" "mcode/internal/config"
+check_pkg_forbidden "internal/native" "pigo/internal/ui" "pigo/internal/remote" "pigo/internal/config"
 
 if [[ $FAILED -ne 0 ]]; then
     echo "Dependency check failed."

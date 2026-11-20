@@ -9,10 +9,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/harness"
-	"mcode/internal/kanban"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/harness"
+	"pigo/internal/kanban"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 var (

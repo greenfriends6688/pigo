@@ -8,13 +8,13 @@ import (
 	"strings"
 	"sync"
 
-	"mcode/internal/providers/acp"
-	"mcode/internal/providers/claude"
-	"mcode/internal/providers/cline"
-	"mcode/internal/providers/codex"
-	"mcode/internal/providers/commandcode"
-	"mcode/internal/remote/wire"
-	"mcode/internal/startuptrace"
+	"pigo/internal/providers/acp"
+	"pigo/internal/providers/claude"
+	"pigo/internal/providers/cline"
+	"pigo/internal/providers/codex"
+	"pigo/internal/providers/commandcode"
+	"pigo/internal/remote/wire"
+	"pigo/internal/startuptrace"
 )
 
 // RefreshProviderModels 强制更新所有可用供应商支持动态读取的模型目录。
@@ -41,7 +41,7 @@ func (b *MemoryBackend) RefreshProviderModels(ctx context.Context) error {
 		}
 		var refresh func(context.Context) error
 		switch id {
-		case "mcode":
+		case "pigo":
 			refresh = func(context.Context) error { return nil }
 		case "claude":
 			refresh = func(ctx context.Context) error { return claude.RefreshModels(ctx, binary) }

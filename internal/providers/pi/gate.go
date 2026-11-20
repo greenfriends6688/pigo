@@ -11,11 +11,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 // GateEnvVar 是门禁扩展读取运行模式注入文件的路径环境变量。
-const GateEnvVar = "MCODE_PI_GATE"
+const GateEnvVar = "PIGO_PI_GATE"
 
 // gateExtensionFile 是门禁扩展写到磁盘上的文件名。
 const gateExtensionFile = "mcode-gate.ts"

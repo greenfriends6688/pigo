@@ -11,7 +11,7 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 	"github.com/pelletier/go-toml/v2/unstable"
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // CanDeleteExternalMCPServer 判断来源是否为允许改写的 Claude/Codex 配置。

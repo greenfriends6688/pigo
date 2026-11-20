@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"mcode/internal/config"
-	"mcode/internal/providers/magpie"
+	"pigo/internal/config"
+	"pigo/internal/providers/magpie"
 )
 
 // MagpieQuotaProviders 读取已保存的 Magpie 端点卡片上出现的供应商 id（小写、去重、排序），

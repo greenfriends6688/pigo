@@ -1,6 +1,6 @@
-package mcodeui
+package pigoui
 
-import "mcode/internal/config"
+import "pigo/internal/config"
 
 type themeFonts struct {
 	sidebar, conversation, inter, code, terminal, editor int

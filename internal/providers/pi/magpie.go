@@ -1,7 +1,7 @@
 package pi
 
 // 本文件实现 Pi 的 Magpie 账号桥：把 mcode 设置里的 Magpie 端点（JSON 放在
-// MCODE_PI_MAGPIE 环境变量里）注册成 pi 的 provider，并在每次回复后接收桥回传的
+// PIGO_PI_MAGPIE 环境变量里）注册成 pi 的 provider，并在每次回复后接收桥回传的
 // 实际路由账号。扩展源码是内嵌的 magpie_bridge.ts，以额外的 `-e` 加载（见 buildArgs）。
 // apiKey 只走环境变量，不进命令行参数，也不写日志。
 
@@ -14,9 +14,9 @@ import (
 
 const (
 	// MagpieEnvVar 是 Magpie 桥读取端点清单的环境变量名，须与 magpie_bridge.ts 一致。
-	MagpieEnvVar = "MCODE_PI_MAGPIE"
+	MagpieEnvVar = "PIGO_PI_MAGPIE"
 	// MagpieBridgeEnvVar 存放 Magpie 桥扩展的路径，供门禁扩展里的 vision 子进程加载同一个桥。
-	MagpieBridgeEnvVar = "MCODE_PI_MAGPIE_BRIDGE"
+	MagpieBridgeEnvVar = "PIGO_PI_MAGPIE_BRIDGE"
 	// magpieBridgeFile 是桥写到磁盘上的文件名。
 	magpieBridgeFile = "mcode-magpie-bridge.ts"
 	// magpieMemberStatusKey 是桥回传账号所用的 setStatus 键，须与 magpie_bridge.ts 一致。
@@ -41,7 +41,7 @@ func InstallMagpieBridge(dir string) (string, error) {
 	return path, nil
 }
 
-// magpieInjection 返回本轮要注入的桥扩展路径与 MCODE_PI_MAGPIE 取值。
+// magpieInjection 返回本轮要注入的桥扩展路径与 PIGO_PI_MAGPIE 取值。
 // 扩展路径与端点 JSON 都非空才启用；任一为空时 pi 完全用它自己的配置。
 func (o Options) magpieInjection() (bridge string, envValue string) {
 	if o.MagpieBridge == "" || o.MagpieEnv == nil {

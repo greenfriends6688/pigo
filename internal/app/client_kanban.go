@@ -8,9 +8,9 @@ import (
 	"log"
 	"strings"
 
-	"mcode/internal/kanban"
-	"mcode/internal/store"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/kanban"
+	"pigo/internal/store"
+	pigoui "pigo/internal/ui"
 )
 
 // notifyKanbanChanged 在看板变更时向所有注册的监听者发送通知。
@@ -30,27 +30,27 @@ func (c *Client) notifyKanbanChanged() {
 }
 
 // KanbanBoard 获取看板数据，projectID 为空返回全部。
-func (c *Client) KanbanBoard(ctx context.Context, projectID string) (mcodeui.KanbanBoard, error) {
+func (c *Client) KanbanBoard(ctx context.Context, projectID string) (pigoui.KanbanBoard, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanBoard{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanBoard{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	board, err := k.Board(ctx)
 	if err != nil {
-		return mcodeui.KanbanBoard{}, wrapConflictErr(err)
+		return pigoui.KanbanBoard{}, wrapConflictErr(err)
 	}
 	return KanbanBoardToUI(board, projectID), nil
 }
 
 // CreateTask 在指定项目下创建新任务。
-func (c *Client) CreateTask(ctx context.Context, projectID, title, notes string) (mcodeui.KanbanTask, error) {
+func (c *Client) CreateTask(ctx context.Context, projectID, title, notes string) (pigoui.KanbanTask, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	var notesPtr *string
 	if notes != "" {
@@ -62,40 +62,40 @@ func (c *Client) CreateTask(ctx context.Context, projectID, title, notes string)
 		Notes:     notesPtr,
 	})
 	if err != nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(err)
+		return pigoui.KanbanTask{}, wrapConflictErr(err)
 	}
 	return KanbanTaskToUI(task, kanban.Derived{}), nil
 }
 
 // MoveTask 移动任务到指定状态。
-func (c *Client) MoveTask(ctx context.Context, taskID, status string, revision int) (mcodeui.KanbanTask, error) {
+func (c *Client) MoveTask(ctx context.Context, taskID, status string, revision int) (pigoui.KanbanTask, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	task, err := k.MoveTask(ctx, taskID, kanban.TaskStatus(status), revision)
 	if err != nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(err)
+		return pigoui.KanbanTask{}, wrapConflictErr(err)
 	}
 	return KanbanTaskToUI(task, kanban.Derived{}), nil
 }
 
 // UpdateTask 按修订号更新任务标题与备注，返回持久化后的任务。
-func (c *Client) UpdateTask(ctx context.Context, taskID string, title, notes *string, revision int) (mcodeui.KanbanTask, error) {
+func (c *Client) UpdateTask(ctx context.Context, taskID string, title, notes *string, revision int) (pigoui.KanbanTask, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	if title == nil && notes == nil || title != nil && strings.TrimSpace(*title) == "" {
-		return mcodeui.KanbanTask{}, wrapConflictErr(kanban.ErrInvalidTransition)
+		return pigoui.KanbanTask{}, wrapConflictErr(kanban.ErrInvalidTransition)
 	}
 	task, err := k.UpdateTask(ctx, kanban.UpdateTaskInput{TaskID: taskID, Title: title, Notes: notes, ExpectedRevision: revision})
 	if err != nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(err)
+		return pigoui.KanbanTask{}, wrapConflictErr(err)
 	}
 	return KanbanTaskToUI(task, kanban.Derived{}), nil
 }
@@ -115,46 +115,46 @@ func (c *Client) DeleteTask(ctx context.Context, taskID string, revision int) er
 }
 
 // NudgeTask 给执行中的任务会话追加一条催促提醒。
-func (c *Client) NudgeTask(ctx context.Context, taskID string, revision int) (mcodeui.KanbanTask, error) {
+func (c *Client) NudgeTask(ctx context.Context, taskID string, revision int) (pigoui.KanbanTask, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	task, err := k.RescueTask(ctx, taskID, kanban.RescueActionNudge, revision)
 	if err != nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(err)
+		return pigoui.KanbanTask{}, wrapConflictErr(err)
 	}
 	return KanbanTaskToUI(task, kanban.Derived{}), nil
 }
 
 // StartTask 开始执行指定任务。
-func (c *Client) StartTask(ctx context.Context, taskID string, revision int) (mcodeui.KanbanTask, error) {
+func (c *Client) StartTask(ctx context.Context, taskID string, revision int) (pigoui.KanbanTask, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	task, err := k.StartTask(ctx, taskID, revision)
 	if err != nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(err)
+		return pigoui.KanbanTask{}, wrapConflictErr(err)
 	}
 	return KanbanTaskToUI(task, kanban.Derived{}), nil
 }
 
 // ReviewTask 评审任务（decision: accept/reject/requestReview）。
-func (c *Client) ReviewTask(ctx context.Context, taskID, decision, feedback string, revision int) (mcodeui.KanbanTask, error) {
+func (c *Client) ReviewTask(ctx context.Context, taskID, decision, feedback string, revision int) (pigoui.KanbanTask, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanTask{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	task, err := k.ReviewTask(ctx, taskID, kanban.ReviewDecision(decision), feedback, revision)
 	if err != nil {
-		return mcodeui.KanbanTask{}, wrapConflictErr(err)
+		return pigoui.KanbanTask{}, wrapConflictErr(err)
 	}
 	c.recordRejectPreference(ctx, task, decision, feedback)
 	return KanbanTaskToUI(task, kanban.Derived{}), nil
@@ -208,76 +208,76 @@ func (c *Client) recordRejectPreference(ctx context.Context, task store.Task, de
 }
 
 // CreateGoal 在指定项目下创建新目标。
-func (c *Client) CreateGoal(ctx context.Context, projectID, prompt string) (mcodeui.KanbanGoal, error) {
+func (c *Client) CreateGoal(ctx context.Context, projectID, prompt string) (pigoui.KanbanGoal, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanGoal{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanGoal{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	goal, err := k.CreateGoal(ctx, projectID, prompt)
 	if err != nil {
-		return mcodeui.KanbanGoal{}, wrapConflictErr(err)
+		return pigoui.KanbanGoal{}, wrapConflictErr(err)
 	}
 	return KanbanGoalToUI(goal, 0, 0), nil
 }
 
 // StartGoal 开始执行目标。
-func (c *Client) StartGoal(ctx context.Context, goalID string, revision int) (mcodeui.KanbanGoal, error) {
+func (c *Client) StartGoal(ctx context.Context, goalID string, revision int) (pigoui.KanbanGoal, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanGoal{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanGoal{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	goal, err := k.StartGoal(ctx, goalID, revision)
 	if err != nil {
-		return mcodeui.KanbanGoal{}, wrapConflictErr(err)
+		return pigoui.KanbanGoal{}, wrapConflictErr(err)
 	}
 	return KanbanGoalToUI(goal, 0, 0), nil
 }
 
 // PauseGoal 暂停目标执行。
-func (c *Client) PauseGoal(ctx context.Context, goalID string, revision int) (mcodeui.KanbanGoal, error) {
+func (c *Client) PauseGoal(ctx context.Context, goalID string, revision int) (pigoui.KanbanGoal, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanGoal{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanGoal{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	goal, err := k.PauseGoal(ctx, goalID, revision)
 	if err != nil {
-		return mcodeui.KanbanGoal{}, wrapConflictErr(err)
+		return pigoui.KanbanGoal{}, wrapConflictErr(err)
 	}
 	return KanbanGoalToUI(goal, 0, 0), nil
 }
 
 // CancelGoal 取消目标。
-func (c *Client) CancelGoal(ctx context.Context, goalID string, revision int) (mcodeui.KanbanGoal, error) {
+func (c *Client) CancelGoal(ctx context.Context, goalID string, revision int) (pigoui.KanbanGoal, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanGoal{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanGoal{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	goal, err := k.CancelGoal(ctx, goalID, revision)
 	if err != nil {
-		return mcodeui.KanbanGoal{}, wrapConflictErr(err)
+		return pigoui.KanbanGoal{}, wrapConflictErr(err)
 	}
 	return KanbanGoalToUI(goal, 0, 0), nil
 }
 
 // ReplanGoal 重新规划目标。
-func (c *Client) ReplanGoal(ctx context.Context, goalID, feedback string, revision int) (mcodeui.KanbanGoal, error) {
+func (c *Client) ReplanGoal(ctx context.Context, goalID, feedback string, revision int) (pigoui.KanbanGoal, error) {
 	c.kanbanMu.Lock()
 	k := c.kanban
 	c.kanbanMu.Unlock()
 	if k == nil {
-		return mcodeui.KanbanGoal{}, wrapConflictErr(errors.New("看板服务不可用"))
+		return pigoui.KanbanGoal{}, wrapConflictErr(errors.New("看板服务不可用"))
 	}
 	goal, err := k.ReplanGoal(ctx, goalID, feedback, revision)
 	if err != nil {
-		return mcodeui.KanbanGoal{}, wrapConflictErr(err)
+		return pigoui.KanbanGoal{}, wrapConflictErr(err)
 	}
 	return KanbanGoalToUI(goal, 0, 0), nil
 }

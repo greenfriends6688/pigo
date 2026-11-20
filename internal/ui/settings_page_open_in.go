@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"path/filepath"
@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // settingsPageOpenIn 是设置面板里「打开方式」所在页的导航 id；打开方式已并入「工作台」页，

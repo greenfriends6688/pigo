@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/providers/loginenv"
 )
 
 // configDirectory 返回 CLI 子进程实际使用的 Claude 配置目录，空串表示按默认的 ~/.claude。

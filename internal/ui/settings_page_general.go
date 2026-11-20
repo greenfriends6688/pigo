@@ -1,11 +1,11 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
 	"runtime"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // permissionModeChoices 返回默认权限档位的选项，包含只读档位。

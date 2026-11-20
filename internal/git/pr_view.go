@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/providers/loginenv"
 )
 
 // prCommandTimeout 是单次 gh/glab 调用的超时：托管平台接口偶尔很慢，

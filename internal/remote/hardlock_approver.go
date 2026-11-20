@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"mcode/internal/agent/gate"
-	"mcode/internal/harness"
+	"pigo/internal/agent/gate"
+	"pigo/internal/harness"
 )
 
 // hardLockApprover 给看板任务执行会话的审批方加一层危险命令硬锁。

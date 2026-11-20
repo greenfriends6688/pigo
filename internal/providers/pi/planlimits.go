@@ -18,7 +18,7 @@ import (
 	"time"
 	"unicode"
 
-	"mcode/internal/providers/credits"
+	"pigo/internal/providers/credits"
 )
 
 const (

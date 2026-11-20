@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 // Swarm 预设组合（Swarm Preset）：预置的主代理 / 子代理模型搭配，用户一键添加为 Swarm 组合。
 //
@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // swarmPreset 表示单个 Swarm 协同配对预设组合。

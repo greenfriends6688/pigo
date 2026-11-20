@@ -98,7 +98,7 @@ func resolveOptions(opts Options) (home string, projectDir string, err error) {
 	return home, projectDir, nil
 }
 
-// resolveDataDir 解析 mcode 的数据目录，优先使用 opts.DataDir，其次 MCODE_DATA 环境变量，默认回退至 ~/.mcode。
+// resolveDataDir 解析 mcode 的数据目录，优先使用 opts.DataDir，其次 PIGO_DATA 环境变量，默认回退至 ~/.mcode。
 func resolveDataDir(opts Options) string {
 	if opts.DataDir != "" {
 		if absData, err := filepath.Abs(opts.DataDir); err == nil {
@@ -106,7 +106,7 @@ func resolveDataDir(opts Options) string {
 		}
 		return opts.DataDir
 	}
-	if env := os.Getenv("MCODE_DATA"); env != "" {
+	if env := os.Getenv("PIGO_DATA"); env != "" {
 		if absEnv, err := filepath.Abs(env); err == nil {
 			return absEnv
 		}
@@ -114,7 +114,7 @@ func resolveDataDir(opts Options) string {
 	}
 	home, _, err := resolveOptions(opts)
 	if err == nil && home != "" {
-		return filepath.Join(home, ".mcode")
+		return filepath.Join(home, ".pigo")
 	}
 	return ""
 }

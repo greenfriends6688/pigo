@@ -3,7 +3,7 @@ package mcp
 import (
 	"context"
 
-	"mcode/internal/store"
+	"pigo/internal/store"
 )
 
 // ToolContext 包含工具执行所需的上下文与关联项目。

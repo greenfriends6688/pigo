@@ -8,14 +8,14 @@ import (
 	"context"
 	"strings"
 
-	"mcode/internal/providers/claude"
-	"mcode/internal/providers/magpie"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/providers/claude"
+	"pigo/internal/providers/magpie"
+	pigoui "pigo/internal/ui"
 )
 
 // markRouteActive 只给本会话实际应答的账号对应的窗口标「在用」：provider 与账号都要
 // 相等，账号为空或查不到路由时都不标，避免同一 provider 的其它账号被误标。
-func markRouteActive(windows []mcodeui.ProviderQuotaWindow, route sessionRoute, ok bool) {
+func markRouteActive(windows []pigoui.ProviderQuotaWindow, route sessionRoute, ok bool) {
 	if !ok {
 		return
 	}

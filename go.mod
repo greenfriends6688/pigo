@@ -1,4 +1,4 @@
-module mcode
+module pigo
 
 go 1.27.3
 
@@ -77,3 +77,5 @@ require (
 )
 
 tool github.com/egoist/mygo/cmd/mygo
+
+replace github.com/egoist/mygo => ../mygo-main

@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/windows"
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 func shellCommand(command string) (string, []string) {

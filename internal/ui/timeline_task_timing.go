@@ -1,5 +1,5 @@
 // 自动子代理汇报续跑任务的整体历时：从原始普通用户请求到本报告回合完成的墙钟跨度。
-package mcodeui
+package pigoui
 
 import (
 	"strings"

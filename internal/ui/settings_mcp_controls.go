@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/agentconf"
-	"mcode/internal/mcp"
+	"pigo/internal/agentconf"
+	"pigo/internal/mcp"
 )
 
 // mcpFoldEnabled 读出折叠开关；折叠关闭时 foldThreshold 为 -1。

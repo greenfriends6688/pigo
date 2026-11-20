@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"encoding/json"
@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 const (
@@ -33,7 +33,7 @@ func PrepareOnboarding(dataDir string) (bool, error) {
 	if exists {
 		return file.Onboarding == onboardingPending, nil
 	}
-	for _, path := range []string{config.ConfigPath(dataDir), filepath.Join(dataDir, "mcode.db")} {
+	for _, path := range []string{config.ConfigPath(dataDir), filepath.Join(dataDir, "pigo.db")} {
 		_, err := os.Stat(path)
 		if err == nil {
 			return false, nil

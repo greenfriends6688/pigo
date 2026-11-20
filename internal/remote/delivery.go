@@ -4,8 +4,8 @@ import (
 	"log"
 	"time"
 
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 // bindDeliveryLocked 把本轮标记为「由排队项出队开始」的投递，供事件循环与收尾路径迁移投递状态。

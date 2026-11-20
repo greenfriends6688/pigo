@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"strconv"
@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // 基础颜色令牌 (Hex / RGBA)
@@ -533,7 +533,7 @@ func effortBrandColor(provider string) ui.Color {
 		return ui.Hex("#0082FB")
 	case "cursor", "opencode", "opencode go", "opencodego", "opencode zen", "zen",
 		"copilot", "github", "commandcode", "command code", "cmd",
-		"mcode", "pi", "mu", "omp", "zai", "z.ai", "glm", "grok", "devin", "cline", "droid":
+		"pigo", "pi", "mu", "omp", "zai", "z.ai", "glm", "grok", "devin", "cline", "droid":
 		return ui.RGB(255, 255, 255)
 	default:
 		return ColorAccentDark

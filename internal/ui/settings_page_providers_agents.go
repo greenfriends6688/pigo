@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -14,10 +14,10 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/fsutil"
-	"mcode/internal/providers/agy"
-	"mcode/internal/providers/agy/accounts"
-	"mcode/internal/providers/cliupdate"
+	"pigo/internal/fsutil"
+	"pigo/internal/providers/agy"
+	"pigo/internal/providers/agy/accounts"
+	"pigo/internal/providers/cliupdate"
 )
 
 type providerListEntry struct {
@@ -118,7 +118,7 @@ type providerStatusCache struct {
 }
 
 // providerStatusCachePath 返回缓存文件路径：优先用设置页的数据目录，缺失时沿用
-// ui_state.go 的 resolveDataDirFallback（MCODE_DATA 或 ~/.mcode）；都取不到时返回空串。
+// ui_state.go 的 resolveDataDirFallback（PIGO_DATA 或 ~/.mcode）；都取不到时返回空串。
 func providerStatusCachePath(dataDir string) string {
 	if dataDir == "" {
 		dataDir = resolveDataDirFallback()
@@ -409,7 +409,7 @@ func (st *SettingsState) loadProviderRows() {
 					continue
 				}
 				// 内置 mcode 引擎不再作为供应商出现，只为老 mcode 会话保留。
-				if s.Kind != "cli" || s.ID == "mcode" {
+				if s.Kind != "cli" || s.ID == "pigo" {
 					continue
 				}
 				cliSettings[s.ID] = s
@@ -606,7 +606,7 @@ func cliProviderListEntries(st *SettingsState, lib *modelsLibraryView) []provide
 	seen := make(map[string]bool)
 	for _, id := range orderedProviderIDs(st) {
 		// 内置 mcode 引擎只为老 mcode 会话保留，不再作为供应商列出。
-		if seen[id] || id == "mcode" {
+		if seen[id] || id == "pigo" {
 			continue
 		}
 		seen[id] = true

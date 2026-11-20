@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/agent/llm"
+	"pigo/internal/agent/llm"
 )
 
 const (

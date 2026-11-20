@@ -12,10 +12,10 @@ import (
 	"sort"
 	"strings"
 
-	"mcode/internal/config"
-	"mcode/internal/memspace"
-	"mcode/internal/nmem"
-	"mcode/internal/store"
+	"pigo/internal/config"
+	"pigo/internal/memspace"
+	"pigo/internal/nmem"
+	"pigo/internal/store"
 )
 
 // nowledgeTools 把 Nowledge Mem 客户端适配成 mcp.Options 里的记忆回调。
@@ -103,7 +103,7 @@ func commitMemoryProposal(ctx context.Context, st *store.Store, cl *nmem.Client,
 		UnitType:   p.UnitType,
 		Importance: p.Importance,
 		Labels:     p.Labels,
-		Source:     "mcode",
+		Source:     "pigo",
 		Metadata: map[string]any{
 			"project_path": p.ProjectPath,
 			"thread_id":    p.ThreadID,

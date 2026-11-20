@@ -86,7 +86,7 @@ var (
 )
 
 // SetWorktreePurgeRoots 覆盖受管 worktree 基目录，应用层可传入真实数据目录；
-// 传入空列表时恢复默认推导（MCODE_DATA 或 ~/.mcode）。
+// 传入空列表时恢复默认推导（PIGO_DATA 或 ~/.mcode）。
 func SetWorktreePurgeRoots(dirs ...string) {
 	clean := make([]string, 0, len(dirs))
 	for _, d := range dirs {
@@ -109,10 +109,10 @@ func worktreePurgeRoots() []string {
 		copy(out, override)
 		return out
 	}
-	dataDir := strings.TrimSpace(os.Getenv("MCODE_DATA"))
+	dataDir := strings.TrimSpace(os.Getenv("PIGO_DATA"))
 	if dataDir == "" {
 		if home, err := os.UserHomeDir(); err == nil && home != "" {
-			dataDir = filepath.Join(home, ".mcode")
+			dataDir = filepath.Join(home, ".pigo")
 		}
 	}
 	if dataDir == "" {

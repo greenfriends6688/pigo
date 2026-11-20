@@ -1,6 +1,6 @@
-package mcodeui
+package pigoui
 
-import "mcode/internal/providers/loginenv"
+import "pigo/internal/providers/loginenv"
 
 var onboardingLookPath = loginenv.LookPath
 
@@ -14,7 +14,7 @@ func onboardingNeedsNode(providerID string) bool {
 	switch providerID {
 	case "claude", "codex", "pi":
 		return true
-	case "mcode":
+	case "pigo":
 		return false
 	default:
 		return false

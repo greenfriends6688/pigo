@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 // Preset 描述一个内置的 OpenAI 兼容提供者预设：默认端点、模型与凭据位置。

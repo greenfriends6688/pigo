@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/agent/tools"
+	"pigo/internal/agent/tools"
 )
 
 // Server 描述一个 MCP 服务端点。

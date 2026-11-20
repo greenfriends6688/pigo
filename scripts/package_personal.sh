@@ -1,5 +1,5 @@
 #!/bin/bash
-# mcode 个人分发打包脚本
+# pigo 个人分发打包脚本
 #
 #   scripts/package_personal.sh [--clean] [--dmg] [--windows] [--bump] [--relaunch|--no-relaunch]
 #
@@ -40,7 +40,7 @@ load_dotenv() {
 load_dotenv
 
 IDENTITY="${MCODE_SIGN_IDENTITY:-}"
-APP_NAME="MCode"
+APP_NAME="Pigo"
 BUILD="$ROOT/build.noindex/personal"
 TARGET="/Applications/$APP_NAME.app"
 PLATFORM="darwin/arm64"
@@ -171,7 +171,7 @@ VERSION="$(sed -nE 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*
 # 仅递增版本时备份，避免构建失败留下脏改动。
 MYGO_JSON_BACKUP=""
 if [[ "$BUMP" == 1 ]]; then
-    MYGO_JSON_BACKUP="$(mktemp "${TMPDIR:-/tmp}/mcode-mygo-XXXXXX.json")"
+    MYGO_JSON_BACKUP="$(mktemp "${TMPDIR:-/tmp}/pigo-mygo-XXXXXX.json")"
     cp mygo.json "$MYGO_JSON_BACKUP"
 fi
 
@@ -331,7 +331,7 @@ printf '\n安装成功: %s（版本 %s）\n' "$TARGET" "$VERSION"
 if [[ $DMG -eq 1 ]]; then
     step "交付安装镜像"
     shopt -s nullglob
-    DMGS=("$BUILD/darwin-arm64"/mcode-*.dmg)
+    DMGS=("$BUILD/darwin-arm64"/pigo-*.dmg)
     if [[ ${#DMGS[@]} -ne 1 ]]; then
         echo "错误: $BUILD/darwin-arm64 中应有且仅有一个 $APP_NAME DMG，实际 ${#DMGS[@]} 个" >&2
         exit 1

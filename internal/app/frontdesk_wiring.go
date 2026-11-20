@@ -12,13 +12,13 @@ import (
 	"path/filepath"
 	"time"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/config"
-	"mcode/internal/frontdesk"
-	"mcode/internal/kanban"
-	"mcode/internal/remote"
-	"mcode/internal/store"
-	"mcode/internal/textgen"
+	"pigo/internal/agent/llm"
+	"pigo/internal/config"
+	"pigo/internal/frontdesk"
+	"pigo/internal/kanban"
+	"pigo/internal/remote"
+	"pigo/internal/store"
+	"pigo/internal/textgen"
 )
 
 func ensureBuiltinProject(ctx context.Context, backend *remote.MemoryBackend, dir, name string) (string, error) {
@@ -77,7 +77,7 @@ func (c frontdeskClient) Stream(ctx context.Context, req llm.Request, delta func
 	if err != nil {
 		return nil, err
 	}
-	secrets := config.NewSecretStore("mcode")
+	secrets := config.NewSecretStore("pigo")
 	src, model, err := frontdesk.SelectSource(frontdeskSources(cfg, secrets), secrets, cfg.Orchestration.Steward.Provider, cfg.Orchestration.Steward.Model)
 	if err != nil {
 		return nil, err

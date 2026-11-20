@@ -12,9 +12,9 @@ import (
 	"time"
 	"unicode"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/providers/modelcache"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/providers/modelcache"
 )
 
 // Model 是 Command Code 模型目录里的一行。

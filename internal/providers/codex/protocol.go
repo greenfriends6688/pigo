@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 // JSONRPCMessage 表示通用的 JSON-RPC 2.0 报文。

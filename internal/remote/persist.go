@@ -10,11 +10,11 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/remote/wire"
-	"mcode/internal/startuptrace"
-	"mcode/internal/store"
-	"mcode/internal/swarm"
+	"pigo/internal/harness"
+	"pigo/internal/remote/wire"
+	"pigo/internal/startuptrace"
+	"pigo/internal/store"
+	"pigo/internal/swarm"
 )
 
 func valueOrZero(value *int64) int64 {

@@ -1,11 +1,11 @@
-package mcodeui
+package pigoui
 
 import (
 	"encoding/json"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 type themeControl struct{}

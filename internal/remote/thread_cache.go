@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sort"
 
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 // warmCacheLimit 是内存中保留完整消息的已归档会话数量上限；超出的冷会话在 ListThreads 时淘汰。

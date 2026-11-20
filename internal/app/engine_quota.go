@@ -13,11 +13,11 @@ import (
 	"regexp"
 	"strings"
 
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/providers/codex"
-	"mcode/internal/providers/magpie"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/providers/codex"
+	"pigo/internal/providers/magpie"
+	pigoui "pigo/internal/ui"
 )
 
 // engineMcodeQuotaPrefix 是 mcode 线程额度 key 的前缀，后缀是 magpieinject 分配的
@@ -98,10 +98,10 @@ func engineQuotaEndpointIn(cfg config.Config, secrets config.SecretStore, key st
 
 // magpieQuotaWindowsFrom 把一个端点的 Magpie 额度卡片映射成界面窗口：字段与来源和
 // pi 线程一致，来源统一标成 Magpie 网关。
-func magpieQuotaWindowsFrom(windows []magpie.QuotaWindow) []mcodeui.ProviderQuotaWindow {
-	out := make([]mcodeui.ProviderQuotaWindow, 0, len(windows))
+func magpieQuotaWindowsFrom(windows []magpie.QuotaWindow) []pigoui.ProviderQuotaWindow {
+	out := make([]pigoui.ProviderQuotaWindow, 0, len(windows))
 	for _, w := range windows {
-		out = append(out, mcodeui.ProviderQuotaWindow{
+		out = append(out, pigoui.ProviderQuotaWindow{
 			ID:           w.ID,
 			Period:       w.Period,
 			Label:        w.Label,
@@ -132,7 +132,7 @@ func magpieQuotaWindowsFrom(windows []magpie.QuotaWindow) []mcodeui.ProviderQuot
 // sessionID 是 Magpie trace 里的会话键：pi 是落盘的 provider 会话 ID，
 // 内置引擎是线程 ID（引擎把线程 ID 当会话亲和键发给网关）。agent 为空时不补读用量记录，
 // 只查 trace 与缓存：内置引擎的请求在网关侧没有可用的 agent 名。
-func (c *Client) readMagpieQuotaWindows(ctx context.Context, baseURL, apiKey, agent, sessionID, model string) ([]mcodeui.ProviderQuotaWindow, error) {
+func (c *Client) readMagpieQuotaWindows(ctx context.Context, baseURL, apiKey, agent, sessionID, model string) ([]pigoui.ProviderQuotaWindow, error) {
 	quotaCtx, cancel := context.WithTimeout(ctx, piMagpieFetchTimeout)
 	defer cancel()
 	windows, err := magpie.ReadQuotas(quotaCtx, baseURL, apiKey)
@@ -162,12 +162,12 @@ func (c *Client) readMagpieQuotaWindows(ctx context.Context, baseURL, apiKey, ag
 }
 
 // filterQuotaUpstream 只保留已知上游的卡片；上游未知时保留全部。
-func filterQuotaUpstream(windows []mcodeui.ProviderQuotaWindow, upstream string) []mcodeui.ProviderQuotaWindow {
+func filterQuotaUpstream(windows []pigoui.ProviderQuotaWindow, upstream string) []pigoui.ProviderQuotaWindow {
 	return filterQuotaUpstreams(windows, []string{upstream})
 }
 
 // filterQuotaUpstreams 只保留命中给定上游集合的卡片；集合为空时保留全部。
-func filterQuotaUpstreams(windows []mcodeui.ProviderQuotaWindow, upstreams []string) []mcodeui.ProviderQuotaWindow {
+func filterQuotaUpstreams(windows []pigoui.ProviderQuotaWindow, upstreams []string) []pigoui.ProviderQuotaWindow {
 	allowed := make(map[string]struct{}, len(upstreams))
 	for _, upstream := range upstreams {
 		if key := strings.ToLower(strings.TrimSpace(upstream)); key != "" {
@@ -177,7 +177,7 @@ func filterQuotaUpstreams(windows []mcodeui.ProviderQuotaWindow, upstreams []str
 	if len(allowed) == 0 {
 		return windows
 	}
-	var filtered []mcodeui.ProviderQuotaWindow
+	var filtered []pigoui.ProviderQuotaWindow
 	for _, w := range windows {
 		if _, ok := allowed[strings.ToLower(strings.TrimSpace(w.Provider))]; ok {
 			filtered = append(filtered, w)
@@ -202,9 +202,9 @@ func magpieV1BaseURL(baseURL string) string {
 
 // magpieQuotaModel 优先使用显式模型，否则读取线程模型，只去掉已识别的端点前缀。
 func (c *Client) magpieQuotaModel(ctx context.Context, agent, endpointID, providerID string) string {
-	model := mcodeui.QuotaModel(ctx)
+	model := pigoui.QuotaModel(ctx)
 	if strings.TrimSpace(model) == "" {
-		current, err := readThreadModel(ctx, c.backend, mcodeui.QuotaThread(ctx))
+		current, err := readThreadModel(ctx, c.backend, pigoui.QuotaThread(ctx))
 		if err == nil {
 			model = current
 		}
@@ -308,7 +308,7 @@ func (c *Client) magpieQuotaAssignedModels(agent, endpointID string) []string {
 	return models
 }
 
-func (c *Client) readMagpieQuotaWindowsForModels(ctx context.Context, baseURL, apiKey string, models []string, fallbackUpstream string) ([]mcodeui.ProviderQuotaWindow, error) {
+func (c *Client) readMagpieQuotaWindowsForModels(ctx context.Context, baseURL, apiKey string, models []string, fallbackUpstream string) ([]pigoui.ProviderQuotaWindow, error) {
 	quotaCtx, cancel := context.WithTimeout(ctx, piMagpieFetchTimeout)
 	defer cancel()
 	windows, err := magpie.ReadQuotas(quotaCtx, baseURL, apiKey)
@@ -327,13 +327,13 @@ func (c *Client) readMagpieQuotaWindowsForModels(ctx context.Context, baseURL, a
 
 // engineQuotaWindows 读取引擎会话的额度窗口。key 形如 mcode:<provider id> 或 magpie 与
 // magpie2…magpie4 或 custom-<id>；找不到有 key 的 Magpie 端点时按未实现处理。
-func (c *Client) engineQuotaWindows(ctx context.Context, key string) ([]mcodeui.ProviderQuotaWindow, error) {
+func (c *Client) engineQuotaWindows(ctx context.Context, key string) ([]pigoui.ProviderQuotaWindow, error) {
 	endpoint, found := c.engineQuotaEndpointForKey(key)
 	if !found {
-		return nil, fmt.Errorf("ProviderQuota: %w", mcodeui.ErrNotImplemented)
+		return nil, fmt.Errorf("ProviderQuota: %w", pigoui.ErrNotImplemented)
 	}
-	model := c.magpieQuotaModel(ctx, "mcode", endpoint.endpointID, endpoint.providerID)
-	return c.readMagpieQuotaWindows(ctx, endpoint.baseURL, endpoint.apiKey, "", mcodeui.QuotaThread(ctx), model)
+	model := c.magpieQuotaModel(ctx, "pigo", endpoint.endpointID, endpoint.providerID)
+	return c.readMagpieQuotaWindows(ctx, endpoint.baseURL, endpoint.apiKey, "", pigoui.QuotaThread(ctx), model)
 }
 
 // refreshEngineQuota 让网关重读端点上的全部额度卡片（手动刷新按钮用）：引擎会话在网关侧

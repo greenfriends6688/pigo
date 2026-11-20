@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/git"
-	"mcode/internal/store"
+	"pigo/internal/git"
+	"pigo/internal/store"
 )
 
 // GitThreadWorktree 表示会话所在仓库中的单个 worktree。

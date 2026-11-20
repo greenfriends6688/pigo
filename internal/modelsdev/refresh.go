@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 const (
@@ -43,7 +43,7 @@ func (c *Catalog) Refresh(ctx context.Context, client *http.Client, url, dataDir
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "mcode")
+	req.Header.Set("User-Agent", "pigo")
 	cachePath := filepath.Join(dataDir, cacheName)
 	// 仅当缓存文件仍在时才带 ETag，避免 304 后没有数据可用。
 	if dataDir != "" {

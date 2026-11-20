@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // 本文件是「始终允许」持久化名单的远程扩展方法：桌面端可以在审批设置里看到并撤销，

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // 本文件把桌面端设置页的远程设备管理（列出全部已授权设备、撤销任意一台）开放给 Web 端。

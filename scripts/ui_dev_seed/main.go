@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/store"
-	"mcode/internal/swarm"
+	"pigo/internal/config"
+	"pigo/internal/store"
+	"pigo/internal/swarm"
 )
 
 func inside(path, root string) bool {
@@ -98,7 +98,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	defaultDir := filepath.Join(home, ".mcode")
+	defaultDir := filepath.Join(home, ".pigo")
 	if resolved, e := resolveSandboxPath(defaultDir); e == nil {
 		defaultDir = resolved
 	}
@@ -114,7 +114,7 @@ func run() error {
 		return err
 	}
 	fmt.Println(path)
-	for _, name := range []string{"mcode.db", "mcode.db-wal", "mcode.db-shm", "config.json"} {
+	for _, name := range []string{"pigo.db", "pigo.db-wal", "pigo.db-shm", "config.json"} {
 		if info, e := os.Lstat(filepath.Join(path, name)); e == nil && !info.Mode().IsRegular() {
 			return fmt.Errorf("不允许使用特殊文件: %s", name)
 		} else if e != nil && !os.IsNotExist(e) {
@@ -122,7 +122,7 @@ func run() error {
 		}
 	}
 	ctx := context.Background()
-	db, err := store.Open(filepath.Join(path, "mcode.db"))
+	db, err := store.Open(filepath.Join(path, "pigo.db"))
 	if err != nil {
 		return err
 	}

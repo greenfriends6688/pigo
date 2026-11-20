@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // maxThreadEventFrameBytes 是单帧上限，单帧超过 512KB 时改发 resync。

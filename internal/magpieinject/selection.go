@@ -5,7 +5,7 @@ package magpieinject
 import (
 	"strings"
 
-	"mcode/internal/providers/magpie"
+	"pigo/internal/providers/magpie"
 )
 
 // DefaultModel 返回网关没列出某个已勾选模型时用的默认元数据。

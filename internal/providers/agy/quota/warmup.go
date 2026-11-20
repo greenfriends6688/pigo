@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/modelsdev"
+	"pigo/internal/modelsdev"
 )
 
 var (

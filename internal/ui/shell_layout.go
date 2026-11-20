@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 const HeaderHeight = ControlMD + 2*Space3 + 1
 

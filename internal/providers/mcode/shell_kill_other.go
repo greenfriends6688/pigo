@@ -5,7 +5,7 @@ package mcode
 import (
 	"time"
 
-	"mcode/internal/procs"
+	"pigo/internal/procs"
 )
 
 // KillRunningCommands 在当前平台不支持进程组终止。

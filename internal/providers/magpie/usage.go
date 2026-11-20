@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/providers/readhttp"
+	"pigo/internal/providers/readhttp"
 )
 
 const (

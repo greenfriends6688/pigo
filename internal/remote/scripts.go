@@ -15,9 +15,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/remote/wire"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/remote/wire"
 )
 
 var (

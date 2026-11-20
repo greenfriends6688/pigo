@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/config"
-	"mcode/internal/git"
+	"pigo/internal/config"
+	"pigo/internal/git"
 )
 
 // SweepOrphanCopies 清理集中目录与已知项目内的孤儿副本目录：既没有被任何 Bee 的
@@ -120,7 +120,7 @@ func (m *Manager) SweepOrphanCopies(ctx context.Context) ([]string, error) {
 			checkedOut[worktree.Branch] = struct{}{}
 		}
 		for _, branch := range branches {
-			if branch.Remote || !strings.HasPrefix(branch.Name, "mcode/swarm/") {
+			if branch.Remote || !strings.HasPrefix(branch.Name, "pigo/swarm/") {
 				continue
 			}
 			if _, ok := referencedBranches[branch.Name]; ok {

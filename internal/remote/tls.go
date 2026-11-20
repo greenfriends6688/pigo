@@ -24,7 +24,7 @@ import (
 
 	"golang.org/x/crypto/acme"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // TLSOptions 配置 TLS 证书管理项。
@@ -630,7 +630,7 @@ func (m *TLSManager) generateSelfSignedCert() ([]byte, []byte, error) {
 		SerialNumber: serialNumber,
 		Subject: pkix.Name{
 			CommonName:   commonName,
-			Organization: []string{"mcode"},
+			Organization: []string{"pigo"},
 		},
 		NotBefore:             notBefore,
 		NotAfter:              notAfter,

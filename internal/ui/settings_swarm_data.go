@@ -1,8 +1,8 @@
-package mcodeui
+package pigoui
 
 import (
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 var advancedOrchestration = settingsSection{

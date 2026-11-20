@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/config"
-	"mcode/internal/swarm"
+	"pigo/internal/config"
+	"pigo/internal/swarm"
 )
 
 // legacyProfileID 根据 profile 名字生成合法的档位 ID：转小写，将 [a-z0-9_-] 之外的字符替换为 '-'，

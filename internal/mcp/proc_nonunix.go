@@ -2,6 +2,6 @@
 
 package mcp
 
-import "mcode/internal/procutil"
+import "pigo/internal/procutil"
 
 var killProcessGroup = procutil.KillProcessGroup

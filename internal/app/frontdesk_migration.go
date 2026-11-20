@@ -3,9 +3,9 @@ package app
 import (
 	"context"
 
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 // migrateFrontdeskArchive 只归档旧总管会话，保留原设置。

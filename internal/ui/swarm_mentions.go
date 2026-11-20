@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
@@ -10,7 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
-	"mcode/internal/swarm"
+	"pigo/internal/swarm"
 )
 
 var reMultipleNewlines = regexp.MustCompile(`\n{3,}`)

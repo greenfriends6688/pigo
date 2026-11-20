@@ -3,7 +3,7 @@ package app
 import (
 	"context"
 
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 // GitLog 调用会话所在仓库的 Git 操作。

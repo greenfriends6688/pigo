@@ -7,7 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 var commandShellPreference atomic.Value

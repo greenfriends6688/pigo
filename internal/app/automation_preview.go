@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"time"
 
-	"mcode/internal/automation"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/automation"
+	pigoui "pigo/internal/ui"
 )
 
-func (c *Client) PreviewAutomationSchedule(ctx context.Context, sch mcodeui.AutomationSchedule, after time.Time, count int) (mcodeui.AutomationSchedulePreview, error) {
+func (c *Client) PreviewAutomationSchedule(ctx context.Context, sch pigoui.AutomationSchedule, after time.Time, count int) (pigoui.AutomationSchedulePreview, error) {
 	if sch.Type == "cron" && len(sch.Expression) > 4096 {
-		return mcodeui.AutomationSchedulePreview{}, fmt.Errorf("cron expression exceeds 4096 bytes")
+		return pigoui.AutomationSchedulePreview{}, fmt.Errorf("cron expression exceeds 4096 bytes")
 	}
 	result, err := automation.PreviewSchedule(ctx, AutomationScheduleFromUI(sch), after, count)
-	return mcodeui.AutomationSchedulePreview{Times: result.Times, Exhausted: result.Exhausted}, err
+	return pigoui.AutomationSchedulePreview{Times: result.Times, Exhausted: result.Exhausted}, err
 }

@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/harness"
-	"mcode/internal/magpieinject"
+	"pigo/internal/harness"
+	"pigo/internal/magpieinject"
 )
 
 // MagpieRoute 是一条 claude 可用的 Magpie 路由。

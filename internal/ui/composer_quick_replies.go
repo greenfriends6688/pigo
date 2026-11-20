@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"encoding/json"
@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // quickReplyItem 是快捷回复行的渲染项，与配置里的快捷回复一一对应：

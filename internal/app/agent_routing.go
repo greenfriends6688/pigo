@@ -3,8 +3,8 @@ package app
 import (
 	"strings"
 
-	"mcode/internal/config"
-	"mcode/internal/magpieinject"
+	"pigo/internal/config"
+	"pigo/internal/magpieinject"
 )
 
 // AgentRoutingModel 标识一个端点上可用的模型。

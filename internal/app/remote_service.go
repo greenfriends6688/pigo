@@ -16,12 +16,12 @@ import (
 	"sync/atomic"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/remote"
-	"mcode/internal/remote/tailnet"
-	"mcode/internal/remote/wire"
-	mcodeui "mcode/internal/ui"
-	"mcode/internal/webassets"
+	"pigo/internal/config"
+	"pigo/internal/remote"
+	"pigo/internal/remote/tailnet"
+	"pigo/internal/remote/wire"
+	pigoui "pigo/internal/ui"
+	"pigo/internal/webassets"
 )
 
 // ErrRemoteNotRunning 表示远程控制服务尚未处于运行状态。
@@ -37,7 +37,7 @@ type RemoteService struct {
 	srv       *remote.Server
 	ln        net.Listener
 	done      chan struct{}
-	state     mcodeui.RemoteServiceState
+	state     pigoui.RemoteServiceState
 	lastErr   string
 
 	sleepGuard *remote.SleepGuard
@@ -102,7 +102,7 @@ func NewRemoteService(dataDir string, backend *remote.MemoryBackend) *RemoteServ
 	return &RemoteService{
 		dataDir: dataDir,
 		backend: backend,
-		state:   mcodeui.RemoteStateStopped,
+		state:   pigoui.RemoteStateStopped,
 	}
 }
 
@@ -248,7 +248,7 @@ func (s *RemoteService) Start(listen string, extraHosts []string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.state == mcodeui.RemoteStateRunning {
+	if s.state == pigoui.RemoteStateRunning {
 		return nil
 	}
 
@@ -258,7 +258,7 @@ func (s *RemoteService) Start(listen string, extraHosts []string) error {
 
 	ln, err := net.Listen("tcp", listen)
 	if err != nil {
-		s.state = mcodeui.RemoteStateError
+		s.state = pigoui.RemoteStateError
 		s.lastErr = err.Error()
 		return err
 	}
@@ -272,7 +272,7 @@ func (s *RemoteService) Start(listen string, extraHosts []string) error {
 			_ = ln.Close()
 			s.lanBase.Store("")
 			s.domainBase.Store("")
-			s.state = mcodeui.RemoteStateError
+			s.state = pigoui.RemoteStateError
 			s.lastErr = err.Error()
 			return err
 		}
@@ -280,7 +280,7 @@ func (s *RemoteService) Start(listen string, extraHosts []string) error {
 		_ = ln.Close()
 		s.lanBase.Store("")
 		s.domainBase.Store("")
-		s.state = mcodeui.RemoteStateError
+		s.state = pigoui.RemoteStateError
 		s.lastErr = err.Error()
 		return err
 	}
@@ -330,7 +330,7 @@ func (s *RemoteService) Start(listen string, extraHosts []string) error {
 	s.done = done
 	s.startedListen = listen
 	s.startedExtraHosts = append([]string(nil), extraHosts...)
-	s.state = mcodeui.RemoteStateRunning
+	s.state = pigoui.RemoteStateRunning
 	s.lastErr = ""
 	// LAN 与 TLS 都就绪后再启 Tailscale 入口；它只做启动准备，不阻塞 Start。
 	if cfg.TailscaleEnabled() {
@@ -365,7 +365,7 @@ func (s *RemoteService) Start(listen string, extraHosts []string) error {
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			s.mu.Lock()
 			if s.srv == srv {
-				s.state = mcodeui.RemoteStateError
+				s.state = pigoui.RemoteStateError
 				s.lastErr = err.Error()
 			}
 			s.mu.Unlock()
@@ -403,7 +403,7 @@ func (s *RemoteService) Stop(ctx context.Context) error {
 	s.tlsDone = nil
 	s.tlsStartedURL = ""
 	s.tlsErr = ""
-	s.state = mcodeui.RemoteStateStopped
+	s.state = pigoui.RemoteStateStopped
 	s.lastErr = ""
 	pushUnobserve := s.pushUnobserve
 	s.pushUnobserve = nil
@@ -482,11 +482,11 @@ func (s *RemoteService) flushDevices() {
 }
 
 // Status 获取当前远程控制服务的运行状态与网络监听信息。
-func (s *RemoteService) Status() mcodeui.RemoteStatus {
+func (s *RemoteService) Status() pigoui.RemoteStatus {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	st := mcodeui.RemoteStatus{
+	st := pigoui.RemoteStatus{
 		State:             s.state,
 		Error:             s.lastErr,
 		StartedListen:     s.startedListen,
@@ -528,7 +528,7 @@ func (s *RemoteService) Status() mcodeui.RemoteStatus {
 func (s *RemoteService) Pairing(refresh bool) (remote.PairingInfo, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.state != mcodeui.RemoteStateRunning || s.auth == nil {
+	if s.state != pigoui.RemoteStateRunning || s.auth == nil {
 		return remote.PairingInfo{}, ErrRemoteNotRunning
 	}
 	auth := s.auth
@@ -595,7 +595,7 @@ func (s *RemoteService) ensureAuthLocked() (*remote.PairingAuth, error) {
 }
 
 // Devices 获取当前所有已授权设备记录。
-func (s *RemoteService) Devices() []mcodeui.RemoteDevice {
+func (s *RemoteService) Devices() []pigoui.RemoteDevice {
 	s.mu.Lock()
 	auth, err := s.ensureAuthLocked()
 	servers := []*remote.Server{s.srv, s.tlsSrv, s.tailscaleSrv}
@@ -615,10 +615,10 @@ func (s *RemoteService) Devices() []mcodeui.RemoteDevice {
 	}
 
 	records := auth.Store().AllRecords()
-	devices := make([]mcodeui.RemoteDevice, len(records))
+	devices := make([]pigoui.RemoteDevice, len(records))
 	for i, r := range records {
 		_, isOnline := online[r.DeviceID]
-		devices[i] = mcodeui.RemoteDevice{
+		devices[i] = pigoui.RemoteDevice{
 			ID:          r.DeviceID,
 			Name:        r.Label,
 			Platform:    summarizePlatform(r.UserAgent),
@@ -667,14 +667,14 @@ func (s *RemoteService) RevokeAll() error {
 func (s *RemoteService) PairingState() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.state != mcodeui.RemoteStateRunning || s.auth == nil {
+	if s.state != pigoui.RemoteStateRunning || s.auth == nil {
 		return "unavailable"
 	}
 	return s.auth.PairingState()
 }
 
 // Restart 使用最新配置重启远程控制服务。
-func (s *RemoteService) Restart(ctx context.Context) (mcodeui.RemoteStatus, error) {
+func (s *RemoteService) Restart(ctx context.Context) (pigoui.RemoteStatus, error) {
 	stopCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	if err := s.Stop(stopCtx); err != nil {
@@ -796,7 +796,7 @@ func (s *RemoteService) adminRoutesLocked() []http.HandlerFunc {
 // SendTestPush 向所有已登记订阅发送一条测试推送，返回实际发送的端点数，供设置页验证推送链路。
 func (s *RemoteService) SendTestPush() (int, error) {
 	s.mu.Lock()
-	push, running := s.push, s.state == mcodeui.RemoteStateRunning
+	push, running := s.push, s.state == pigoui.RemoteStateRunning
 	s.mu.Unlock()
 	if push == nil || !running {
 		return 0, ErrRemoteNotRunning

@@ -3,8 +3,8 @@ package remote
 import (
 	"context"
 	"encoding/json"
-	"mcode/internal/git"
-	"mcode/internal/remote/wire"
+	"pigo/internal/git"
+	"pigo/internal/remote/wire"
 	"time"
 )
 

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/git"
-	"mcode/internal/store"
+	"pigo/internal/git"
+	"pigo/internal/store"
 )
 
 // legacyHydraCleanupSettingKey 是一次性清理标记：写入后不再扫描旧副本目录。

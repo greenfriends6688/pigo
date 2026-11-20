@@ -3,7 +3,7 @@ package accounts
 import (
 	"time"
 
-	"mcode/internal/providers/multiaccount"
+	"pigo/internal/providers/multiaccount"
 )
 
 // 账号状态常量

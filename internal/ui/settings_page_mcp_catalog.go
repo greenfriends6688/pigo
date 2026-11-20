@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -9,8 +9,8 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/agentconf"
-	"mcode/internal/mcp"
+	"pigo/internal/agentconf"
+	"pigo/internal/mcp"
 )
 
 // mcpCatalogUIState 维护「预设」分区的交互状态：搜索关键词、当前展开填表的条目与用户已填的值。

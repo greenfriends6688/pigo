@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/providers/claude"
-	"mcode/internal/providers/loginenv"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/providers/claude"
+	"pigo/internal/providers/loginenv"
+	pigoui "pigo/internal/ui"
 )
 
 // 设置页的 claude 行要区分「已安装可用」与「已安装但没登录」：没登录时 CLI 要等到真正
@@ -28,27 +28,27 @@ var (
 	}
 )
 
-// claudeLoginState 返回 claude 的本机登录态，取值见 mcodeui.ProviderLoginState*。
+// claudeLoginState 返回 claude 的本机登录态，取值见 pigoui.ProviderLoginState*。
 // 本地走 API key / 自定义网关 / Bedrock / Vertex 时不需要 claude.ai 登录，直接返回 not_required，
 // 不起子进程；检测未上报（超时、命令不存在、输出非 JSON）返回 unknown，由调用方保持原摘要。
 func claudeLoginState(ctx context.Context, binary string) string {
 	env := claudeAuthEnv()
 	if claude.UsesThirdPartyAPI(env) {
-		return mcodeui.ProviderLoginStateNotRequired
+		return pigoui.ProviderLoginStateNotRequired
 	}
 	probeCtx, cancel := context.WithTimeout(ctx, claudeLoginProbeBudget)
 	defer cancel()
 	status, known := claudeAuthProbe(probeCtx, binary, env)
 	if !known {
-		return mcodeui.ProviderLoginStateUnknown
+		return pigoui.ProviderLoginStateUnknown
 	}
 	if status.LoggedIn {
-		return mcodeui.ProviderLoginStateLoggedIn
+		return pigoui.ProviderLoginStateLoggedIn
 	}
-	return mcodeui.ProviderLoginStateLoggedOut
+	return pigoui.ProviderLoginStateLoggedOut
 }
 
-// ProviderLoginState 返回指定 Provider 的本机登录态（取值见 mcodeui.ProviderLoginState*）。
+// ProviderLoginState 返回指定 Provider 的本机登录态（取值见 pigoui.ProviderLoginState*）。
 // 目前只有 claude 做真实检测，其余 Provider 返回空串，设置页据此保持原有摘要。
 // 检测会起子进程（claude auth status --json），调用方必须放到后台 goroutine 里，
 // 不要放在渲染线程上；检测失败或超时返回 unknown。

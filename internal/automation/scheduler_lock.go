@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"mcode/internal/filelock"
+	"pigo/internal/filelock"
 )
 
 // SchedulerLockState 描述当前进程在跨进程调度锁中的角色。

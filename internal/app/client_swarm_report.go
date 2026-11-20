@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"mcode/internal/store"
+	"pigo/internal/store"
 )
 
 // SwarmReportSummary 从存档读取某个 bee 的完整汇报总结，供界面展开被截断的汇报卡片时显示全文。

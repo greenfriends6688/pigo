@@ -1,5 +1,5 @@
 // 时间线行及上下文卡片的渲染。
-package mcodeui
+package pigoui
 
 import (
 	"context"

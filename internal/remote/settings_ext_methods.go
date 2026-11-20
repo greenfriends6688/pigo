@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"sort"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // 本文件把桌面设置开放给远程客户端：

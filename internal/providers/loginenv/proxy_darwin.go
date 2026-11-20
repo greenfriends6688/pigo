@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 // 打包后的 app 从 Finder 启动时进程环境里没有 HTTP_PROXY 等变量，

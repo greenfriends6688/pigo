@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/nmem"
+	"pigo/internal/nmem"
 )
 
 // memoryExportTitle 是导出 Markdown 的一级标题。

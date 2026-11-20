@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // 标准文档名：四篇固定文档，位于上下文目录根部。

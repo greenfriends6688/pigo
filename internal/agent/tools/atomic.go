@@ -3,7 +3,7 @@ package tools
 import (
 	"os"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 func writeFileAtomic(path string, data []byte, mode os.FileMode) error {

@@ -10,9 +10,9 @@ import (
 	"sort"
 	"strings"
 
-	"mcode/internal/nmem"
-	"mcode/internal/projctx"
-	"mcode/internal/store"
+	"pigo/internal/nmem"
+	"pigo/internal/projctx"
+	"pigo/internal/store"
 )
 
 // ErrNotFound 表示指定记忆不存在。用 nmem 的 404 错误表示，

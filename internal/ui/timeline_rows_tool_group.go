@@ -1,11 +1,11 @@
 // 工具调用分类、标题和分组。
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
 	"path/filepath"
+	"pigo/internal/config"
 	"regexp"
 	"slices"
 	"strconv"

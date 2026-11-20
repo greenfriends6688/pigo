@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
@@ -6,7 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // kanbanViewAutomations 是分段切换里的「自动化」视图，与看板 / 列表共用本地视图状态。

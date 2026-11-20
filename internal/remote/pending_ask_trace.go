@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/harness"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 // pendingAskTraceTimeout 是留痕写库的超时；写库失败只记日志，不影响答复、撤卡与广播。

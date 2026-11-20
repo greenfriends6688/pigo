@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"time"
@@ -54,7 +54,7 @@ func renderOnboardingHero(c *ui.Context) {
 	border := ThemeBorder(c)
 	reduced := reduceMotion(c)
 	ui.Row(c.Key("onboarding-illustration")).FillWidth().AlignItems(ui.Center).Children(func() {
-		for i, label := range []string{"mcode", "Magpie"} {
+		for i, label := range []string{"pigo", "Magpie"} {
 			if i > 0 {
 				ui.Box(c.Key("onboarding-link-" + label)).Grow(1).Height(Space2).Draw(func(p *ui.Painter, r ui.Rect) {
 					lineRect := ui.Rect{X: r.X, Y: r.Y + (r.H-onboardingLinkHeight)/2, W: r.W, H: onboardingLinkHeight}
@@ -85,8 +85,8 @@ func renderOnboardingHero(c *ui.Context) {
 					p.Stroke(r, accent.Alpha(0.25+0.3*glow), r.H/2, Hairline)
 				})
 				node.Children(func() {
-					if label == "mcode" {
-						renderProviderRowIcon(c, "mcode", IconMD)
+					if label == "pigo" {
+						renderProviderRowIcon(c, "pigo", IconMD)
 					} else if label == "Magpie" {
 						ui.Icon(c, IconNetwork()).Size(IconMD, IconMD).TextColor(accent)
 					} else {

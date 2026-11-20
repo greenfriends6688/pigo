@@ -402,7 +402,7 @@ func (c *sseClient) doInitialize(ctx context.Context, target string) error {
 		"protocolVersion": "2025-06-18",
 		"capabilities":    map[string]any{},
 		"clientInfo": map[string]any{
-			"name":    "mcode",
+			"name":    "pigo",
 			"version": "1.0",
 		},
 	}

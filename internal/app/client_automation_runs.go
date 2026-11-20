@@ -4,29 +4,29 @@ import (
 	"context"
 	"errors"
 
-	mcodeui "mcode/internal/ui"
+	pigoui "pigo/internal/ui"
 )
 
 // AutomationRunsState 返回运行记录及其已读/归档状态。
 // includeArchived 为 true 时一并返回已归档记录；运行记录默认列表不含已归档。
-func (c *Client) AutomationRunsState(ctx context.Context, id string, limit int, includeArchived bool) (mcodeui.AutomationRunsState, error) {
+func (c *Client) AutomationRunsState(ctx context.Context, id string, limit int, includeArchived bool) (pigoui.AutomationRunsState, error) {
 	c.kanbanMu.Lock()
 	a := c.automation
 	c.kanbanMu.Unlock()
 	if a == nil {
-		return mcodeui.AutomationRunsState{}, wrapConflictErr(errors.New("自动化服务不可用"))
+		return pigoui.AutomationRunsState{}, wrapConflictErr(errors.New("自动化服务不可用"))
 	}
 	runs, err := a.RunsFiltered(ctx, id, limit, includeArchived)
 	if err != nil {
-		return mcodeui.AutomationRunsState{}, wrapConflictErr(err)
+		return pigoui.AutomationRunsState{}, wrapConflictErr(err)
 	}
-	state := mcodeui.AutomationRunsState{
-		Runs:   make([]mcodeui.AutomationRun, len(runs)),
-		States: make([]mcodeui.AutomationRunReadState, len(runs)),
+	state := pigoui.AutomationRunsState{
+		Runs:   make([]pigoui.AutomationRun, len(runs)),
+		States: make([]pigoui.AutomationRunReadState, len(runs)),
 	}
 	for i, r := range runs {
 		state.Runs[i] = AutomationRunToUI(r)
-		meta := mcodeui.AutomationRunReadState{RunID: r.ID, Archived: r.Archived}
+		meta := pigoui.AutomationRunReadState{RunID: r.ID, Archived: r.Archived}
 		if r.ReadAt != nil {
 			meta.ReadAt = *r.ReadAt
 		}

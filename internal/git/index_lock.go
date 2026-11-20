@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 const staleIndexLockAge = 10 * time.Second

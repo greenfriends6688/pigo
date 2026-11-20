@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"encoding/json"
@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // 草稿按会话隔离并在重启后恢复文本。

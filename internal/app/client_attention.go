@@ -3,14 +3,14 @@ package app
 import (
 	"context"
 
-	"mcode/internal/attention"
-	"mcode/internal/store"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/attention"
+	"pigo/internal/store"
+	pigoui "pigo/internal/ui"
 )
 
 // Client 在待处理事件服务注入后实现界面的收件箱读取接口；未注入时
 // 各方法返回空结果，界面按类型断言决定是否显示收件箱。
-var _ mcodeui.AttentionClient = (*Client)(nil)
+var _ pigoui.AttentionClient = (*Client)(nil)
 
 // SetAttention 注入待处理事件服务。与看板、自动化服务共用同一把锁，
 // 避免为每个可选服务各加一把只读一次的锁。
@@ -39,7 +39,7 @@ func (c *Client) attentionKinds() []string {
 }
 
 // ListAttention 按创建时间倒序列出未消解事件。
-func (c *Client) ListAttention(ctx context.Context, limit int) ([]mcodeui.AttentionItem, error) {
+func (c *Client) ListAttention(ctx context.Context, limit int) ([]pigoui.AttentionItem, error) {
 	svc := c.attentionService()
 	if svc == nil {
 		return nil, nil
@@ -52,7 +52,7 @@ func (c *Client) ListAttention(ctx context.Context, limit int) ([]mcodeui.Attent
 	if err != nil {
 		return nil, err
 	}
-	items := make([]mcodeui.AttentionItem, 0, len(events))
+	items := make([]pigoui.AttentionItem, 0, len(events))
 	for _, ev := range events {
 		items = append(items, attentionEventToUI(ev))
 	}
@@ -92,8 +92,8 @@ func (c *Client) WatchAttention(onChange func()) (stop func()) {
 }
 
 // attentionEventToUI 把存储层事件转成界面条目。
-func attentionEventToUI(ev store.AttentionEvent) mcodeui.AttentionItem {
-	return mcodeui.AttentionItem{
+func attentionEventToUI(ev store.AttentionEvent) pigoui.AttentionItem {
+	return pigoui.AttentionItem{
 		ID:          ev.ID,
 		Kind:        ev.Kind,
 		SubjectType: ev.SubjectType,

@@ -11,14 +11,14 @@ import (
 	"strings"
 	"sync"
 
-	"mcode/internal/agent"
-	"mcode/internal/agent/gate"
-	"mcode/internal/agent/llm"
-	"mcode/internal/agent/sandbox"
-	"mcode/internal/agent/session"
-	"mcode/internal/agent/shell"
-	"mcode/internal/agent/tools"
-	"mcode/internal/harness"
+	"pigo/internal/agent"
+	"pigo/internal/agent/gate"
+	"pigo/internal/agent/llm"
+	"pigo/internal/agent/sandbox"
+	"pigo/internal/agent/session"
+	"pigo/internal/agent/shell"
+	"pigo/internal/agent/tools"
+	"pigo/internal/harness"
 )
 
 // Options 配置内置 agent harness。
@@ -109,7 +109,7 @@ func (r *activeRun) closeAndTake() []string {
 // New 创建内置 agent harness。
 func New(opts Options) *Harness {
 	if opts.Kind == "" {
-		opts.Kind = harness.Kind("mcode")
+		opts.Kind = harness.Kind("pigo")
 	}
 	return &Harness{
 		opts:  opts,
@@ -125,7 +125,7 @@ func (h *Harness) Kind() harness.Kind {
 	if h.opts.Kind != "" {
 		return h.opts.Kind
 	}
-	return harness.Kind("mcode")
+	return harness.Kind("pigo")
 }
 
 // CarriesSystemPolicy 表示内置引擎支持追加系统规则。

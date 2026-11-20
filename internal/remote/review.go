@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/git"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/git"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 type diffThreadSnapshot struct {

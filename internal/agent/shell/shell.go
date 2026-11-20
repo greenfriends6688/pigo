@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 // Options 描述 shell 命令的执行环境。
@@ -71,7 +71,7 @@ func childEnv(base []string) []string {
 	for _, entry := range base {
 		name, value, _ := strings.Cut(entry, "=")
 		if name == "ANTHROPIC_API_KEY" || name == "ANTHROPIC_AUTH_TOKEN" || name == "OPENAI_API_KEY" ||
-			strings.HasPrefix(name, "MCODE_") && (strings.Contains(name, "KEY") || strings.Contains(name, "TOKEN")) {
+			strings.HasPrefix(name, "PIGO_") && (strings.Contains(name, "KEY") || strings.Contains(name, "TOKEN")) {
 			continue
 		}
 		if _, found := secretValues.values[value]; found {

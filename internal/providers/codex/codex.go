@@ -35,12 +35,12 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/magpieinject"
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/redact"
+	"pigo/internal/harness"
+	"pigo/internal/magpieinject"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/redact"
 )
 
 var _ harness.Harness = (*Harness)(nil)
@@ -1026,7 +1026,7 @@ func buildThreadParams(turn harness.Turn, sandbox, approvalPolicy string, thread
 		if workdirHeader {
 			headers["X-Mcode-Workdir"] = turn.WorkDir
 		}
-		mcpServers["mcode"] = map[string]any{
+		mcpServers["pigo"] = map[string]any{
 			"url":          url,
 			"http_headers": headers,
 			// mcode 自带工具的权限由服务端校验。
@@ -1034,7 +1034,7 @@ func buildThreadParams(turn harness.Turn, sandbox, approvalPolicy string, thread
 		}
 	}
 	for _, ep := range external {
-		if ep.Name == "mcode" || ep.Name == "mcode_approval" {
+		if ep.Name == "pigo" || ep.Name == "mcode_approval" {
 			continue
 		}
 		headers := map[string]any{}
@@ -1053,7 +1053,7 @@ func buildThreadParams(turn harness.Turn, sandbox, approvalPolicy string, thread
 		}
 	}
 	for _, name := range blocked {
-		if name == "mcode" || name == "mcode_approval" {
+		if name == "pigo" || name == "mcode_approval" {
 			continue
 		}
 		// 仓库内未信任的服务一旦被 app-server 从工作目录配置拉起就绕过了门控，这里只关不覆盖已有配置。

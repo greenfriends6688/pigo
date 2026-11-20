@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 // 网络保留，所以凭证必须禁读。
@@ -92,16 +92,16 @@ func newReadOnly(home string) (*readOnly, error) {
 func (s *readOnly) Command(_ context.Context, workDir string, _ harness.PermissionMode, name string, args ...string) (*exec.Cmd, func(), error) {
 	profile := readOnlyProfile
 	params := []string{"-D", "SCRATCH=" + s.scratch, "-D", "HOME=" + s.home}
-	if data := os.Getenv("MCODE_DATA"); data != "" {
+	if data := os.Getenv("PIGO_DATA"); data != "" {
 		data = filepath.Clean(data)
 		if real, err := filepath.EvalSymlinks(data); err == nil {
 			data = real
 		}
-		if data != filepath.Join(s.home, ".mcode") {
+		if data != filepath.Join(s.home, ".pigo") {
 			profile += `
 (deny file-read* file-write*
-    (regex (string-append "^" (regex-quote (param "MCODE_DATA")) "/[^/]+\\.[jJ][sS][oO][nN]$")))`
-			params = append(params, "-D", "MCODE_DATA="+data)
+    (regex (string-append "^" (regex-quote (param "PIGO_DATA")) "/[^/]+\\.[jJ][sS][oO][nN]$")))`
+			params = append(params, "-D", "PIGO_DATA="+data)
 		}
 	}
 	argv := append([]string{"-p", profile}, params...)

@@ -8,8 +8,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"mcode/internal/kanban"
-	"mcode/internal/store"
+	"pigo/internal/kanban"
+	"pigo/internal/store"
 )
 
 func resolveKanbanTaskID(tc ToolContext, args map[string]any) (string, *ToolResult) {

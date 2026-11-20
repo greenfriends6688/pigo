@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/fsutil"
+	"pigo/internal/providers/loginenv"
 )
 
 // 本文件处理 Cline 的上游提供方标识与推理强度：

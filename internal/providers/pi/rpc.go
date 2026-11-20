@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 // pi `--mode rpc` 的请求类型常量，与 stdin 上的 JSON 行协议一致。

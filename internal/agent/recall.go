@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/agent/session"
-	"mcode/internal/agent/tools"
+	"pigo/internal/agent/llm"
+	"pigo/internal/agent/session"
+	"pigo/internal/agent/tools"
 )
 
 func recallText(message llm.Message) string {

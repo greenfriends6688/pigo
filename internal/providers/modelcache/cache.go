@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 const retryDelay = 10 * time.Minute
@@ -45,7 +45,7 @@ func DefaultFile(name string) string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(dir, "mcode", "models", name+".json")
+	return filepath.Join(dir, "pigo", "models", name+".json")
 }
 
 // Peek 立即返回缓存与最近一次探测状态；首次读取或失败重试时在后台拉取。

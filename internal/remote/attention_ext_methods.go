@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // 本文件把桌面端的待处理收件箱开放给远程客户端：

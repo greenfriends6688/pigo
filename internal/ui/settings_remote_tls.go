@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // pickRemoteTLSFileDialog 唤起系统文件选择对话框，测试时可替换。

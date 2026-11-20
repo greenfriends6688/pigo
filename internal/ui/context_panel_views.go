@@ -1,10 +1,10 @@
-package mcodeui
+package pigoui
 
 import (
 	"path/filepath"
 
-	"mcode/internal/config"
-	"mcode/internal/projctx"
+	"pigo/internal/config"
+	"pigo/internal/projctx"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"

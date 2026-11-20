@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 // archiveWorktreeItem 描述归档页「Worktree 清理」区块中的一条扫描结果。

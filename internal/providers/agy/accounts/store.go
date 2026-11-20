@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/providers/multiaccount"
+	"pigo/internal/fsutil"
+	"pigo/internal/providers/multiaccount"
 )
 
 const (

@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/git"
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/remote/wire"
+	"pigo/internal/git"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/remote/wire"
 )
 
 // GitPRList 列出会话所在仓库开放的 PR/MR，limit<=0 时由 git 层取默认条数。

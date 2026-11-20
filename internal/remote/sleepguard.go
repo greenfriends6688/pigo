@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 // SleepGuard 在支持防休眠断言的平台（darwin / windows）上运行远程控制且有活跃会话时

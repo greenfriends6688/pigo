@@ -4,7 +4,7 @@ package wire
 // 这些方法由 internal/remote/memory_ext_methods.go 注册（memory.proposals.list / accept / reject），
 // schema 尚未并入 docs/remote-control.schema.json，待 schema 维护者补齐后再按兼容规则演进。
 //
-// 字段与桌面端 mcodeui.MemoryProposal（internal/ui/client.go）一一对应：
+// 字段与桌面端 pigoui.MemoryProposal（internal/ui/client.go）一一对应：
 // 提议先落在本地收件箱，用户接受后才写入 Nowledge Mem。
 
 // MemoryExtProposal 是一条记忆提议。

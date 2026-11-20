@@ -3,7 +3,7 @@ package remote
 import (
 	"context"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 type queueComposeEdit struct {

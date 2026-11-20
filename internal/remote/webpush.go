@@ -27,8 +27,8 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/remote/wire"
+	"pigo/internal/fsutil"
+	"pigo/internal/remote/wire"
 )
 
 // loadOrCreateVAPIDKey 加载或新建 VAPID P-256 私钥，PEM 文件权限 0600，先写临时文件再 rename。

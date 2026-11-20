@@ -10,10 +10,10 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/harness"
-	"mcode/internal/providers/readhttp"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/harness"
+	"pigo/internal/providers/readhttp"
 )
 
 const apiModelRequestTimeout = 5 * time.Second

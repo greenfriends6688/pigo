@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/kanban"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/kanban"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 // KanbanService 定义看板与目标业务服务接口。

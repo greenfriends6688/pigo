@@ -4,16 +4,16 @@ import (
 	"context"
 	"log"
 
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	pigoui "pigo/internal/ui"
 )
 
 type remoteAppUpdateClient interface {
 	AppVersion() string
-	LatestUpdate() mcodeui.AppUpdateStatus
+	LatestUpdate() pigoui.AppUpdateStatus
 	UpdateNotes() string
-	CheckForUpdate(context.Context) (mcodeui.AppUpdateStatus, error)
+	CheckForUpdate(context.Context) (pigoui.AppUpdateStatus, error)
 	InstallUpdate(context.Context, func(float64)) error
 }
 
@@ -30,7 +30,7 @@ func init() {
 	})
 }
 
-func (s remoteAppUpdateService) status(status mcodeui.AppUpdateStatus) wire.AppUpdateStatus {
+func (s remoteAppUpdateService) status(status pigoui.AppUpdateStatus) wire.AppUpdateStatus {
 	if status.Current == "" {
 		status.Current = s.client.AppVersion()
 	}

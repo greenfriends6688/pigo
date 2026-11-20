@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo"
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 var providerTerminalGOOS = runtime.GOOS

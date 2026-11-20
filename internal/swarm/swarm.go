@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"mcode/internal/git"
-	"mcode/internal/kanban"
-	"mcode/internal/reviewcheck"
-	"mcode/internal/store"
+	"pigo/internal/git"
+	"pigo/internal/kanban"
+	"pigo/internal/reviewcheck"
+	"pigo/internal/store"
 )
 
 // BeeStatus 表示编排子代理的状态。

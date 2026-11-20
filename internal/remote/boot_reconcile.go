@@ -5,8 +5,8 @@ import (
 	"errors"
 	"log"
 
-	"mcode/internal/harness"
-	"mcode/internal/store"
+	"pigo/internal/harness"
+	"pigo/internal/store"
 )
 
 const (

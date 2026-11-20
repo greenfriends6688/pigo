@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/providers/magpie"
+	"pigo/internal/providers/magpie"
 )
 
 const (

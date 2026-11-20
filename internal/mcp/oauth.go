@@ -21,7 +21,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 var defaultOAuthHTTPClient = &http.Client{Timeout: 30 * time.Second}
@@ -184,7 +184,7 @@ func NewOAuthManager(opts OAuthOptions) *OAuthManager {
 		opts.CallbackHost = "127.0.0.1"
 	}
 	if opts.ClientName == "" {
-		opts.ClientName = "mcode"
+		opts.ClientName = "pigo"
 	}
 	if opts.Now == nil {
 		opts.Now = time.Now
@@ -1061,7 +1061,7 @@ func (m *OAuthManager) discover(ctx context.Context, serverURL string) (*authSer
 }
 
 func (m *OAuthManager) protectedResourceMetadata(ctx context.Context, serverURL string) (metadataURL string, challengeScope string) {
-	initPayload := []byte(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"mcode","version":"1.0.0"}}}`)
+	initPayload := []byte(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"pigo","version":"1.0.0"}}}`)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, serverURL, bytes.NewReader(initPayload))
 	if err != nil {
 		return "", ""
@@ -1215,7 +1215,7 @@ func (m *OAuthManager) clientRegistration(ctx context.Context, serverID string, 
 
 	clientName := m.opts.ClientName
 	if clientName == "" {
-		clientName = "mcode"
+		clientName = "pigo"
 	}
 
 	regBody := map[string]any{

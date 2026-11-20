@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/agent/patch"
-	"mcode/internal/harness"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/agent/patch"
+	"pigo/internal/harness"
+	"pigo/internal/providers/loginenv"
 )
 
 // Input 保存一次工具调用的门禁输入，对应 TS 的 gate、event 和 cwd。
@@ -915,9 +915,9 @@ func controlPaths(in Input) []string {
 	home, _ := os.UserHomeDir()
 	dirs := append([]string(nil), in.ControlPlanePaths...)
 	if home != "" {
-		dirs = append(dirs, filepath.Join(home, ".pi", "agent"), filepath.Join(home, ".mcode"))
+		dirs = append(dirs, filepath.Join(home, ".pi", "agent"), filepath.Join(home, ".pigo"))
 	}
-	if data := os.Getenv("MCODE_DATA"); data != "" && filepath.Clean(data) != filepath.Join(home, ".mcode") {
+	if data := os.Getenv("PIGO_DATA"); data != "" && filepath.Clean(data) != filepath.Join(home, ".pigo") {
 		dirs = append(dirs, data)
 	}
 	var out []string
@@ -1139,9 +1139,9 @@ func mcodeConfigJSON(text, home string) bool {
 	text = filepath.ToSlash(text)
 	roots := []string{"~/.mcode/"}
 	if home != "" {
-		roots = append(roots, filepath.ToSlash(filepath.Join(home, ".mcode"))+"/")
+		roots = append(roots, filepath.ToSlash(filepath.Join(home, ".pigo"))+"/")
 	}
-	if data := os.Getenv("MCODE_DATA"); data != "" {
+	if data := os.Getenv("PIGO_DATA"); data != "" {
 		roots = append(roots, filepath.ToSlash(filepath.Clean(data))+"/")
 	}
 	for _, root := range roots {

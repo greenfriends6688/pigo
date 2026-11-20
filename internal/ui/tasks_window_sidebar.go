@@ -1,10 +1,10 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/kanban"
+	"pigo/internal/kanban"
 )
 
 func tasksNeedsAttention(task KanbanTask) bool {

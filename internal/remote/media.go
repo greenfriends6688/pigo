@@ -22,7 +22,7 @@ import (
 
 	_ "golang.org/x/image/webp"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // 协议常量定义

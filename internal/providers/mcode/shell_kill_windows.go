@@ -5,7 +5,7 @@ package mcode
 import (
 	"time"
 
-	"mcode/internal/procs"
+	"pigo/internal/procs"
 )
 
 // KillRunningCommands 结束该线程登记的命令进程树：Windows 没有进程组信号，

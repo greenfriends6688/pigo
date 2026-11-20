@@ -1,8 +1,8 @@
-package mcodeui
+package pigoui
 
 import (
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/agentconf"
+	"pigo/internal/agentconf"
 )
 
 // 技能搜索的文本不在 config.Config 里，由 SettingsState 持有（见 getSkillsSearchText）。

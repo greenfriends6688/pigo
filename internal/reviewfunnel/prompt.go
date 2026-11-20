@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"mcode/internal/reviewcheck"
+	"pigo/internal/reviewcheck"
 )
 
 const (

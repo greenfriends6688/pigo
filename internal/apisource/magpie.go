@@ -1,8 +1,8 @@
 package apisource
 
 import (
-	"mcode/internal/config"
-	"mcode/internal/magpieinject"
+	"pigo/internal/config"
+	"pigo/internal/magpieinject"
 )
 
 // MagpieTargets 返回所有已启用的 Magpie 端点。

@@ -1,11 +1,11 @@
-package mcodeui
+package pigoui
 
 import (
 	"os"
 	"sync"
 	"time"
 
-	"mcode/internal/agentconf"
+	"pigo/internal/agentconf"
 )
 
 // skillCacheTTL 是单个项目目录技能扫描结果的缓存有效期（1 分钟，与参考实现一致）。

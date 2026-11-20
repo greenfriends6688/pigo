@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // Account 描述一个 Codex 多账号条目：Home 为该账号的 CODEX_HOME 目录。

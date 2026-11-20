@@ -1,13 +1,13 @@
 // 工具调用状态、卡片与差异统计。
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
 	"github.com/egoist/mygo/ui"
 	"math"
-	"mcode/internal/config"
-	"mcode/internal/git"
 	"path/filepath"
+	"pigo/internal/config"
+	"pigo/internal/git"
 	"strings"
 	"time"
 	"unicode"

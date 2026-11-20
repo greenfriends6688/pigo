@@ -19,9 +19,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/remote/wire"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/remote/wire"
 )
 
 // threadWorkspaceRoot 获取指定会话对应的工作区绝对路径，并完成符号链接解析。
@@ -713,7 +713,7 @@ func (b *MemoryBackend) FilesSearch(ctx context.Context, p wire.RemoteFilesSearc
 		}
 
 		if d.IsDir() {
-			if name == ".git" || name == "node_modules" || (name == "worktrees" && filepath.Base(filepath.Dir(path)) == ".mcode") || isCredentialDirectoryName(name) || isProtectedPathString(rel) {
+			if name == ".git" || name == "node_modules" || (name == "worktrees" && filepath.Base(filepath.Dir(path)) == ".pigo") || isCredentialDirectoryName(name) || isProtectedPathString(rel) {
 				return filepath.SkipDir
 			}
 		}

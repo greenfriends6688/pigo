@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strings"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // maxAnswerBodyBytes 是作答请求体的上限：只含三个短字段，4 KiB 足够且能挡住误发的整页数据。

@@ -7,7 +7,7 @@ package app
 // 它只依赖这里注入的 "automation" 服务。
 //
 // 写操作与桌面端同源：
-//   - create 用 automationExtInputToUI 转成 mcodeui.AutomationInput 后调 Client.CreateAutomation；
+//   - create 用 automationExtInputToUI 转成 pigoui.AutomationInput 后调 Client.CreateAutomation；
 //   - update 先按 ID 取当前自动化拿 ProjectID，再调 Client.UpdateAutomation（可带 revision）；
 //   - delete 直调 Client.DeleteAutomation；
 //   - setEnabled/reset 取当前自动化后调 Client.SetAutomationEnabled，Enabled=true 时后端会同时
@@ -23,9 +23,9 @@ import (
 	"fmt"
 	"time"
 
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	pigoui "pigo/internal/ui"
 )
 
 // remoteAutomationService 是注入给远程扩展方法的自动化服务，实现 remote.automationExtService。
@@ -79,7 +79,7 @@ func (s remoteAutomationService) Runs(ctx context.Context, automationID string, 
 		return nil, err
 	}
 	// Runs 与 States 来自同一次查询、顺序一致，但按 RunID 建索引更稳。
-	meta := make(map[string]mcodeui.AutomationRunReadState, len(state.States))
+	meta := make(map[string]pigoui.AutomationRunReadState, len(state.States))
 	for _, item := range state.States {
 		meta[item.RunID] = item
 	}
@@ -197,17 +197,17 @@ func (s remoteAutomationService) SetEnabled(ctx context.Context, automationID st
 
 // automationByID 按 ID 取自动化：Automations 传空项目表示列出全部项目，与桌面端一致。
 // 找不到时返回可读错误（可能已被其它客户端删除）。
-func (s remoteAutomationService) automationByID(ctx context.Context, automationID string) (mcodeui.Automation, error) {
+func (s remoteAutomationService) automationByID(ctx context.Context, automationID string) (pigoui.Automation, error) {
 	autos, err := s.client.Automations(ctx, "")
 	if err != nil {
-		return mcodeui.Automation{}, remoteAutomationExtError(err)
+		return pigoui.Automation{}, remoteAutomationExtError(err)
 	}
 	for _, a := range autos {
 		if a.ID == automationID {
 			return a, nil
 		}
 	}
-	return mcodeui.Automation{}, fmt.Errorf("自动化不存在或已被删除：%s", automationID)
+	return pigoui.Automation{}, fmt.Errorf("自动化不存在或已被删除：%s", automationID)
 }
 
 // remoteAutomationExtError 把客户端的版本冲突转成远程层哨兵，其余错误原样上抛。
@@ -215,7 +215,7 @@ func remoteAutomationExtError(err error) error {
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, mcodeui.ErrRevisionConflict) {
+	if errors.Is(err, pigoui.ErrRevisionConflict) {
 		return fmt.Errorf("%w: %v", remote.ErrAutomationExtConflict, err)
 	}
 	return err
@@ -224,13 +224,13 @@ func remoteAutomationExtError(err error) error {
 // automationExtInputToUI 把协议层入参转成桌面端 AutomationInput。
 // 调度时间接受 RFC3339 与 "2006-01-02 15:04"，与 remote.ParseAutomationExtScheduleDate 同一规则。
 // maxConsecutiveFailures/maxIterations 为 nil 时取 0，远程层 normalize 已补过默认值。
-func automationExtInputToUI(projectID string, in wire.AutomationExtInput) mcodeui.AutomationInput {
-	out := mcodeui.AutomationInput{
+func automationExtInputToUI(projectID string, in wire.AutomationExtInput) pigoui.AutomationInput {
+	out := pigoui.AutomationInput{
 		ProjectID: projectID,
 		Name:      in.Name,
 		Prompt:    in.Prompt,
 		StopWhen:  in.StopWhen,
-		Schedule: mcodeui.AutomationSchedule{
+		Schedule: pigoui.AutomationSchedule{
 			Type:       in.Schedule.Type,
 			Seconds:    in.Schedule.Seconds,
 			TimeOfDay:  in.Schedule.TimeOfDay,
@@ -277,8 +277,8 @@ func automationExtInputToUI(projectID string, in wire.AutomationExtInput) mcodeu
 
 // automationExtInputFromUI 按桌面端 automationInputFrom（internal/ui/automation.go）从现有记录生成更新入参，
 // 只把 Enabled 换成调用方要求的值，其余字段原样保留。
-func automationExtInputFromUI(a mcodeui.Automation, enabled bool) mcodeui.AutomationInput {
-	return mcodeui.AutomationInput{
+func automationExtInputFromUI(a pigoui.Automation, enabled bool) pigoui.AutomationInput {
+	return pigoui.AutomationInput{
 		ProjectID:              a.ProjectID,
 		Name:                   a.Name,
 		Prompt:                 a.Prompt,
@@ -297,7 +297,7 @@ func automationExtInputFromUI(a mcodeui.Automation, enabled bool) mcodeui.Automa
 }
 
 // automationExtAutomation 把桌面端 Automation 转成协议层列表项。
-func automationExtAutomation(a mcodeui.Automation) wire.AutomationExtAutomation {
+func automationExtAutomation(a pigoui.Automation) wire.AutomationExtAutomation {
 	return wire.AutomationExtAutomation{
 		ID:                     a.ID,
 		ProjectID:              a.ProjectID,
@@ -334,7 +334,7 @@ func automationExtPickString(in *string, current string) string {
 }
 
 // automationExtSchedule 把桌面端调度规则转成协议层结构。
-func automationExtSchedule(sch mcodeui.AutomationSchedule) wire.AutomationExtSchedule {
+func automationExtSchedule(sch pigoui.AutomationSchedule) wire.AutomationExtSchedule {
 	return wire.AutomationExtSchedule{
 		Type:       sch.Type,
 		Seconds:    sch.Seconds,
@@ -347,7 +347,7 @@ func automationExtSchedule(sch mcodeui.AutomationSchedule) wire.AutomationExtSch
 }
 
 // automationExtRun 把桌面端运行记录转成协议层结构；已读/归档由调用方按状态补齐。
-func automationExtRun(run mcodeui.AutomationRun) wire.AutomationExtRun {
+func automationExtRun(run pigoui.AutomationRun) wire.AutomationExtRun {
 	return wire.AutomationExtRun{
 		ID:           run.ID,
 		AutomationID: run.AutomationID,
@@ -376,7 +376,7 @@ var automationExtWeekdayLabels = []string{"周日", "周一", "周二", "周三"
 // automationExtScheduleText 生成调度描述，如「每 60 分钟」「每天 09:00」「每周一 09:00」。
 // 桌面端同源逻辑见 internal/ui/automation.go 的 automationScheduleText（未导出，无法复用），
 // 两侧文案需保持一致。
-func automationExtScheduleText(sch mcodeui.AutomationSchedule) string {
+func automationExtScheduleText(sch pigoui.AutomationSchedule) string {
 	clock := sch.TimeOfDay
 	if clock == "" {
 		clock = "09:00"

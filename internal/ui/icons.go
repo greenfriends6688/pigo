@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 // Lucide Icons
 // ISC License
@@ -766,7 +766,7 @@ func ProviderIcon(id string) *ui.SVG {
 		return iconProviderAntigravity
 	case "copilot":
 		return iconProviderCopilot
-	case "mcode":
+	case "pigo":
 		return iconBrain
 	case "pi", "mu":
 		return iconProviderPi

@@ -17,8 +17,8 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/procutil"
+	"pigo/internal/harness"
+	"pigo/internal/procutil"
 )
 
 var backgroundTaskPattern = regexp.MustCompile(`Tool is running as a background task with task id: ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/task-\d+)`)

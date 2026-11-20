@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/attention"
-	"mcode/internal/config"
-	"mcode/internal/kanban"
-	"mcode/internal/store"
-	"mcode/internal/swarm"
+	"pigo/internal/attention"
+	"pigo/internal/config"
+	"pigo/internal/kanban"
+	"pigo/internal/store"
+	"pigo/internal/swarm"
 )
 
 const (

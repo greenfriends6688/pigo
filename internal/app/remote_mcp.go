@@ -10,10 +10,10 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/agentconf"
-	"mcode/internal/mcp"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
+	"pigo/internal/agentconf"
+	"pigo/internal/mcp"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
 )
 
 // errMCPExtUnavailable 表示装配层没有给出 Client 或后端，无法扫描 MCP 配置。

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"mcode/internal/store"
+	"pigo/internal/store"
 )
 
 // ReportSummaryLimit 是汇报消息里每个 bee 汇报总结保留的最大 rune 数，超出部分只在存档里。

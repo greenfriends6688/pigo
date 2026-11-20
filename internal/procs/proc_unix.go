@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 // Snapshot 执行 ps 读取整机进程表。LC_ALL=C 保证 lstart 用英文星期与月份，便于按固定格式解析。

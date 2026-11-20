@@ -1,9 +1,9 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
 
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 // ReviewSnapshot 包含固定版本的文件列表，以及按需获取的完整文本。

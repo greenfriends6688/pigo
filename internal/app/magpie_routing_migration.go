@@ -1,8 +1,8 @@
 package app
 
 import (
-	"mcode/internal/config"
-	"mcode/internal/magpiecfg"
+	"pigo/internal/config"
+	"pigo/internal/magpiecfg"
 )
 
 // migrateMagpieRoutingV1 恢复旧版 Cline 接管，并收敛旧版路由模式。

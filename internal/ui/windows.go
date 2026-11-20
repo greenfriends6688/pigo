@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"path/filepath"
@@ -7,8 +7,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
-	"mcode/internal/startuptrace"
+	"pigo/internal/config"
+	"pigo/internal/startuptrace"
 )
 
 var (

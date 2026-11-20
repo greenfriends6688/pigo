@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/agent/tools"
-	"mcode/internal/harness"
+	"pigo/internal/agent/tools"
+	"pigo/internal/harness"
 )
 
 // BuiltinTools 返回需要访问审批方的内置交互工具。

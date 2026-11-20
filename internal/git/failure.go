@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"mcode/internal/redact"
+	"pigo/internal/redact"
 )
 
 type FailureKind string

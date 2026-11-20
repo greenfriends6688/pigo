@@ -8,14 +8,14 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/attention"
-	"mcode/internal/automation"
-	"mcode/internal/config"
-	"mcode/internal/kanban"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
-	"mcode/internal/swarm"
+	"pigo/internal/attention"
+	"pigo/internal/automation"
+	"pigo/internal/config"
+	"pigo/internal/kanban"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
+	"pigo/internal/swarm"
 )
 
 const (

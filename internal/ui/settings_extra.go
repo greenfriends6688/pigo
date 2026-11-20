@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"os"
@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/agentconf"
-	"mcode/internal/config"
+	"pigo/internal/agentconf"
+	"pigo/internal/config"
 )
 
 // settingsShortcutSaveDebounce 是快捷键输入框的落盘防抖：输入期间只改本地草稿，

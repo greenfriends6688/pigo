@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // SessionRotationInfo 是询问换新钩子时提供的会话现状。

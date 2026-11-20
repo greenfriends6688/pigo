@@ -14,10 +14,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/procs"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/config"
+	"pigo/internal/procs"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 // Dispatcher 负责 JSON-RPC 2.0 请求解析、鉴权校验、参数严格检验与方法路由分发。

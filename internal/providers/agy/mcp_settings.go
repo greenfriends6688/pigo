@@ -8,13 +8,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/harness"
+	"pigo/internal/fsutil"
+	"pigo/internal/harness"
 )
 
 const (
 	// mcpBuiltinServerName 是内置 MCP 服务在 antigravity 配置里的名字。
-	mcpBuiltinServerName = "mcode"
+	mcpBuiltinServerName = "pigo"
 	// mcpReservedServerName 是仅用于审批的保留服务名，不作为工具来源。
 	mcpReservedServerName = "mcode_approval"
 	// mcpConfigFileName 是 antigravity 读取的 MCP 配置文件名，位于 gemini 目录的 config 子目录下。

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 // SecurityBin 是 macOS 下 security 命令行工具路径，包级变量方便测试替换。

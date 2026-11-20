@@ -12,8 +12,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/harness"
+	"pigo/internal/fsutil"
+	"pigo/internal/harness"
 
 	_ "modernc.org/sqlite"
 )

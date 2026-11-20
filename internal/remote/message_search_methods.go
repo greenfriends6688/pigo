@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // 消息全文搜索的远程扩展方法（messages.search）。

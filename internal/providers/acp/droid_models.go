@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // DroidModel 是 `droid.list_models` 返回的一个可选模型。

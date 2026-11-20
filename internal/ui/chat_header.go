@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -646,7 +646,7 @@ func renderChatHeaderActionGroup(c *ui.Context, s *chatState, threadID string) {
 }
 
 func visibleHeaderWorktree(branch string) bool {
-	return !strings.HasPrefix(branch, "mcode/swarm/")
+	return !strings.HasPrefix(branch, "pigo/swarm/")
 }
 
 // renderGitBranchCapsule 渲染分支胶囊及分支/Worktree 菜单：切换与新建分支在独立窗口里完成

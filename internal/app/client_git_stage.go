@@ -5,7 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 // GitStatusEntries 调用会话所在仓库的 Git 操作。

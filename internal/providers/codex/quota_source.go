@@ -16,8 +16,8 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // Codex 额度的实际来源。

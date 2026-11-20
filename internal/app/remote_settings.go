@@ -20,9 +20,9 @@ import (
 	"strconv"
 	"strings"
 
-	"mcode/internal/config"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
+	"pigo/internal/config"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
 )
 
 const (

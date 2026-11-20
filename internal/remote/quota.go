@@ -10,14 +10,14 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/providers/agy/accounts"
-	"mcode/internal/providers/agy/quota"
-	"mcode/internal/providers/claude"
-	"mcode/internal/providers/codex"
-	"mcode/internal/providers/credits"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/remote/wire"
+	"pigo/internal/config"
+	"pigo/internal/providers/agy/accounts"
+	"pigo/internal/providers/agy/quota"
+	"pigo/internal/providers/claude"
+	"pigo/internal/providers/codex"
+	"pigo/internal/providers/credits"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/remote/wire"
 )
 
 // codexQuotaHook 是 Codex 额度读取源，见 SetCodexQuotaReader。
@@ -58,7 +58,7 @@ var readProviderPlanWindows = credits.ReadPlanWindows
 // lookupProviderAPIKey 按 provider 读取凭据库中的 API key；
 // 凭据的统一注入尚未实现，这里直接按 "<provider>.apiKey" 取值。
 var lookupProviderAPIKey = func(provider string) string {
-	key, err := config.NewSecretStore("mcode").Get(provider + ".apiKey")
+	key, err := config.NewSecretStore("pigo").Get(provider + ".apiKey")
 	if err != nil {
 		return ""
 	}

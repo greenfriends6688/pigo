@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 var steerableProviders = map[string]bool{
 	"claude": true,
 	"codex":  true,
-	"mcode":  true,
+	"pigo":   true,
 	"omp":    true,
 	"pi":     true,
 }

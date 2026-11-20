@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/git"
-	"mcode/internal/store"
+	"pigo/internal/git"
+	"pigo/internal/store"
 )
 
 // InteractionModeSetter 定义可切换会话交互模式（plan/build）的可选驱动能力。

@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"bytes"
@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 type gitConflictState struct {

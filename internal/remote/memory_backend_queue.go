@@ -4,8 +4,8 @@ package remote
 import (
 	"context"
 	"log"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 	"time"
 )
 

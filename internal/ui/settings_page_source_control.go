@@ -1,9 +1,9 @@
-package mcodeui
+package pigoui
 
 import (
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
-	"mcode/internal/git"
+	"pigo/internal/config"
+	"pigo/internal/git"
 )
 
 // advancedSourceControl 是版本控制页的高级设置。

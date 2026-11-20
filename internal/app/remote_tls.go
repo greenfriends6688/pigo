@@ -10,10 +10,10 @@ import (
 	"strconv"
 	"strings"
 
-	"mcode/internal/config"
-	"mcode/internal/remote"
-	mcodeui "mcode/internal/ui"
-	"mcode/internal/webassets"
+	"pigo/internal/config"
+	"pigo/internal/remote"
+	pigoui "pigo/internal/ui"
+	"pigo/internal/webassets"
 )
 
 const remoteTLSDirName = "remote-tls"
@@ -61,7 +61,7 @@ func (s *RemoteService) startTLSLocked(cfg config.RemoteConfig, lanHosts []strin
 		return
 	}
 
-	cfToken, _ := config.NewSecretStore("mcode").Get("cloudflare_api_token")
+	cfToken, _ := config.NewSecretStore("pigo").Get("cloudflare_api_token")
 
 	tlsHosts := append([]string(nil), s.tlsHosts...)
 
@@ -133,7 +133,7 @@ func tlsDomainBaseURL(domain string, addr net.Addr) string {
 }
 
 // TLSStatus 获取当前 TLS 证书与监听状态。
-func (s *RemoteService) TLSStatus() mcodeui.RemoteTLSStatus {
+func (s *RemoteService) TLSStatus() pigoui.RemoteTLSStatus {
 	s.mu.Lock()
 	tlsLn := s.tlsLn
 	startedURL := s.tlsStartedURL
@@ -143,7 +143,7 @@ func (s *RemoteService) TLSStatus() mcodeui.RemoteTLSStatus {
 	s.mu.Unlock()
 
 	cfg := s.loadRemoteConfig()
-	st := mcodeui.RemoteTLSStatus{
+	st := pigoui.RemoteTLSStatus{
 		Configured:         cfg.TLSListen != "",
 		Domain:             cfg.TLSDomain,
 		StartedURL:         startedURL,
@@ -176,13 +176,13 @@ func (s *RemoteService) TLSStatus() mcodeui.RemoteTLSStatus {
 }
 
 // IssueTLSCertificate 使用 Cloudflare DNS-01 立即签发证书并热加载。
-func (s *RemoteService) IssueTLSCertificate(ctx context.Context) (mcodeui.RemoteTLSStatus, error) {
+func (s *RemoteService) IssueTLSCertificate(ctx context.Context) (pigoui.RemoteTLSStatus, error) {
 	cfg := s.loadRemoteConfig()
 	if strings.TrimSpace(cfg.TLSDomain) == "" {
 		return s.TLSStatus(), errors.New("请先填写域名")
 	}
 
-	token, _ := config.NewSecretStore("mcode").Get("cloudflare_api_token")
+	token, _ := config.NewSecretStore("pigo").Get("cloudflare_api_token")
 	if strings.TrimSpace(token) == "" {
 		return s.TLSStatus(), errors.New("请先保存 Cloudflare API Token")
 	}
@@ -229,7 +229,7 @@ func (s *RemoteService) IssueTLSCertificate(ctx context.Context) (mcodeui.Remote
 }
 
 // ImportTLSCertificate 导入外部证书链与私钥并热加载。
-func (s *RemoteService) ImportTLSCertificate(ctx context.Context, chainPath, keyPath string) (mcodeui.RemoteTLSStatus, error) {
+func (s *RemoteService) ImportTLSCertificate(ctx context.Context, chainPath, keyPath string) (pigoui.RemoteTLSStatus, error) {
 	s.mu.Lock()
 	mgr := s.tlsMgr
 	s.mu.Unlock()
@@ -286,6 +286,6 @@ func (s *RemoteService) RemoveTLSCertificate(ctx context.Context) error {
 }
 
 func hasRemoteCloudflareToken() bool {
-	token, err := config.NewSecretStore("mcode").Get("cloudflare_api_token")
+	token, err := config.NewSecretStore("pigo").Get("cloudflare_api_token")
 	return err == nil && strings.TrimSpace(token) != ""
 }

@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/git"
-	"mcode/internal/projctx"
+	"pigo/internal/git"
+	"pigo/internal/projctx"
 )
 
 // aiWorktreeCallLimit 限制回放的最近工具调用次数，避免超长会话把时间线扫一遍。

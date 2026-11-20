@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // sharedEntries 定义主目录与各账号目录之间需要共享的文件及子目录。

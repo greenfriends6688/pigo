@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // Protocol 是 API 来源使用的请求协议。

@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/agentconf"
-	"mcode/internal/mcp"
+	"pigo/internal/agentconf"
+	"pigo/internal/mcp"
 )
 
 // mcpMenuCacheTTL 是单个项目目录 MCP 扫描结果的缓存有效期（与技能扫描一致，1 分钟）。
@@ -100,7 +100,7 @@ var threadMCPProviders = map[string]bool{
 	"codex":       true,
 	"commandcode": true,
 	"copilot":     true,
-	"mcode":       true,
+	"pigo":        true,
 	"openai":      true,
 	"pi":          true,
 }

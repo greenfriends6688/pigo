@@ -14,13 +14,13 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/agent/gate"
-	"mcode/internal/agentconf"
-	"mcode/internal/config"
-	"mcode/internal/harness"
-	"mcode/internal/mcp"
-	"mcode/internal/remote/wire"
-	storepkg "mcode/internal/store"
+	"pigo/internal/agent/gate"
+	"pigo/internal/agentconf"
+	"pigo/internal/config"
+	"pigo/internal/harness"
+	"pigo/internal/mcp"
+	"pigo/internal/remote/wire"
+	storepkg "pigo/internal/store"
 )
 
 type approvalResponse struct {

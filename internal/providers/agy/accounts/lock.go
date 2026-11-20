@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"mcode/internal/filelock"
+	"pigo/internal/filelock"
 )
 
 // acquireFileLock 复用公共 filelock 包的阻塞加锁实现，锁被占用时在此等待。

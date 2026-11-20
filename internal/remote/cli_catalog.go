@@ -9,13 +9,13 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/providers/acp"
-	"mcode/internal/providers/copilot"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/providers/omp"
-	"mcode/internal/providers/pi"
-	"mcode/internal/remote/wire"
-	"mcode/internal/startuptrace"
+	"pigo/internal/providers/acp"
+	"pigo/internal/providers/copilot"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/providers/omp"
+	"pigo/internal/providers/pi"
+	"pigo/internal/remote/wire"
+	"pigo/internal/startuptrace"
 )
 
 const (
@@ -163,7 +163,7 @@ var (
 )
 
 // piMagpieInjection 是取 pi 模型目录时的 Magpie 注入源，由 app 层在启动时设置：
-// 返回 Magpie 桥扩展路径与 MCODE_PI_MAGPIE 取值，任一为空表示按 pi 自己的配置取目录。
+// 返回 Magpie 桥扩展路径与 PIGO_PI_MAGPIE 取值，任一为空表示按 pi 自己的配置取目录。
 // 写入只在启动时发生一次，读取发生在后台拉取协程里，用读写锁隔开。
 var (
 	piMagpieHookMu    sync.RWMutex

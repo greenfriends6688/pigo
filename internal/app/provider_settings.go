@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/providers/acp"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/providers/acp"
+	pigoui "pigo/internal/ui"
 )
 
 // droidAPIKeyAccount 是 keyring 中 Droid API Key 的账号名。
@@ -99,8 +99,8 @@ func hasProviderSecret(secrets config.SecretStore, account string) bool {
 }
 
 // buildProviderSetting 由配置与凭据存储组装单个 Provider 的设置项。
-func buildProviderSetting(cfg config.Config, secrets config.SecretStore, spec providerSettingSpec) mcodeui.ProviderSetting {
-	s := mcodeui.ProviderSetting{
+func buildProviderSetting(cfg config.Config, secrets config.SecretStore, spec providerSettingSpec) pigoui.ProviderSetting {
+	s := pigoui.ProviderSetting{
 		ID:   spec.id,
 		Name: spec.name,
 		Kind: spec.kind,
@@ -161,7 +161,7 @@ func buildProviderSetting(cfg config.Config, secrets config.SecretStore, spec pr
 }
 
 // applyProviderSetting 把设置页提交的单个 Provider 配置写回配置结构体。
-func applyProviderSetting(cfg *config.Config, id string, s mcodeui.ProviderSetting) {
+func applyProviderSetting(cfg *config.Config, id string, s pigoui.ProviderSetting) {
 	switch id {
 	case "agy":
 		cfg.Providers.Agy.AgyChannel = s.AgyChannel
@@ -210,7 +210,7 @@ func applyProviderSetting(cfg *config.Config, id string, s mcodeui.ProviderSetti
 
 // ProviderSettings 读取设置页的 Provider 配置列表（桌面专用，不走 RPC）。
 // 列表顺序固定为 providerSettingSpecs；API Key 不回传明文，只用 HasAPIKey 表示是否已保存。
-func (c *Client) ProviderSettings(ctx context.Context) ([]mcodeui.ProviderSetting, error) {
+func (c *Client) ProviderSettings(ctx context.Context) ([]pigoui.ProviderSetting, error) {
 	c.providersMu.Lock()
 	dataDir := c.dataDir
 	secrets := c.secrets
@@ -221,7 +221,7 @@ func (c *Client) ProviderSettings(ctx context.Context) ([]mcodeui.ProviderSettin
 		return nil, fmt.Errorf("load config: %w", err)
 	}
 
-	res := make([]mcodeui.ProviderSetting, 0, len(providerSettingSpecs))
+	res := make([]pigoui.ProviderSetting, 0, len(providerSettingSpecs))
 	for _, spec := range providerSettingSpecs {
 		res = append(res, buildProviderSetting(cfg, secrets, spec))
 	}
@@ -244,13 +244,13 @@ func (c *Client) releaseReplacedHarness(kind string) {
 
 // SaveProviderSetting 保存单个 Provider 的配置并热更新运行时 harness（桌面专用，不走 RPC）；
 // apiKey 为空表示保留已保存的 Key。
-func (c *Client) SaveProviderSetting(ctx context.Context, s mcodeui.ProviderSetting, apiKey string) (mcodeui.ProviderSetting, error) {
+func (c *Client) SaveProviderSetting(ctx context.Context, s pigoui.ProviderSetting, apiKey string) (pigoui.ProviderSetting, error) {
 	c.providersMu.Lock()
 	defer c.providersMu.Unlock()
 
 	spec, ok := providerSettingSpecByID(strings.TrimSpace(s.ID))
 	if !ok {
-		return mcodeui.ProviderSetting{}, fmt.Errorf("未知的 Provider ID %q", s.ID)
+		return pigoui.ProviderSetting{}, fmt.Errorf("未知的 Provider ID %q", s.ID)
 	}
 
 	trimmedKey := strings.TrimSpace(apiKey)
@@ -259,19 +259,19 @@ func (c *Client) SaveProviderSetting(ctx context.Context, s mcodeui.ProviderSett
 	if trimmedKey != "" {
 		account = providerSettingSecretAccount(spec.id)
 		if account == "" {
-			return mcodeui.ProviderSetting{}, fmt.Errorf("Provider %s 不支持 API Key", spec.id)
+			return pigoui.ProviderSetting{}, fmt.Errorf("Provider %s 不支持 API Key", spec.id)
 		}
 		if c.secrets == nil {
-			return mcodeui.ProviderSetting{}, errors.New("凭据存储不可用，无法保存 API Key")
+			return pigoui.ProviderSetting{}, errors.New("凭据存储不可用，无法保存 API Key")
 		}
 		var err error
 		oldKey, err = c.secrets.Get(account)
 		if err != nil && !errors.Is(err, config.ErrSecretNotFound) {
-			return mcodeui.ProviderSetting{}, fmt.Errorf("read api key from secrets: %w", err)
+			return pigoui.ProviderSetting{}, fmt.Errorf("read api key from secrets: %w", err)
 		}
 		oldKeyExists = err == nil
 		if err := c.secrets.Set(account, trimmedKey); err != nil {
-			return mcodeui.ProviderSetting{}, fmt.Errorf("save api key to secrets: %w", err)
+			return pigoui.ProviderSetting{}, fmt.Errorf("save api key to secrets: %w", err)
 		}
 	}
 
@@ -288,12 +288,12 @@ func (c *Client) SaveProviderSetting(ctx context.Context, s mcodeui.ProviderSett
 			}
 			err = errors.Join(err, restoreErr)
 		}
-		return mcodeui.ProviderSetting{}, fmt.Errorf("save config: %w", err)
+		return pigoui.ProviderSetting{}, fmt.Errorf("save config: %w", err)
 	}
 
 	cfg, err := config.Load(c.dataDir)
 	if err != nil {
-		return mcodeui.ProviderSetting{}, fmt.Errorf("load config: %w", err)
+		return pigoui.ProviderSetting{}, fmt.Errorf("load config: %w", err)
 	}
 
 	// 热更新运行时注册：先注销旧 harness，启用时按新配置重建并注册。

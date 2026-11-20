@@ -5,11 +5,11 @@ import (
 	"errors"
 	"sync"
 
-	"mcode/internal/config"
-	"mcode/internal/localmem"
-	"mcode/internal/nmem"
-	"mcode/internal/projctx"
-	"mcode/internal/store"
+	"pigo/internal/config"
+	"pigo/internal/localmem"
+	"pigo/internal/nmem"
+	"pigo/internal/projctx"
+	"pigo/internal/store"
 )
 
 var memoryBackendMu sync.RWMutex

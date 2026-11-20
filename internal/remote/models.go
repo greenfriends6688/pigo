@@ -3,16 +3,16 @@ package remote
 import (
 	"strings"
 
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/harness"
-	"mcode/internal/modelsdev"
-	"mcode/internal/providers/agy"
-	"mcode/internal/providers/claude"
-	"mcode/internal/providers/cline"
-	"mcode/internal/providers/codex"
-	"mcode/internal/providers/commandcode"
-	"mcode/internal/remote/wire"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/harness"
+	"pigo/internal/modelsdev"
+	"pigo/internal/providers/agy"
+	"pigo/internal/providers/claude"
+	"pigo/internal/providers/cline"
+	"pigo/internal/providers/codex"
+	"pigo/internal/providers/commandcode"
+	"pigo/internal/remote/wire"
 )
 
 func stringPtr(s string) *string {
@@ -195,7 +195,7 @@ var contextLimitFallbacks = []struct {
 // 聚合型 CLI（pi/omp/mu）与 Copilot 的模型名由上游决定，统一给保守的 200K；
 // 内置 mcode agent 的默认窗口是 128K。
 var providerContextLimits = map[string]int{
-	"mcode":    128_000,
+	"pigo":     128_000,
 	"pi":       200_000,
 	"omp":      200_000,
 	"mu":       200_000,
@@ -669,7 +669,7 @@ func nativeProviderModels(provider string) []wire.ProviderModel {
 			res[i] = wire.ProviderModel{ID: m.ID, Name: m.Name, Detail: optionalString(m.Detail), IsDefault: m.Default, Secondary: m.Secondary, ContextLimit: m.ContextWindow}
 		}
 		return res
-	case "mcode":
+	case "pigo":
 		return []wire.ProviderModel{placeholderModel()}
 	case "pi", "omp", "copilot", "droid":
 		// 账号可用的模型目录由 CLI 在后台读取；读到之前保持占位行。

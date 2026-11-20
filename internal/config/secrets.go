@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"sync"
 
-	"mcode/internal/native/keyring"
+	"pigo/internal/native/keyring"
 
 	"github.com/egoist/mygo"
 )
@@ -215,8 +215,8 @@ type SecretRef struct {
 // 2. 动态客户端注册信息账户名格式为：mcp-oauth:<serverID>:client
 func LegacySecretRefs(mcpOAuthAccounts []string) []SecretRef {
 	refs := []SecretRef{
-		{Service: "mcode", Account: "cloudflare_api_token"},
-		{Service: "mcode", Account: "openai.apiKey"},
+		{Service: "pigo", Account: "cloudflare_api_token"},
+		{Service: "pigo", Account: "openai.apiKey"},
 	}
 	for _, acc := range mcpOAuthAccounts {
 		refs = append(refs, SecretRef{

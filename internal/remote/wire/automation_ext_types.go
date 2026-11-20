@@ -2,7 +2,7 @@ package wire
 
 // 本文件定义自动化（automations.*）远程扩展方法的消息类型。
 // 桌面端同源结构见 internal/ui/client.go 的 Automation、AutomationInput 与 AutomationRun，
-// 已读/归档状态来自 mcodeui.AutomationRunsState。
+// 已读/归档状态来自 pigoui.AutomationRunsState。
 // 查看、手动运行、已读与归档之外，写操作（create/update/delete/setEnabled/reset）的
 // 入参只覆盖桌面端表单能改的字段：不包含运行时状态（status/nextRunAt/revision 等），
 // 也不允许通过 update 改 projectID。

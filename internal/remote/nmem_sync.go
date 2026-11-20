@@ -15,11 +15,11 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/memspace"
-	"mcode/internal/nmem"
-	"mcode/internal/store"
-	"mcode/internal/swarm"
+	"pigo/internal/config"
+	"pigo/internal/memspace"
+	"pigo/internal/nmem"
+	"pigo/internal/store"
+	"pigo/internal/swarm"
 )
 
 const (
@@ -27,7 +27,7 @@ const (
 	// 避免与 Nowledge 自身的会话 ID 混在一起。
 	nowledgeThreadIDPrefix = "mcode-"
 	// nowledgeThreadSource 是导入时标记的来源。
-	nowledgeThreadSource = "mcode"
+	nowledgeThreadSource = "pigo"
 
 	// nowledgeWorkingMemoryTimeout 是首轮注入 Working Memory 的整体超时（解析空间 + 拉正文）。
 	nowledgeWorkingMemoryTimeout = 3 * time.Second

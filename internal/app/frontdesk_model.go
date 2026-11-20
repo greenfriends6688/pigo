@@ -1,9 +1,9 @@
 package app
 
 import (
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/providers/magpie"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/providers/magpie"
 )
 
 func frontdeskSources(cfg config.Config, secrets config.SecretStore) []apisource.Source {

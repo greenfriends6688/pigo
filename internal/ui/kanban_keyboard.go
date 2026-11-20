@@ -1,11 +1,11 @@
-package mcodeui
+package pigoui
 
 import (
 	"sync"
 
 	"github.com/egoist/mygo/ui"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 var kanbanKeyboardMu sync.Mutex

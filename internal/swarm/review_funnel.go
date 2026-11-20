@@ -14,12 +14,12 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"mcode/internal/kanban"
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/reviewcheck"
-	"mcode/internal/reviewfunnel"
-	"mcode/internal/textgen"
+	"pigo/internal/kanban"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/reviewcheck"
+	"pigo/internal/reviewfunnel"
+	"pigo/internal/textgen"
 )
 
 // l0MaxOutput 是 L0 检查命令保留的输出上限，避免一次失败把整段日志灌进状态。

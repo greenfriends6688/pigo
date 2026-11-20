@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 // gitStashTarget 定位会话工作目录所在仓库的根目录，返回执行器与根目录。

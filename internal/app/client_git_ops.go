@@ -3,7 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 func (c *Client) GitPullWith(ctx context.Context, threadID string, strategy string) error {

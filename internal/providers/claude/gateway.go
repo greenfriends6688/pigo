@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/providers/loginenv"
 )
 
 // gatewayHTTPClient 请求 Magpie 网关，测试中可替换。

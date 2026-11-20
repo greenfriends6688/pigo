@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/remote/wire"
+	"pigo/internal/fsutil"
+	"pigo/internal/remote/wire"
 )
 
 const (

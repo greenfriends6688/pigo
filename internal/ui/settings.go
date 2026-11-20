@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"encoding/json"
@@ -12,11 +12,11 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/agent/prompt"
-	"mcode/internal/agentconf"
-	"mcode/internal/config"
-	"mcode/internal/fsutil"
-	"mcode/internal/mcp"
+	"pigo/internal/agent/prompt"
+	"pigo/internal/agentconf"
+	"pigo/internal/config"
+	"pigo/internal/fsutil"
+	"pigo/internal/mcp"
 )
 
 // 设置页局部尺寸：以下取值不在 tokens.go 的刻度上，单独命名以保持现有布局与对齐。
@@ -163,7 +163,7 @@ type SettingsState struct {
 	// configWarning 记录读盘时被 config 逐字段重置的非法值说明：它不是错误，只提示用户
 	// 磁盘上有笔误，保存照常进行（E-07）。
 	configWarning string
-	// launchMode 是 --mode / MCODE_MODE 指定的、当前实际生效的权限档位。
+	// launchMode 是 --mode / PIGO_MODE 指定的、当前实际生效的权限档位。
 	// Open() 会重新从磁盘 Load，光看配置会把锁定态显示成磁盘上的旧档（E-03）。
 	launchMode string
 
@@ -290,7 +290,7 @@ func NewSettingsState(dataDir string, lockedKeys map[string]bool, chat *chatStat
 }
 
 // watchConfigChanges 订阅客户端的配置变更通知。
-// chat.client 是 mcodeui.Client 接口，只有真实的 app.Client 实现了 WatchConfig，
+// chat.client 是 pigoui.Client 接口，只有真实的 app.Client 实现了 WatchConfig，
 // 测试里的替身没有这个方法，断言失败就跳过（不为了一个订阅去改公共接口）。
 func (s *SettingsState) watchConfigChanges(chat *chatState) {
 	if s == nil || chat == nil || chat.client == nil {
@@ -367,7 +367,7 @@ func WithSettings(dataDir string, lockedKeys map[string]bool) Option {
 	}
 }
 
-// WithLaunchMode 注入由 --mode / MCODE_MODE 指定、当前实际生效的权限档位。
+// WithLaunchMode 注入由 --mode / PIGO_MODE 指定、当前实际生效的权限档位。
 // 设置面板的权限档位被启动参数锁定时用它渲染选中项，否则显示的是磁盘上的旧档（E-03）。
 // 必须跟在 WithSettings 之后传入。
 func WithLaunchMode(mode string) Option {

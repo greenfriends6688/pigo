@@ -6,12 +6,12 @@ import (
 	"errors"
 	"sync"
 
-	"mcode/internal/remote/wire"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/remote/wire"
+	pigoui "pigo/internal/ui"
 )
 
 // Queue 调用 backend.QueueList 列出指定会话排队等待发送的消息列表。
-func (c *Client) Queue(ctx context.Context, threadID string) ([]mcodeui.QueuedFollowUp, error) {
+func (c *Client) Queue(ctx context.Context, threadID string) ([]pigoui.QueuedFollowUp, error) {
 	if c.backend == nil {
 		return nil, errors.New("backend 不可用")
 	}
@@ -100,7 +100,7 @@ func (c *Client) UpdateQueued(ctx context.Context, threadID, followUpID, text st
 	return err
 }
 
-func (c *Client) QueuedAttachments(ctx context.Context, threadID, followUpID string) ([]mcodeui.Attachment, error) {
+func (c *Client) QueuedAttachments(ctx context.Context, threadID, followUpID string) ([]pigoui.Attachment, error) {
 	if c.backend == nil {
 		return nil, errors.New("backend 不可用")
 	}
@@ -112,13 +112,13 @@ func (c *Client) QueuedAttachments(ctx context.Context, threadID, followUpID str
 		if item.ID != followUpID {
 			continue
 		}
-		var attachments []mcodeui.Attachment
+		var attachments []pigoui.Attachment
 		for _, att := range item.Attachments {
 			size := 0
 			if att.ByteCount != nil {
 				size = *att.ByteCount
 			}
-			attachments = append(attachments, mcodeui.Attachment{
+			attachments = append(attachments, pigoui.Attachment{
 				ID: att.ID, Name: att.Name, MimeType: att.MimeType, ByteCount: size,
 			})
 		}
@@ -154,7 +154,7 @@ func (c *Client) InterruptAndSend(ctx context.Context, threadID, text string, at
 }
 
 // WatchQueue 调用 backend.AddQueueChangedListener 监听队列变动并转发给 onChange。
-func (c *Client) WatchQueue(onChange func(threadID string, items []mcodeui.QueuedFollowUp)) (stop func()) {
+func (c *Client) WatchQueue(onChange func(threadID string, items []pigoui.QueuedFollowUp)) (stop func()) {
 	if c.backend == nil {
 		return func() {}
 	}

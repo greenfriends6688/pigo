@@ -9,10 +9,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"mcode/internal/harness"
-	"mcode/internal/providers/agy/accounts"
-	"mcode/internal/providers/cliupdate"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/harness"
+	"pigo/internal/providers/agy/accounts"
+	"pigo/internal/providers/cliupdate"
+	"pigo/internal/providers/loginenv"
 )
 
 const (

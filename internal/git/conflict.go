@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 type ConflictFile struct{ Path, Code string }

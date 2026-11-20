@@ -10,9 +10,9 @@ import (
 
 const (
 	// logFileName 是 app 层运行日志的文件名。
-	logFileName = "mcode.log"
+	logFileName = "pigo.log"
 	// rotatedLogFileName 是轮转后的旧日志文件名，下一次轮转会覆盖它。
-	rotatedLogFileName = "mcode.log.1"
+	rotatedLogFileName = "pigo.log.1"
 	// maxLogFileSize 是单个日志文件的大小上限，超过后在启动阶段轮转（5MB）。
 	maxLogFileSize int64 = 5 << 20
 )
@@ -23,15 +23,15 @@ var (
 	logFilePath string
 )
 
-// logDir 返回 mcode 日志目录：优先放在数据目录下的 logs（与 mcode.db、config.json 同处，
-// MCODE_DATA 隔离的开发实例也就不会与正式安装共用一份日志）；数据目录为空时退回用户配置目录下的 mcode/logs。
+// logDir 返回 mcode 日志目录：优先放在数据目录下的 logs（与 pigo.db、config.json 同处，
+// PIGO_DATA 隔离的开发实例也就不会与正式安装共用一份日志）；数据目录为空时退回用户配置目录下的 mcode/logs。
 func logDir(dataDir string) (string, error) {
 	if dataDir != "" {
 		return filepath.Join(dataDir, "logs"), nil
 	}
 	base, err := os.UserConfigDir()
 	if err == nil && base != "" {
-		return filepath.Join(base, "mcode", "logs"), nil
+		return filepath.Join(base, "pigo", "logs"), nil
 	}
 	home, homeErr := os.UserHomeDir()
 	if homeErr != nil || home == "" {
@@ -40,7 +40,7 @@ func logDir(dataDir string) (string, error) {
 		}
 		return "", fmt.Errorf("resolve user home directory: %w", homeErr)
 	}
-	return filepath.Join(home, ".config", "mcode", "logs"), nil
+	return filepath.Join(home, ".config", "pigo", "logs"), nil
 }
 
 // logFilePaths 按「先旧后新」返回诊断导出用的日志路径；日志目录不可用时返回 nil。
@@ -63,7 +63,7 @@ func logFilePathsLocked() []string {
 	return []string{filepath.Join(filepath.Dir(path), rotatedLogFileName), path}
 }
 
-// rotateLogIfNeeded 在日志超过 maxLogFileSize 时改名为 mcode.log.1（覆盖旧文件）；
+// rotateLogIfNeeded 在日志超过 maxLogFileSize 时改名为 pigo.log.1（覆盖旧文件）；
 // 轮转失败只影响诊断内容完整性，不阻塞启动。
 func rotateLogIfNeeded(path string) {
 	info, err := os.Stat(path)

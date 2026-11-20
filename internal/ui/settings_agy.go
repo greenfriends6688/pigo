@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/providers/agy/accounts"
-	"mcode/internal/providers/agy/quota"
-	"mcode/internal/providers/multiaccount"
+	"pigo/internal/providers/agy/accounts"
+	"pigo/internal/providers/agy/quota"
+	"pigo/internal/providers/multiaccount"
 )
 
 // agyPageState 维护设置面板中 agy 账号管理页面的全部交互状态。

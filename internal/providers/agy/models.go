@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/providers/modelcache"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/providers/modelcache"
 )
 
 type Model struct {

@@ -12,16 +12,16 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/harness/policy"
-	"mcode/internal/localmem"
-	"mcode/internal/mcp"
-	"mcode/internal/memspace"
-	"mcode/internal/nmem"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
-	"mcode/internal/swarm"
+	"pigo/internal/config"
+	"pigo/internal/harness/policy"
+	"pigo/internal/localmem"
+	"pigo/internal/mcp"
+	"pigo/internal/memspace"
+	"pigo/internal/nmem"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
+	"pigo/internal/swarm"
 )
 
 // SwarmSettingsFromConfig 将 config.OrchestrationConfig 转换为 swarm.Settings。

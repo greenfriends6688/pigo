@@ -5,11 +5,11 @@ import (
 	"errors"
 	"strings"
 
-	"mcode/internal/config"
-	"mcode/internal/frontdesk"
-	"mcode/internal/localmem"
-	"mcode/internal/nmem"
-	"mcode/internal/store"
+	"pigo/internal/config"
+	"pigo/internal/frontdesk"
+	"pigo/internal/localmem"
+	"pigo/internal/nmem"
+	"pigo/internal/store"
 )
 
 type frontdeskMemoryBackend interface {

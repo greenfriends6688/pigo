@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/providers/loginenv"
 )
 
 // 本文件生成 Cline 的全局配置计划。Cline 3.x 只读同目录的两份 JSON：

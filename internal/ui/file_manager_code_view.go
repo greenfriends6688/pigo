@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"path"

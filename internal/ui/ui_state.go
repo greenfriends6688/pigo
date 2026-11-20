@@ -1,20 +1,20 @@
-package mcodeui
+package pigoui
 
 import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"math"
-	"mcode/internal/fsutil"
 	"os"
 	"path/filepath"
+	"pigo/internal/fsutil"
 	"slices"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // uiStateFileName 是界面状态文件名，保存在 mcode 数据目录（默认 ~/.mcode）下。
@@ -328,7 +328,7 @@ func mainAreaWidth(windowWidth, sidebarWidth float32, sidebarHidden bool) float3
 	return max(windowWidth-sidebarWidth-1, 0)
 }
 
-// uiStatePath 返回界面状态文件路径，沿用 model.go 中 resolveDataDirFallback 的取值逻辑（MCODE_DATA 或 ~/.mcode）。
+// uiStatePath 返回界面状态文件路径，沿用 model.go 中 resolveDataDirFallback 的取值逻辑（PIGO_DATA 或 ~/.mcode）。
 func uiStatePath() string {
 	uiStateDataDir.RLock()
 	dir := uiStateDataDir.dir
@@ -1108,7 +1108,7 @@ func copyNestedStringMap(m map[string]map[string]string) map[string]map[string]s
 }
 
 // waitUIStateWrites 等待后台写 ui-state.json 的 goroutine 全部结束。
-// 测试把 MCODE_DATA 指向 t.TempDir() 时，须在清理临时目录前调用它（例如注册 t.Cleanup），
+// 测试把 PIGO_DATA 指向 t.TempDir() 时，须在清理临时目录前调用它（例如注册 t.Cleanup），
 // 否则后台写盘会在目录被删除后又写进文件，导致 RemoveAll 报 “directory not empty”。
 func waitUIStateWrites() {
 	lastSelectionWriteWG.Wait()

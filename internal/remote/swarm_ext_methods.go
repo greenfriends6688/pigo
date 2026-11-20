@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // 本文件是编排扩展方法的远程实现：桌面端的续跑横幅（ui/swarm_resume_ui.go）依赖

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	mcodeui "mcode/internal/ui"
+	pigoui "pigo/internal/ui"
 )
 
 // AppVersion 返回当前应用版本（可在构建时通过 -ldflags -X 覆盖包变量 AppVersion）。
@@ -13,15 +13,15 @@ func (c *Client) AppVersion() string {
 }
 
 // LatestUpdate 返回后台最近一次检查结果；尚未检查时返回零值。
-func (c *Client) LatestUpdate() mcodeui.AppUpdateStatus {
+func (c *Client) LatestUpdate() pigoui.AppUpdateStatus {
 	if c == nil || c.updateChecker == nil {
-		return mcodeui.AppUpdateStatus{}
+		return pigoui.AppUpdateStatus{}
 	}
 	info := c.updateChecker.Latest()
 	if info == (UpdateInfo{}) {
-		return mcodeui.AppUpdateStatus{}
+		return pigoui.AppUpdateStatus{}
 	}
-	return mcodeui.AppUpdateStatus{Current: AppVersion, Latest: info.Latest, URL: info.URL, Available: info.Available, Installable: info.Installable}
+	return pigoui.AppUpdateStatus{Current: AppVersion, Latest: info.Latest, URL: info.URL, Available: info.Available, Installable: info.Installable}
 }
 
 // UpdateNotes 返回最近一次检查结果中的发布说明。
@@ -34,8 +34,8 @@ func (c *Client) UpdateNotes() string {
 
 // CheckForUpdate 复用 updater.go 的 UpdateChecker 检查是否有新版本。
 // 未配置更新源且原生更新不可用时返回错误「未配置更新源」。
-func (c *Client) CheckForUpdate(ctx context.Context) (mcodeui.AppUpdateStatus, error) {
-	status := mcodeui.AppUpdateStatus{Current: AppVersion}
+func (c *Client) CheckForUpdate(ctx context.Context) (pigoui.AppUpdateStatus, error) {
+	status := pigoui.AppUpdateStatus{Current: AppVersion}
 	var checker *UpdateChecker
 	if c != nil {
 		checker = c.updateChecker

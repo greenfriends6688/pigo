@@ -1,5 +1,5 @@
 // 时间线项目的组装与折叠。
-package mcodeui
+package pigoui
 
 import (
 	"slices"

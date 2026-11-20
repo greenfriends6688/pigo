@@ -3,8 +3,8 @@ package mcp
 import (
 	"time"
 
-	"mcode/internal/kanban"
-	"mcode/internal/store"
+	"pigo/internal/kanban"
+	"pigo/internal/store"
 )
 
 // kanbanCardResult 保持源工具的卡片字段，不把存储层 JSON 当作 MCP 契约。

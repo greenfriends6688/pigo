@@ -7,8 +7,8 @@ import (
 	"os/exec"
 	"strings"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // Runner 是基于 git 命令行工具的执行器，内部通过信号量限制命令并发执行数。

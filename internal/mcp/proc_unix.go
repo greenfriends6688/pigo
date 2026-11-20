@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"syscall"
 
-	"mcode/internal/procutil"
+	"pigo/internal/procutil"
 )
 
 // killProcessGroup 向 cmd 所属的整个进程组发送指定信号（通过负 PID）。

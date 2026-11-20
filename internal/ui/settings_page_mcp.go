@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/agentconf"
-	"mcode/internal/mcp"
+	"pigo/internal/agentconf"
+	"pigo/internal/mcp"
 )
 
 // modalDragMCPDelete 是删除 MCP 服务确认框的拖拽 key（单列在这里，不去改 modal_drag.go 的常量表）。
@@ -358,7 +358,7 @@ func renderMCPServerDeleteModal(c *ui.Context, st *SettingsState, uiSt *mcpPageU
 // confirmMCPServerDelete 按服务所在作用域删除配置与凭据，失败原因必须上屏。
 func confirmMCPServerDelete(st *SettingsState, opts agentconf.Options, srv agentconf.MCPServer) {
 	var err error
-	if strings.EqualFold(srv.Agent, "custom") || strings.EqualFold(srv.Agent, "mcode") {
+	if strings.EqualFold(srv.Agent, "custom") || strings.EqualFold(srv.Agent, "pigo") {
 		err = agentconf.DeleteMCPServerInScope(opts, srv.Scope, srv.Name)
 	} else {
 		err = agentconf.DeleteExternalMCPServer(opts, srv)
@@ -529,7 +529,7 @@ func renderMCPDetailSheet(c *ui.Context, st *SettingsState) {
 				}
 			}
 			row.Children(func() {
-				renderMCPServerRow(c, st, snap.uiSt, srv, i, snap.client, snap.authBusy, snap.authErr, snap.staticAuth, strings.EqualFold(srv.Agent, "custom") || strings.EqualFold(srv.Agent, "mcode"))
+				renderMCPServerRow(c, st, snap.uiSt, srv, i, snap.client, snap.authBusy, snap.authErr, snap.staticAuth, strings.EqualFold(srv.Agent, "custom") || strings.EqualFold(srv.Agent, "pigo"))
 			})
 		})
 		if !srv.ReadOnly {
@@ -741,8 +741,8 @@ func mcpAuthURLCopyLabel(c *ui.Context, uiSt *mcpPageUIState, serverID, idle, co
 }
 
 func mcpSourceLabel(agent string) string {
-	if strings.EqualFold(agent, "custom") || strings.EqualFold(agent, "mcode") {
-		return "mcode"
+	if strings.EqualFold(agent, "custom") || strings.EqualFold(agent, "pigo") {
+		return "pigo"
 	}
 	return agent
 }

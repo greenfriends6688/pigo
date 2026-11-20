@@ -13,7 +13,7 @@ import (
 	"runtime"
 	"time"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // tries 和 pause 把等待限制在半秒内：占住文件的只是另一次读或 rename，

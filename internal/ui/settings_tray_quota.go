@@ -1,10 +1,10 @@
-package mcodeui
+package pigoui
 
 import (
 	"slices"
 	"strings"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // trayQuotaShown 判断直连供应商 id 是否在菜单栏额度面板中展示。

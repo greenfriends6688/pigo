@@ -10,21 +10,21 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/agent/mcp"
-	"mcode/internal/agent/prompt"
-	"mcode/internal/agent/shell"
-	"mcode/internal/agent/tools"
-	"mcode/internal/agentconf"
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/harness"
-	"mcode/internal/magpieinject"
-	"mcode/internal/providers/magpie"
-	providermcode "mcode/internal/providers/mcode"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	"mcode/internal/textgen"
+	"pigo/internal/agent/llm"
+	"pigo/internal/agent/mcp"
+	"pigo/internal/agent/prompt"
+	"pigo/internal/agent/shell"
+	"pigo/internal/agent/tools"
+	"pigo/internal/agentconf"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/harness"
+	"pigo/internal/magpieinject"
+	"pigo/internal/providers/magpie"
+	providermcode "pigo/internal/providers/mcode"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	"pigo/internal/textgen"
 )
 
 // mcodeAnthropicAPIKeyAccount 是旧版 Anthropic API Key 的凭据账号名，只读不写。
@@ -285,7 +285,7 @@ func registerShellSecrets(cfg config.Config, secrets config.SecretStore) {
 func mcodeEngineOptions(kind harness.Kind, cfg config.Config, secrets config.SecretStore, dataDir string, mcpInjection providerMCP) providermcode.Options {
 	storeDir := ""
 	if dataDir != "" {
-		storeDir = filepath.Join(dataDir, "mcode", "sessions")
+		storeDir = filepath.Join(dataDir, "pigo", "sessions")
 	}
 	setMcodeAgentRuntime(dataDir, secrets)
 	return providermcode.Options{
@@ -329,7 +329,7 @@ func mcodeEngineOptions(kind harness.Kind, cfg config.Config, secrets config.Sec
 
 func magpieSearchEndpoint(ctx context.Context, kind harness.Kind, turn harness.Turn, cfg config.Config, secrets config.SecretStore) (harness.MCPEndpoint, bool) {
 	var target magpieinject.Target
-	if kind == "mcode" {
+	if kind == "pigo" {
 		model := strings.TrimSpace(turn.Model)
 		if model == "" || strings.EqualFold(model, "default") {
 			model, _ = mcodeDefaultModel(ctx, cfg, secrets)
@@ -362,7 +362,7 @@ func magpieSearchEndpoint(ctx context.Context, kind harness.Kind, turn harness.T
 
 // buildMcodeHarness 构造内置 mcode agent harness。
 func buildMcodeHarness(cfg config.Config, secrets config.SecretStore, dataDir string, mcpInjection providerMCP) harness.Harness {
-	opts := mcodeEngineOptions("mcode", cfg, secrets, dataDir, mcpInjection)
+	opts := mcodeEngineOptions("pigo", cfg, secrets, dataDir, mcpInjection)
 	registerShellSecrets(mcodeCurrentConfig(cfg, secrets), mcodeCurrentSecrets(secrets))
 	remote.SetMcodeModels(mcodeModelCatalog)
 	opts.QualifyModel = func(ctx context.Context, model string) string {

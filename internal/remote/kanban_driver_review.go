@@ -3,7 +3,7 @@ package remote
 import (
 	"context"
 
-	"mcode/internal/swarm"
+	"pigo/internal/swarm"
 )
 
 var _ swarm.LeadRuntimeSource = (*MemoryBackend)(nil)

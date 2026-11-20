@@ -7,9 +7,9 @@ import (
 	"runtime"
 	"strings"
 
-	"mcode/internal/agent/gate"
-	"mcode/internal/agent/shell"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/agent/gate"
+	"pigo/internal/agent/shell"
+	"pigo/internal/providers/loginenv"
 )
 
 // BashTool 返回在工作目录中执行命令的工具。

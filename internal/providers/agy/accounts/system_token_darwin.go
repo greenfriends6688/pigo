@@ -7,7 +7,7 @@ import (
 	"errors"
 	"os/exec"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 // readSystemCredentialBytes 用 security 命令读出钥匙串条目的密码字节：

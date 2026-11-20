@@ -9,8 +9,8 @@ import (
 	"runtime"
 	"strings"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/remote/wire"
+	"pigo/internal/fsutil"
+	"pigo/internal/remote/wire"
 )
 
 // 工作区文件操作：新建、重命名/移动、移到废纸篓、复制。

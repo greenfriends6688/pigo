@@ -9,9 +9,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"mcode/internal/automation"
-	"mcode/internal/harness"
-	"mcode/internal/remote/wire"
+	"pigo/internal/automation"
+	"pigo/internal/harness"
+	"pigo/internal/remote/wire"
 )
 
 // 本文件注册自动化运行与管理的扩展方法：
@@ -65,7 +65,7 @@ const (
 )
 
 // ErrAutomationExtConflict 表示自动化版本冲突（revision 与最新版本不一致）。
-// 服务实现（internal/app/remote_automation.go）把客户端的 mcodeui.ErrRevisionConflict
+// 服务实现（internal/app/remote_automation.go）把客户端的 pigoui.ErrRevisionConflict
 // 包成它，远程层据此回 wire.ErrCodeVersionConflict，客户端可以提示用户刷新后重试。
 var ErrAutomationExtConflict = errors.New("automation revision conflict")
 

@@ -11,7 +11,7 @@
 //     （approval.go，经 --mod 加载）落成审批目录里的请求文件，gate 轮询目录、按权限模式
 //     自动放行，或经 harness.Approver/Interactor 询问后把回复文件写回去。
 //   - 退出码 130 表示运行被中止（被 SIGTERM 结束），按用户中止处理，不当作错误。
-//   - MCP：内置与外部服务经 MCODE_MCP_SERVERS 交给内嵌的桥接 mod（mcp.go/
+//   - MCP：内置与外部服务经 PIGO_MCP_SERVERS 交给内嵌的桥接 mod（mcp.go/
 //     mcp_bridge.ts，额外的 --mod），由它连服务并注册 mcp__<server>__<tool> 工具。
 //
 // 尚未实现的行为（清单见 README.md）：--list-models 与 cmd status、
@@ -36,10 +36,10 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/harness"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
+	"pigo/internal/providers/loginenv"
 )
 
 var (
@@ -94,7 +94,7 @@ type Options struct {
 	// Sandbox 是默认沙箱；turn.Sandbox 为空时使用。
 	Sandbox harness.Sandbox
 	// BuiltinMCP 是 mcode 自己的 MCP 服务，ExternalMCP 按工作目录返回用户外部接入的服务。
-	// CLI 没有原生的 MCP 配置，两者都经 MCODE_MCP_SERVERS 交给内嵌的桥接 mod
+	// CLI 没有原生的 MCP 配置，两者都经 PIGO_MCP_SERVERS 交给内嵌的桥接 mod
 	// （mcp_bridge.ts，以额外的 --mod 加载）。
 	BuiltinMCP  harness.BuiltinMCP
 	ExternalMCP func(workDir, threadID string) []harness.MCPEndpoint

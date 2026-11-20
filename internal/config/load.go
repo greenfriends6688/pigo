@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 const configFileName = "config.json"

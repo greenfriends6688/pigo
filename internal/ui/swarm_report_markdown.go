@@ -1,11 +1,11 @@
-package mcodeui
+package pigoui
 
 import (
 	"sync"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // 子线程汇报正文（「工作汇报」）的 Markdown 配置：按基准字号缓存，

@@ -35,7 +35,7 @@ const (
 )
 
 // DefaultHostname 是 Options.Hostname 为空时使用的默认主机名。
-const DefaultHostname = "mcode"
+const DefaultHostname = "pigo"
 
 // loginPollInterval 是等待登录期间轮询 LocalAPI 取 AuthURL 的间隔。
 const loginPollInterval = 2 * time.Second
@@ -86,7 +86,7 @@ type Identity struct {
 // Options 是 Manager 的创建参数。
 type Options struct {
 	Dir      string // 存节点密钥与 tailscaled.state 的状态目录；为空时不允许启动
-	Hostname string // 默认 "mcode"
+	Hostname string // 默认 "pigo"
 	Logf     func(format string, args ...any)
 }
 

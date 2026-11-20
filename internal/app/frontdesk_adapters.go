@@ -12,12 +12,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"mcode/internal/agent/llm"
-	"mcode/internal/frontdesk"
-	"mcode/internal/kanban"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/agent/llm"
+	"pigo/internal/frontdesk"
+	"pigo/internal/kanban"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 type frontdeskServices struct {

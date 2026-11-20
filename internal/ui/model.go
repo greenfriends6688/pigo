@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -17,8 +17,8 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/egoist/mygo/ui/markdown/parser"
 	"github.com/egoist/mygo/ui/richtext"
-	"mcode/internal/config"
-	"mcode/internal/startuptrace"
+	"pigo/internal/config"
+	"pigo/internal/startuptrace"
 )
 
 // 行内小图标的边长：设计令牌最小的 IconSM 为 14，密集行里仍偏大，
@@ -528,18 +528,18 @@ type chatState struct {
 	sending     bool
 	sentDraft   *string
 
-	providers            []ProviderInfo
-	catalogRequestSeq    uint64
-	catalogAppliedSeq    uint64
-	catalogRefreshing    bool
-	newThreadProvider    string
+	providers         []ProviderInfo
+	catalogRequestSeq uint64
+	catalogAppliedSeq uint64
+	catalogRefreshing bool
+	newThreadProvider string
 	// sidebarFilter/sidebarFilterOpen 是侧栏会话过滤条件与下拉框开合状态（入口在「对话」段标题行，
 	// 但条件作用于整个侧栏会话列表）。只在 UI 线程读写：渲染时直接读取，点击回调里写入后 invalidate。
 	sidebarFilter     sidebarThreadFilter
 	sidebarFilterOpen bool
 	// 缓存以此为失效信号，直接改字段而不调 invalidate 的代码看不到更新。
-	invalidateGen atomic.Uint64
-	sidebarSnap   *sidebarSnapshot
+	invalidateGen        atomic.Uint64
+	sidebarSnap          *sidebarSnapshot
 	creatingThread       bool // 创建请求进行中，防止重复点击；受 s.mu 保护
 	provisionalWorktrees map[string]bool
 	provisionalRetains   map[string]*provisionalRetain
@@ -2849,11 +2849,11 @@ func (s *chatState) scheduleStoppingTimeoutLocked(started time.Time) {
 }
 
 func resolveDataDirFallback() string {
-	if env := os.Getenv("MCODE_DATA"); env != "" {
+	if env := os.Getenv("PIGO_DATA"); env != "" {
 		return env
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		return filepath.Join(home, ".mcode")
+		return filepath.Join(home, ".pigo")
 	}
 	return ""
 }

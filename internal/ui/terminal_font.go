@@ -1,11 +1,11 @@
-package mcodeui
+package pigoui
 
 import (
 	"strings"
 	"sync"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/resources"
+	"pigo/resources"
 )
 
 const (

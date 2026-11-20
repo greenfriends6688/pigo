@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 const (
@@ -41,7 +41,7 @@ func ProjectConfigPath(dataDir, projectDir string) string {
 		if err != nil {
 			home = ""
 		}
-		dataDir = filepath.Join(home, ".mcode")
+		dataDir = filepath.Join(home, ".pigo")
 	}
 	sum := sha256.Sum256([]byte(projectDir))
 	name := hex.EncodeToString(sum[:8]) + ".json"

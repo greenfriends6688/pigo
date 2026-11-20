@@ -15,9 +15,9 @@ import (
 	"sort"
 	"strings"
 
-	"mcode/internal/agentconf"
-	"mcode/internal/config"
-	"mcode/internal/store"
+	"pigo/internal/agentconf"
+	"pigo/internal/config"
+	"pigo/internal/store"
 )
 
 // DiscoverSecretRefs returns the configured credential references in stable order.
@@ -27,7 +27,7 @@ func DiscoverSecretRefs(dataDir string, cfg config.Config, projectPaths []string
 		seen[ref] = true
 	}
 	add := func(account string) {
-		seen[config.SecretRef{Service: "mcode", Account: account}] = true
+		seen[config.SecretRef{Service: "pigo", Account: account}] = true
 	}
 	for _, id := range []string{"openai", "droid", "deepseek", "zai", "meta", "magpie1", "magpie2", "magpie3", "magpie4"} {
 		add(id + ".apiKey")
@@ -94,7 +94,7 @@ type bkSecret struct {
 var bkRoots = []string{"config.json", "ui-state.json", "mcp.json", "mcp_tool_policy.json", "skills.json", "skills-projects", "always_allow.json", "remote/project-scripts.json", "remote/script-favorites.json", "review-checks", "agentcfg"}
 
 func bkAllowed(p string, history bool) bool {
-	if p == "db/mcode.db" || p == "secrets.json" {
+	if p == "db/pigo.db" || p == "secrets.json" {
 		return true
 	}
 	if !strings.HasPrefix(p, "files/") {
@@ -103,7 +103,7 @@ func bkAllowed(p string, history bool) bool {
 	p = strings.TrimPrefix(p, "files/")
 	for _, part := range strings.Split(p, "/") {
 		switch part {
-		case "remote-devices.json", "remote-webpush-vapid.pem", "remote-tls", "tailnet", "logs", "cache", "caches", "attachments", "worktrees", "swarm-worktrees", "shadow-git", "swarm-patches", "swarm-landed", "swarm-reviews", "config.v7.json", "config.json.bak", "mcode.db.compacted":
+		case "remote-devices.json", "remote-webpush-vapid.pem", "remote-tls", "tailnet", "logs", "cache", "caches", "attachments", "worktrees", "swarm-worktrees", "shadow-git", "swarm-patches", "swarm-landed", "swarm-reviews", "config.v7.json", "config.json.bak", "pigo.db.compacted":
 			return false
 		}
 		if strings.HasSuffix(part, ".lock") {
@@ -155,10 +155,10 @@ func Create(ctx context.Context, opts CreateOptions) (err error) {
 	}
 	manifest.RestoreID = hex.EncodeToString(id[:])
 	paths := map[string]string{}
-	db := filepath.Join(opts.DataDir, "mcode.db")
+	db := filepath.Join(opts.DataDir, "pigo.db")
 	if _, statErr := os.Stat(db); statErr == nil {
 		snapshot := filepath.Join(tmp, "snapshot.db")
-		if err = bkNoSymlink(opts.DataDir, "mcode.db"); err != nil {
+		if err = bkNoSymlink(opts.DataDir, "pigo.db"); err != nil {
 			return err
 		}
 		if err = store.SnapshotFile(ctx, db, snapshot, opts.IncludeHistory); err != nil {
@@ -167,12 +167,12 @@ func Create(ctx context.Context, opts CreateOptions) (err error) {
 		if err = os.Chmod(snapshot, 0600); err != nil {
 			return err
 		}
-		paths["db/mcode.db"] = snapshot
+		paths["db/pigo.db"] = snapshot
 	} else if !errors.Is(statErr, os.ErrNotExist) {
 		return statErr
 	}
 	var projects []string
-	if snapshot := paths["db/mcode.db"]; snapshot != "" {
+	if snapshot := paths["db/pigo.db"]; snapshot != "" {
 		projectMap, e := store.SnapshotProjectPaths(ctx, snapshot)
 		if e != nil {
 			return e

@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/remote/wire"
+	"pigo/internal/fsutil"
+	"pigo/internal/remote/wire"
 )
 
 // projectScriptsFile 是项目脚本在数据目录下的相对位置，内容为以项目 ID 为键的脚本列表。

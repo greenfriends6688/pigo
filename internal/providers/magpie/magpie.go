@@ -1,7 +1,7 @@
 // Package magpie 读取 magpie 网关的模型目录与额度，并把勾选的模型按 pi 的
 // models.json 条目形状交给 pi 里的 mcode 扩展。
 //
-// pi 侧的 provider 由环境变量 MCODE_PI_MAGPIE 注入：变量里是一段 JSON 数组
+// pi 侧的 provider 由环境变量 PIGO_PI_MAGPIE 注入：变量里是一段 JSON 数组
 // （[]PiProvider），pi 里的 mcode 扩展读出它并逐个调用 pi.registerProvider。
 // 数组里每个 provider 的 models 条目的 name 已经是 ShortName 的结果。
 package magpie
@@ -20,11 +20,11 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/providers/readhttp"
+	"pigo/internal/providers/readhttp"
 )
 
 // PiEnvVar 是 mcode 把 pi provider 配置交给 pi 内 mcode 扩展的环境变量名。
-const PiEnvVar = "MCODE_PI_MAGPIE"
+const PiEnvVar = "PIGO_PI_MAGPIE"
 
 const (
 	// modelsTimeout 是读取 /v1/models 的超时。
@@ -112,7 +112,7 @@ type PiProvider struct {
 	Models   []Model `json:"models"`
 }
 
-// PiEnvJSON 把各端点的 pi provider 编码成 MCODE_PI_MAGPIE 的取值。
+// PiEnvJSON 把各端点的 pi provider 编码成 PIGO_PI_MAGPIE 的取值。
 // 没有端点时返回空串，表示不注入任何 provider。
 func PiEnvJSON(providers []PiProvider) (string, error) {
 	if len(providers) == 0 {
@@ -542,7 +542,7 @@ func isRoutingGroup(id string) bool {
 }
 
 // builtinSourceKinds 需与 apisource 的内置来源保持一致。
-var builtinSourceKinds = []string{"mcode", "anthropic", "openai", "deepseek", "zai", "meta"}
+var builtinSourceKinds = []string{"pigo", "anthropic", "openai", "deepseek", "zai", "meta"}
 
 // ProviderID 把端点名转成 pi 的 provider id：小写，非 [a-z0-9-] 的字符换成
 // "-"，连续的 "-" 合并，去首尾 "-"；避开内置来源，与 taken 冲突时依次加后缀。

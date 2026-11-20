@@ -4,7 +4,7 @@ import (
 	"log"
 	"time"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 const (

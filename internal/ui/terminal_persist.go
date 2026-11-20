@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"encoding/json"
@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/plugins/terminal"
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // 终端会话的持久化：把每个会话（thread）的标签列表与最近一段回滚输出写到

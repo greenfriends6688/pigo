@@ -18,11 +18,11 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/redact"
+	"pigo/internal/harness"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/redact"
 )
 
 // errStaleProc 表示复用的进程在这一轮真正开始前就已经不可用（空闲期间退出），

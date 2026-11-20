@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"mcode/internal/remote"
+	"pigo/internal/remote"
 )
 
 // Redact 掩码文本中的凭证；规则实现在 remote.RedactSecrets，避免两份正则。

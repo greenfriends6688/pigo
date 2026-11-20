@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/store"
-	"mcode/internal/textgen"
+	"pigo/internal/agent/llm"
+	"pigo/internal/store"
+	"pigo/internal/textgen"
 )
 
 // KindStewardReply 标识前台回复消息。

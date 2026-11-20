@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/attention"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/attention"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 const (

@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // DiffContext 生成 worktree 相对 base 的完整改动，并启用 -W（--function-context），

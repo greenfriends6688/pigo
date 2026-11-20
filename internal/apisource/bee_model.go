@@ -3,8 +3,8 @@ package apisource
 import (
 	"strings"
 
-	"mcode/internal/config"
-	"mcode/internal/harness"
+	"pigo/internal/config"
+	"pigo/internal/harness"
 )
 
 // NormalizeBeeModel 只解析能够唯一识别的历史来源前缀，不修改配置。
@@ -16,7 +16,7 @@ func NormalizeBeeModel(cfg config.Config, secrets config.SecretStore, provider, 
 	if !ok || head == "" || rest == "" {
 		return provider, model, false
 	}
-	if provider == "mcode" {
+	if provider == "pigo" {
 		if head == "anthropic" {
 			if cfg.Providers.Anthropic.IsEnabled() {
 				return head, rest, true

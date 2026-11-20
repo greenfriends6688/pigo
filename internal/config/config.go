@@ -43,7 +43,7 @@ const (
 	// CLI 家族中具名字段的 Provider。
 	ProviderCopilot     = "copilot"
 	ProviderPi          = "pi"
-	ProviderMcode       = "mcode"
+	ProviderMcode       = "pigo"
 	ProviderOmp         = "omp"
 	ProviderCommandCode = "commandcode"
 
@@ -1472,7 +1472,7 @@ type ProvidersConfig struct {
 	Agy         ProviderConfig                  `json:"agy"`
 	Copilot     ProviderConfig                  `json:"copilot"`
 	Pi          ProviderConfig                  `json:"pi"`
-	Mcode       ProviderConfig                  `json:"mcode"`
+	Mcode       ProviderConfig                  `json:"pigo"`
 	Omp         ProviderConfig                  `json:"omp"`
 	CommandCode ProviderConfig                  `json:"commandcode"`
 	ACP         map[string]ProviderConfig       `json:"acp,omitempty"`
@@ -2037,7 +2037,7 @@ func ValidTailscaleHostname(name string) bool {
 func (r RemoteConfig) TailscaleHost() string {
 	host := strings.TrimSpace(r.TailscaleHostname)
 	if !ValidTailscaleHostname(host) {
-		return "mcode"
+		return "pigo"
 	}
 	return host
 }

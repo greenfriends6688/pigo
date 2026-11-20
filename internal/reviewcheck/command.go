@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
 )
 
 const (

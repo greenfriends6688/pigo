@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 const stewardExtServiceName = "steward"

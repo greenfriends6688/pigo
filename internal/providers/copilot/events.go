@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 // hiddenTools 是永远不产生工具行的工具：提问、计划、待办与意图上报各有自己的呈现面。

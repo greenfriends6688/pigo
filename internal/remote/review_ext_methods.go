@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 type reviewExtBackend interface {

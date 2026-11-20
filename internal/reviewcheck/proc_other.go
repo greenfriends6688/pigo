@@ -6,7 +6,7 @@ import (
 	"os"
 	"os/exec"
 
-	"mcode/internal/procutil"
+	"pigo/internal/procutil"
 )
 
 // setProcessGroup 让检查命令自成进程组，Windows 上同时不弹控制台窗口。

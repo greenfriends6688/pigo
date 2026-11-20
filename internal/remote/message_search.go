@@ -3,7 +3,7 @@ package remote
 import (
 	"context"
 
-	"mcode/internal/store"
+	"pigo/internal/store"
 )
 
 // SearchMessages 跨所有未归档会话搜索用户与助手的消息正文，

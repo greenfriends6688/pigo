@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/store"
+	"pigo/internal/fsutil"
+	"pigo/internal/store"
 )
 
 // D-KB-015：超长目标 Prompt 的内容寻址落盘。

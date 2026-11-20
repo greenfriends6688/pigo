@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"mcode/internal/git"
-	"mcode/internal/remote"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/git"
+	"pigo/internal/remote"
+	pigoui "pigo/internal/ui"
 )
 
 // remoteGitService 把桌面端 Client 的 git 能力适配为远程 git 扩展方法的服务。
@@ -139,7 +139,7 @@ func (s *remoteGitService) GitPullRequestCreateURL(ctx context.Context, threadID
 	if st.Branch == "" {
 		return "", "", "", errors.New("当前处于游离 HEAD，无法生成创建合并请求的链接")
 	}
-	target := mcodeui.GitPullRequestCreateURL(st.RemoteURL, st.Branch)
+	target := pigoui.GitPullRequestCreateURL(st.RemoteURL, st.Branch)
 	if target == "" {
 		return "", "", "", errors.New("没有识别到可用的远端仓库地址，无法生成创建合并请求的链接")
 	}

@@ -14,9 +14,9 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/redact"
-	"mcode/internal/startuptrace"
+	"pigo/internal/procattr"
+	"pigo/internal/redact"
+	"pigo/internal/startuptrace"
 )
 
 // 忽略终端、会话相关以及外部注入的环境变量，保持环境纯净。
@@ -442,7 +442,7 @@ func readLoginEnv() ([]string, error) {
 
 	shell := defaultShell()
 
-	marker := "__MCODE_ENVIRONMENT__"
+	marker := "__PIGO_ENVIRONMENT__"
 	script := "printf '" + marker + "'; /usr/bin/env -0; printf '" + marker + "'"
 
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)

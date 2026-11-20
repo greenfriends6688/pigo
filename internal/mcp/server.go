@@ -16,15 +16,15 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/automation"
-	"mcode/internal/kanban"
-	"mcode/internal/nmem"
-	"mcode/internal/projctx"
-	"mcode/internal/store"
+	"pigo/internal/automation"
+	"pigo/internal/kanban"
+	"pigo/internal/nmem"
+	"pigo/internal/projctx"
+	"pigo/internal/store"
 )
 
 // ServerName 为对外的 MCP server 名。
-const ServerName = "mcode"
+const ServerName = "pigo"
 
 // WorkDirHeader 为传递会话工作目录的 HTTP 请求头。
 const WorkDirHeader = "X-Mcode-Workdir"
@@ -413,7 +413,7 @@ func (s *Server) ProjectForWorkDir(ctx context.Context, workDir string) (store.P
 		// 项目可指向仓库子目录，项目内 worktree 需按任务归属回解。
 		roots := []string{s.opts.WorktreeDir}
 		for dir := filepath.Dir(cleanWorkDir); ; dir = filepath.Dir(dir) {
-			if filepath.Base(dir) == "worktrees" && filepath.Base(filepath.Dir(dir)) == ".mcode" {
+			if filepath.Base(dir) == "worktrees" && filepath.Base(filepath.Dir(dir)) == ".pigo" {
 				roots = append(roots, dir)
 				break
 			}

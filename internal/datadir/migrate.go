@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"time"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/store"
+	"pigo/internal/fsutil"
+	"pigo/internal/store"
 )
 
 var rename = fsutil.Rename
@@ -101,25 +101,25 @@ func ApplyPending() (dir string, err error) {
 		}
 	}
 	repairWorktrees(newDir)
-	if _, statErr := os.Stat(filepath.Join(newDir, "mcode.db")); statErr == nil {
+	if _, statErr := os.Stat(filepath.Join(newDir, "pigo.db")); statErr == nil {
 		var backup string
 		backup, err = os.MkdirTemp("", "mcode-db-move-*")
 		if err != nil {
 			return oldDir, err
 		}
 		for _, suffix := range []string{"", "-wal", "-shm"} {
-			src := filepath.Join(newDir, "mcode.db"+suffix)
+			src := filepath.Join(newDir, "pigo.db"+suffix)
 			if _, e := os.Lstat(src); errors.Is(e, os.ErrNotExist) {
 				continue
 			}
-			if err = copyTree(src, filepath.Join(backup, "mcode.db"+suffix)); err != nil {
+			if err = copyTree(src, filepath.Join(backup, "pigo.db"+suffix)); err != nil {
 				_ = os.RemoveAll(backup)
 				return oldDir, err
 			}
 		}
 		dbBackup = backup
 	}
-	if err = store.RewritePathPrefix(filepath.Join(newDir, "mcode.db"), oldDir, newDir); err != nil {
+	if err = store.RewritePathPrefix(filepath.Join(newDir, "pigo.db"), oldDir, newDir); err != nil {
 		return oldDir, err
 	}
 	if err = writePointer(pointer{Path: newDir}); err != nil {
@@ -130,8 +130,8 @@ func ApplyPending() (dir string, err error) {
 
 func restoreDatabase(backup, dir string) error {
 	for _, suffix := range []string{"", "-wal", "-shm"} {
-		src := filepath.Join(backup, "mcode.db"+suffix)
-		dst := filepath.Join(dir, "mcode.db"+suffix)
+		src := filepath.Join(backup, "pigo.db"+suffix)
+		dst := filepath.Join(dir, "pigo.db"+suffix)
 		if _, err := os.Lstat(src); errors.Is(err, os.ErrNotExist) {
 			if err := os.Remove(dst); err != nil && !errors.Is(err, os.ErrNotExist) {
 				return err

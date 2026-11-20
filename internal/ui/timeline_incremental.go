@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 // messageFingerprint 保存单条消息的廉价变更指纹。
 // 选取 ID、角色、类型、回合、内容长度、完成状态与工具执行状态/输入长度，

@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"mcode/internal/filelock"
-	"mcode/internal/startuptrace"
+	"pigo/internal/filelock"
+	"pigo/internal/startuptrace"
 
 	_ "modernc.org/sqlite"
 )

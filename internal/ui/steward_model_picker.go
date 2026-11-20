@@ -1,16 +1,16 @@
-package mcodeui
+package pigoui
 
 import (
 	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/frontdesk"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/frontdesk"
 )
 
-var newStewardSecretStore = func() config.SecretStore { return config.NewSecretStore("mcode") }
+var newStewardSecretStore = func() config.SecretStore { return config.NewSecretStore("pigo") }
 
 func (st *SettingsState) stewardAutoLabel(catalog modelPickerCatalog, sel ModelSelection) string {
 	var key strings.Builder

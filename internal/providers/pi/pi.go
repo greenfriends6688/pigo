@@ -13,7 +13,7 @@
 //     （Options.Extension，-e）时，扩展把每次工具调用以 mcode-gate 门禁
 //     （extension_ui_request）发回来，适配器按 turn.Approver/Interactor 应答；没有审批方时
 //     一律拒绝，避免请求悬在管道里卡死当轮。
-//   - MCP 接入：通过 MCODE_MCP_SERVERS 与 mcp_bridge.ts 扩展加载。内置 mcode 服务直接注册工具，
+//   - MCP 接入：通过 PIGO_MCP_SERVERS 与 mcp_bridge.ts 扩展加载。内置 mcode 服务直接注册工具，
 //     外部 MCP 服务通过 mcode_mcp_list 与 mcode_mcp_call 两级网关按需暴露，避免全量 schema 常驻上下文。
 //
 // 尚未实现的行为：compact（RPC 有 compact 请求，但 harness.Harness 没有对应接口）。
@@ -33,8 +33,8 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/procutil"
+	"pigo/internal/harness"
+	"pigo/internal/procutil"
 )
 
 var (
@@ -60,7 +60,7 @@ type Options struct {
 	// MagpieBridge 是 Magpie 账号桥扩展（magpie_bridge.ts）的文件路径，作为末尾的 `-e`
 	// 加载；为空时既不加载桥，也不用 pi 之外的端点配置。
 	MagpieBridge string
-	// MagpieEnv 返回 MCODE_PI_MAGPIE 的 JSON（mcode 设置里的 Magpie 端点），返回空串表示
+	// MagpieEnv 返回 PIGO_PI_MAGPIE 的 JSON（mcode 设置里的 Magpie 端点），返回空串表示
 	// 本轮不注入、pi 用它自己的配置。apiKey 只随这个环境变量走，不进命令行参数。
 	MagpieEnv func() string
 	// InjectedModel 判断模型 ID 是否属于 mcode 注入的 Magpie provider，且 pi 自己的 models.json
@@ -73,7 +73,7 @@ type Options struct {
 	// Sandbox 是默认沙箱；turn.Sandbox 为空时使用。
 	Sandbox harness.Sandbox
 	// BuiltinMCP 是 mcode 自己的 MCP 服务，ExternalMCP 按工作目录返回用户外部接入的服务。
-	// 两者经 MCODE_MCP_SERVERS 交给内嵌的桥接扩展（mcp_bridge.ts，以第二个 -e 加载）：
+	// 两者经 PIGO_MCP_SERVERS 交给内嵌的桥接扩展（mcp_bridge.ts，以第二个 -e 加载）：
 	// 内置 mcode 服务工具直接注册，外部 MCP 服务通过 mcode_mcp_list / mcode_mcp_call 两级网关按需暴露。
 	BuiltinMCP  harness.BuiltinMCP
 	ExternalMCP func(workDir, threadID string) []harness.MCPEndpoint

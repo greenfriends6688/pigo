@@ -1,21 +1,16 @@
 {
-  "name": "MCode",
-  "identifier": "com.miniers.mcode",
-  "version": "0.2.28",
+  "name": "Pigo",
+  "identifier": "dev.pigo.desktop",
+  "version": "0.1.0",
+  "copyright": "© 2026 pigo contributors",
   "icon": "resources/icon.png",
-  "main": "./cmd/mcode",
-  "updates": {
-    "publicKey": "q2Rzez1DsNSZmWFbY8N3+TG4XC1F4DkjlkeWPWsXo/0=",
-    "github": "miniers/MCode"
-  },
+  "main": "./cmd/pigo",
+  "out": "dist",
   "macos": {
-    "minimumSystemVersion": "14.0",
-    "entitlements": "resources/mcode.entitlements",
+    "minimumSystemVersion": "13.0",
+    "entitlements": "resources/pigo.entitlements",
     "infoPlist": {
-      "NSAppleEventsUsageDescription": "MCode 需要发送 Apple 事件来控制其他应用并读取它们的返回结果。"
-    },
-    "notarize": {
-      "keychainProfile": "mcode-notary"
+      "NSAppleEventsUsageDescription": "Pigo 需要发送 Apple 事件来控制其他应用并读取它们的返回结果。"
     }
   }
 }

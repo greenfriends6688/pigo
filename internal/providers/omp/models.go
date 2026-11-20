@@ -9,8 +9,8 @@ import (
 	"sort"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // Model 是 omp 目录里的一个可选模型。

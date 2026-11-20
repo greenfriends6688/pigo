@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"strings"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // Forge 表示远端代码托管平台，决定使用哪个 CLI 自动化 PR/MR。

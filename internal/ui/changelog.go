@@ -1,9 +1,9 @@
-package mcodeui
+package pigoui
 
 import (
 	"strings"
 
-	mcode "mcode"
+	mcode "pigo"
 )
 
 type changelogVersion struct {

@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/providers/acp"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/providers/modelcache"
+	"pigo/internal/providers/acp"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/providers/modelcache"
 )
 
 // ModelsDevURL 是 models.dev 模型目录的地址。
@@ -150,7 +150,7 @@ func FetchPricing(ctx context.Context, hc *http.Client, url string) (map[string]
 	if err != nil {
 		return nil, fmt.Errorf("cline: 构造价格请求: %w", err)
 	}
-	req.Header.Set("User-Agent", "mcode/1.0")
+	req.Header.Set("User-Agent", "pigo/1.0")
 	if hc == nil {
 		hc = &http.Client{Timeout: 15 * time.Second}
 	}

@@ -1,7 +1,7 @@
 package commandcode
 
 // 本文件实现 Command Code 的 MCP 接入：把本轮的内置/外部 MCP 服务清单以 JSON 写进
-// MCODE_MCP_SERVERS 环境变量，并在有服务时额外加载内嵌的桥接 mod（mcp_bridge.ts，
+// PIGO_MCP_SERVERS 环境变量，并在有服务时额外加载内嵌的桥接 mod（mcp_bridge.ts，
 // 以额外的 `--mod` 传入，--mod 可重复）。桥自己做 Streamable HTTP 的 initialize /
 // tools/list，把工具注册为 mcp__<server>__<tool>，调用时转发 tools/call。
 
@@ -11,7 +11,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 // mcpBridgeSource 是 mcode 的 MCP 桥接 mod 源码（TypeScript，CLI 加载时编译）。
@@ -21,11 +21,11 @@ var mcpBridgeSource string
 
 const (
 	// mcpServersEnv 是桥读取服务清单的环境变量名，须与 mcp_bridge.ts 一致。
-	mcpServersEnv = "MCODE_MCP_SERVERS"
+	mcpServersEnv = "PIGO_MCP_SERVERS"
 	// mcpBridgeFile 是桥写到临时目录里的文件名。
 	mcpBridgeFile = "mcode-mcp-bridge.ts"
 	// builtinMCPServerName 是内置服务名，与 claude/codex 的注入保持一致。
-	builtinMCPServerName = "mcode"
+	builtinMCPServerName = "pigo"
 	// approvalMCPServerName 是 claude 审批服务名，外部端点里重名的跳过。
 	approvalMCPServerName = "mcode_approval"
 )
@@ -62,7 +62,7 @@ func mcpServerList(turn harness.Turn, builtin harness.BuiltinMCP, external []har
 	return servers
 }
 
-// mcpServersEnvValue 返回 MCODE_MCP_SERVERS 的取值；没有任何服务时 ok 为 false，
+// mcpServersEnvValue 返回 PIGO_MCP_SERVERS 的取值；没有任何服务时 ok 为 false，
 // 调用方既不注入变量，也不加载桥。
 func mcpServersEnvValue(turn harness.Turn, builtin harness.BuiltinMCP, external func(workDir, threadID string) []harness.MCPEndpoint) (string, bool) {
 	var endpoints []harness.MCPEndpoint

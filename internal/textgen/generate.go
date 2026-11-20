@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // CheapestModel 返回指定 provider 最便宜的已知模型名称（依据 internal/remote/models.go 的静态列表）。
@@ -27,7 +27,7 @@ func CheapestModel(provider string) string {
 		return "haiku"
 	case "codex":
 		return "gpt-5.4-mini"
-	case "mcode":
+	case "pigo":
 		return "default"
 	case "memory":
 		return "echo"
@@ -352,7 +352,7 @@ func GenerateOpenAICompatibleWithOptions(ctx context.Context, opts OpenAICompati
 }
 
 // BranchPrefix 是分支名前缀。
-const BranchPrefix = "mcode/"
+const BranchPrefix = "pigo/"
 
 var asciiWordRe = regexp.MustCompile(`[A-Za-z0-9]+`)
 

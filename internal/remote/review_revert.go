@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/git"
-	"mcode/internal/remote/wire"
+	"pigo/internal/git"
+	"pigo/internal/remote/wire"
 )
 
 type reviewHunkReverter interface {

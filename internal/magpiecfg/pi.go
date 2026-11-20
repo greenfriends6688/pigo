@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/providers/magpie"
+	"pigo/internal/providers/magpie"
 )
 
 // PiAgent 是 pi 在 mcode 配置里的 agent 名，与 config.ProviderPi 相同。

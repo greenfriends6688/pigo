@@ -1,10 +1,10 @@
-package mcodeui
+package pigoui
 
 import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/apisource"
+	"pigo/internal/apisource"
 )
 
 // swarmEmptySelection 判断模型选择是否为空（未指定具体模型）。

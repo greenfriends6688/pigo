@@ -3,7 +3,7 @@ package remote
 import (
 	"sync"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 var apiCatalogs = struct {

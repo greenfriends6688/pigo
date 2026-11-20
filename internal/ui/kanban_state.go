@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -6,8 +6,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mcode/internal/config"
-	"mcode/internal/git"
+	"pigo/internal/config"
+	"pigo/internal/git"
 )
 
 var (

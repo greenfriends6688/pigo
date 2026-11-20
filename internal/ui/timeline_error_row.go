@@ -1,11 +1,11 @@
-package mcodeui
+package pigoui
 
 import (
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // errorSummaryMaxRunes 是错误行首行摘要的最大字数，超出后截断并加省略号。

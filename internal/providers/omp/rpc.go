@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/procutil"
+	"pigo/internal/harness"
+	"pigo/internal/procutil"
 )
 
 // omp `--mode rpc-ui` 的请求类型常量，与 stdin 上的 JSON 行协议一致。

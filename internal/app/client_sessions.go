@@ -13,14 +13,14 @@ import (
 	"strings"
 	"sync"
 
-	"mcode/internal/git"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/git"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	pigoui "pigo/internal/ui"
 )
 
 // Projects 调用 ListProjects 获取已登记的项目列表。
-func (c *Client) Projects(ctx context.Context) ([]mcodeui.Project, error) {
+func (c *Client) Projects(ctx context.Context) ([]pigoui.Project, error) {
 	res, err := c.backend.ListProjects(ctx)
 	if err != nil {
 		return nil, err
@@ -29,16 +29,16 @@ func (c *Client) Projects(ctx context.Context) ([]mcodeui.Project, error) {
 }
 
 // AddProject 调用 AddProjectPath 添加指定本地目录的项目。
-func (c *Client) AddProject(ctx context.Context, path string) (mcodeui.Project, error) {
+func (c *Client) AddProject(ctx context.Context, path string) (pigoui.Project, error) {
 	p, err := c.backend.AddProjectPath(ctx, path)
 	if err != nil {
-		return mcodeui.Project{}, err
+		return pigoui.Project{}, err
 	}
 	return ProjectSummaryToUI(p), nil
 }
 
 // Threads 调用 ListThreads 并按 projectID 过滤，通过循环分页取完全部会话。
-func (c *Client) Threads(ctx context.Context, projectID string) ([]mcodeui.Thread, error) {
+func (c *Client) Threads(ctx context.Context, projectID string) ([]pigoui.Thread, error) {
 	var all []wire.ThreadSummary
 	var cursor *string
 	limit := 100
@@ -68,7 +68,7 @@ func (c *Client) Threads(ctx context.Context, projectID string) ([]mcodeui.Threa
 }
 
 // ArchivedThreads 调用 ListThreads 并查询所有已归档的会话列表，通过循环分页取完全部并按更新时间倒序返回。
-func (c *Client) ArchivedThreads(ctx context.Context) ([]mcodeui.Thread, error) {
+func (c *Client) ArchivedThreads(ctx context.Context) ([]pigoui.Thread, error) {
 	if c.backend == nil {
 		return nil, nil
 	}
@@ -100,7 +100,7 @@ func (c *Client) ArchivedThreads(ctx context.Context) ([]mcodeui.Thread, error) 
 }
 
 // History 调用 ThreadHistory，循环分页取完全部历史消息，并按时间正序返回。
-func (c *Client) History(ctx context.Context, threadID string) ([]mcodeui.Message, error) {
+func (c *Client) History(ctx context.Context, threadID string) ([]pigoui.Message, error) {
 	var pages [][]wire.ThreadMessage
 	var cursor *string
 	limit := 100
@@ -124,7 +124,7 @@ func (c *Client) History(ctx context.Context, threadID string) ([]mcodeui.Messag
 	for _, p := range pages {
 		total += len(p)
 	}
-	all := make([]mcodeui.Message, 0, total)
+	all := make([]pigoui.Message, 0, total)
 	// ThreadHistory 按时间反向翻页，pages[0] 为最新页，倒序遍历还原为时间正序
 	for i := len(pages) - 1; i >= 0; i-- {
 		for _, m := range pages[i] {
@@ -135,7 +135,7 @@ func (c *Client) History(ctx context.Context, threadID string) ([]mcodeui.Messag
 }
 
 // Providers 调用 ListProviders 获取可用的 Agent 提供方列表。
-func (c *Client) Providers(ctx context.Context) ([]mcodeui.ProviderInfo, error) {
+func (c *Client) Providers(ctx context.Context) ([]pigoui.ProviderInfo, error) {
 	res, err := c.backend.ListProviders(ctx)
 	if err != nil {
 		return nil, err
@@ -144,7 +144,7 @@ func (c *Client) Providers(ctx context.Context) ([]mcodeui.ProviderInfo, error) 
 }
 
 // RefreshProviders 强制刷新供应商模型目录，并返回包含成功结果的最新快照。
-func (c *Client) RefreshProviders(ctx context.Context) ([]mcodeui.ProviderInfo, error) {
+func (c *Client) RefreshProviders(ctx context.Context) ([]pigoui.ProviderInfo, error) {
 	refreshErr := c.backend.RefreshProviderModels(ctx)
 	providers, err := c.Providers(ctx)
 	if err != nil {
@@ -156,7 +156,7 @@ func (c *Client) RefreshProviders(ctx context.Context) ([]mcodeui.ProviderInfo, 
 // CreateThreadWithOptions 调用 CreateThread 创建新线程，actionID 使用 crypto/rand 生成 UUID v4。
 // 仅对非空字段设置 wire.ComposerOptions 的 Provider、Model、Effort、SwarmBeesProvider、SwarmBeesModel、SwarmBeesEffort 指针，
 // Fast 为 true 时设置 FastMode；编排开关总是显式下发，避免被服务端的记忆补齐覆盖。
-func (c *Client) CreateThreadWithOptions(ctx context.Context, projectID string, opts mcodeui.NewThreadOptions) (string, error) {
+func (c *Client) CreateThreadWithOptions(ctx context.Context, projectID string, opts pigoui.NewThreadOptions) (string, error) {
 	params := wire.ThreadCreateParams{
 		ProjectID: projectID,
 		ActionID:  newUUID(),
@@ -237,7 +237,7 @@ func (c *Client) CreateThreadWithOptions(ctx context.Context, projectID string, 
 
 // CreateThread 调用 CreateThreadWithOptions 创建新线程，provider 为空时表示使用默认值。
 func (c *Client) CreateThread(ctx context.Context, projectID, provider string) (string, error) {
-	return c.CreateThreadWithOptions(ctx, projectID, mcodeui.NewThreadOptions{Provider: provider})
+	return c.CreateThreadWithOptions(ctx, projectID, pigoui.NewThreadOptions{Provider: provider})
 }
 
 // Send 调用 SendMessage 发送消息，actionID 使用 crypto/rand 生成 UUID v4。
@@ -270,7 +270,7 @@ func (c *Client) SendWithAttachments(ctx context.Context, threadID, text string,
 }
 
 // UploadAttachment 调用 AttachmentsUpload 上传单张图片附件，返回附件元数据。
-func (c *Client) UploadAttachment(ctx context.Context, name, mimeType string, data []byte) (mcodeui.Attachment, error) {
+func (c *Client) UploadAttachment(ctx context.Context, name, mimeType string, data []byte) (pigoui.Attachment, error) {
 	var mimePtr *string
 	if mimeType != "" {
 		m := mimeType
@@ -282,9 +282,9 @@ func (c *Client) UploadAttachment(ctx context.Context, name, mimeType string, da
 		Data:     base64.StdEncoding.EncodeToString(data),
 	})
 	if err != nil {
-		return mcodeui.Attachment{}, err
+		return pigoui.Attachment{}, err
 	}
-	return mcodeui.Attachment{
+	return pigoui.Attachment{
 		ID:        res.AttachmentID,
 		Name:      res.Name,
 		MimeType:  res.MimeType,
@@ -293,7 +293,7 @@ func (c *Client) UploadAttachment(ctx context.Context, name, mimeType string, da
 }
 
 // Commands 获取指定会话可用的斜杠命令列表（包含内置命令与技能）。
-func (c *Client) Commands(ctx context.Context, threadID string) ([]mcodeui.SlashCommand, error) {
+func (c *Client) Commands(ctx context.Context, threadID string) ([]pigoui.SlashCommand, error) {
 	var threadIDPtr *string
 	if threadID != "" {
 		t := threadID
@@ -305,9 +305,9 @@ func (c *Client) Commands(ctx context.Context, threadID string) ([]mcodeui.Slash
 	if err != nil {
 		return nil, err
 	}
-	cmds := make([]mcodeui.SlashCommand, len(res.Commands))
+	cmds := make([]pigoui.SlashCommand, len(res.Commands))
 	for i, cmd := range res.Commands {
-		cmds[i] = mcodeui.SlashCommand{
+		cmds[i] = pigoui.SlashCommand{
 			Name:      cmd.Name,
 			Detail:    cmd.Detail,
 			Kind:      cmd.Kind,
@@ -337,7 +337,7 @@ func (c *Client) KillRunningCommand(ctx context.Context, threadID, messageID str
 }
 
 // RunningCommandActivity 返回按工具消息 ID 归集的命令进程快照。
-func (c *Client) RunningCommandActivity(ctx context.Context, threadID string) (map[string][]mcodeui.CommandProc, error) {
+func (c *Client) RunningCommandActivity(ctx context.Context, threadID string) (map[string][]pigoui.CommandProc, error) {
 	if c.backend == nil {
 		return nil, errors.New("backend 不可用")
 	}
@@ -345,11 +345,11 @@ func (c *Client) RunningCommandActivity(ctx context.Context, threadID string) (m
 	if err != nil {
 		return nil, err
 	}
-	result := make(map[string][]mcodeui.CommandProc, len(activity))
+	result := make(map[string][]pigoui.CommandProc, len(activity))
 	for id, processes := range activity {
-		result[id] = make([]mcodeui.CommandProc, len(processes))
+		result[id] = make([]pigoui.CommandProc, len(processes))
 		for i, p := range processes {
-			result[id][i] = mcodeui.CommandProc{PID: p.PID, PPID: p.PPID, StartTime: p.StartTime, CPUTime: p.CPUTime, RSS: p.RSS, Command: p.Command}
+			result[id][i] = pigoui.CommandProc{PID: p.PID, PPID: p.PPID, StartTime: p.StartTime, CPUTime: p.CPUTime, RSS: p.RSS, Command: p.Command}
 		}
 	}
 	return result, nil
@@ -388,7 +388,7 @@ func (c *Client) SplitSession(ctx context.Context, threadID string) error {
 }
 
 // Approvals 调用 ListRequests 查询待处理的交互与审批请求。
-func (c *Client) Approvals(ctx context.Context, threadID string) ([]mcodeui.Approval, error) {
+func (c *Client) Approvals(ctx context.Context, threadID string) ([]pigoui.Approval, error) {
 	res, err := c.backend.ListRequests(ctx, threadID)
 	if err != nil {
 		return nil, err
@@ -397,7 +397,7 @@ func (c *Client) Approvals(ctx context.Context, threadID string) ([]mcodeui.Appr
 }
 
 // Respond 调用 RespondRequest 答复审批请求，TurnID 为空时传 nil。
-func (c *Client) Respond(ctx context.Context, a mcodeui.Approval, optionID string) error {
+func (c *Client) Respond(ctx context.Context, a pigoui.Approval, optionID string) error {
 	var turnID *string
 	if a.TurnID != "" {
 		t := a.TurnID
@@ -419,7 +419,7 @@ func (c *Client) Respond(ctx context.Context, a mcodeui.Approval, optionID strin
 }
 
 // RespondAnswers 答复提问或计划类请求：answers 键为题目 ID，值为所选或填写的内容；skip 为 true 表示跳过。
-func (c *Client) RespondAnswers(ctx context.Context, a mcodeui.Approval, optionID string, answers map[string][]string, skip bool) error {
+func (c *Client) RespondAnswers(ctx context.Context, a pigoui.Approval, optionID string, answers map[string][]string, skip bool) error {
 	var turnID *string
 	if a.TurnID != "" {
 		t := a.TurnID
@@ -544,7 +544,7 @@ func (c *localConn) applySnapshot(snap *wire.ThreadStreamSnapshot) {
 	if snap != nil {
 		c.runID, c.lastSeq = snap.RunID, snap.Sequence
 		if c.onUpdate != nil {
-			c.onUpdate(mcodeui.ThreadUpdate{
+			c.onUpdate(pigoui.ThreadUpdate{
 				ThreadID: c.threadID,
 				Thread:   ThreadSummaryToUI(snap.Thread),
 				Messages: MessagesWireToUI(snap.History.Messages),
@@ -573,7 +573,7 @@ func (c *localConn) applySnapshot(snap *wire.ThreadStreamSnapshot) {
 }
 
 // Watch 订阅指定会话的事件与审批，返回可重复调用的 stop 函数。
-func (c *Client) Watch(threadID string, onUpdate func(mcodeui.ThreadUpdate), onApprovals func([]mcodeui.Approval)) (stop func()) {
+func (c *Client) Watch(threadID string, onUpdate func(pigoui.ThreadUpdate), onApprovals func([]pigoui.Approval)) (stop func()) {
 	conn := &localConn{
 		threadID:    threadID,
 		onUpdate:    onUpdate,
@@ -605,10 +605,10 @@ func (c *Client) Watch(threadID string, onUpdate func(mcodeui.ThreadUpdate), onA
 
 // Usage 调用 backend.ThreadUsage 获取指定会话的 token 用量统计，并从已持久化的消息
 // 推导请求数与工具调用等活动统计（不改动存储格式，历史数据也能算）。
-func (c *Client) Usage(ctx context.Context, threadID string) (mcodeui.ThreadUsage, error) {
+func (c *Client) Usage(ctx context.Context, threadID string) (pigoui.ThreadUsage, error) {
 	turns, total, err := c.backend.ThreadUsage(ctx, threadID)
 	if err != nil {
-		return mcodeui.ThreadUsage{}, err
+		return pigoui.ThreadUsage{}, err
 	}
 	u := ThreadUsageHarnessToUI(turns, total)
 	if msgs, hErr := c.History(ctx, threadID); hErr == nil {
@@ -861,7 +861,7 @@ func (c *Client) RemoveProject(projectID string) error {
 
 // Diff 调用 backend.GetDiff 获取指定会话或轮次的代码差异。
 // turnID 为空表示整个会话。
-func (c *Client) Diff(ctx context.Context, threadID, turnID string) (mcodeui.ThreadDiff, error) {
+func (c *Client) Diff(ctx context.Context, threadID, turnID string) (pigoui.ThreadDiff, error) {
 	var tID *string
 	if turnID != "" {
 		t := turnID
@@ -872,7 +872,7 @@ func (c *Client) Diff(ctx context.Context, threadID, turnID string) (mcodeui.Thr
 		TurnID:   tID,
 	})
 	if err != nil {
-		return mcodeui.ThreadDiff{}, err
+		return pigoui.ThreadDiff{}, err
 	}
 
 	var failureReason string
@@ -883,16 +883,16 @@ func (c *Client) Diff(ctx context.Context, threadID, turnID string) (mcodeui.Thr
 	if filesChanged == nil {
 		filesChanged = []string{}
 	}
-	turns := make([]mcodeui.DiffTurn, len(res.Turns))
+	turns := make([]pigoui.DiffTurn, len(res.Turns))
 	for i, t := range res.Turns {
-		turns[i] = mcodeui.DiffTurn{
+		turns[i] = pigoui.DiffTurn{
 			TurnID:     t.TurnID,
 			Index:      t.Index,
 			Status:     t.Status,
 			HasChanges: t.HasChanges,
 		}
 	}
-	return mcodeui.ThreadDiff{
+	return pigoui.ThreadDiff{
 		Diff:          res.Diff,
 		Truncated:     res.Truncated,
 		FilesChanged:  filesChanged,
@@ -941,12 +941,12 @@ func (c *Client) MoveThreadToProject(threadID, projectID string) error {
 }
 
 // ThreadForwardedContext 调用 backend.ThreadForwardedContext 读取转发会话带入的历史上下文。
-func (c *Client) ThreadForwardedContext(ctx context.Context, threadID string) (mcodeui.ForwardedContext, bool, error) {
+func (c *Client) ThreadForwardedContext(ctx context.Context, threadID string) (pigoui.ForwardedContext, bool, error) {
 	if c.backend == nil {
-		return mcodeui.ForwardedContext{}, false, errors.New("backend 不可用")
+		return pigoui.ForwardedContext{}, false, errors.New("backend 不可用")
 	}
 	res, ok := c.backend.ThreadForwardedContext(threadID)
-	return mcodeui.ForwardedContext{
+	return pigoui.ForwardedContext{
 		SourceTitle: res.SourceTitle,
 		Content:     res.Content,
 		Truncated:   res.Truncated,
@@ -954,7 +954,7 @@ func (c *Client) ThreadForwardedContext(ctx context.Context, threadID string) (m
 }
 
 // SetThreadComposerPrefs 调用 backend.SetThreadComposerPrefs 保存会话的 composer 偏好。
-func (c *Client) SetThreadComposerPrefs(threadID string, prefs mcodeui.ComposerPrefs) error {
+func (c *Client) SetThreadComposerPrefs(threadID string, prefs pigoui.ComposerPrefs) error {
 	if c.backend == nil {
 		return errors.New("backend 不可用")
 	}
@@ -1006,7 +1006,7 @@ func (c *Client) SetThreadSwarmPairID(threadID, pairID string) error {
 // WatchThreadSummaries 调用 backend.Hub() 注册全局事件观察者，把任一会话的运行态切换转发给 onChange。
 // 会话列表加载得到的运行标记只是某次快照：没有订阅 Watch 的会话（切走后结束、在 web 端被停止等）
 // 收不到结束事件，侧栏左侧的动态图标会一直转下去，这里补一个全局的运行态来源。
-func (c *Client) WatchThreadSummaries(onChange func(update mcodeui.Thread)) (stop func()) {
+func (c *Client) WatchThreadSummaries(onChange func(update pigoui.Thread)) (stop func()) {
 	if c.backend == nil || onChange == nil {
 		return func() {}
 	}
@@ -1061,7 +1061,7 @@ func (c *Client) RecallTurn(ctx context.Context, threadID string) (string, error
 }
 
 // PreviewRevert 预览撤销指定会话中某一轮代码变更的效果。
-func (c *Client) PreviewRevert(ctx context.Context, threadID, turnID string) (*mcodeui.RevertPreview, error) {
+func (c *Client) PreviewRevert(ctx context.Context, threadID, turnID string) (*pigoui.RevertPreview, error) {
 	if c.backend == nil {
 		return nil, errors.New("backend 不可用")
 	}
@@ -1069,16 +1069,16 @@ func (c *Client) PreviewRevert(ctx context.Context, threadID, turnID string) (*m
 	if err != nil {
 		return nil, err
 	}
-	files := make([]mcodeui.RevertFile, 0, len(preview.Files))
+	files := make([]pigoui.RevertFile, 0, len(preview.Files))
 	for _, f := range preview.Files {
-		files = append(files, mcodeui.RevertFile{
+		files = append(files, pigoui.RevertFile{
 			Path:      f.Path,
 			IsKept:    f.IsKept,
 			Additions: f.Additions,
 			Deletions: f.Deletions,
 		})
 	}
-	return &mcodeui.RevertPreview{
+	return &pigoui.RevertPreview{
 		TurnID:    turnID,
 		Files:     files,
 		Conflicts: preview.Kept(),

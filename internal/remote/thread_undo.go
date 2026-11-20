@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // UndoThreadsBackend 定义 Dispatcher 所需的单会话撤销后端接口：归档或休眠成功后返回 10 秒内可撤销的令牌。

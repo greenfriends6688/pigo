@@ -9,8 +9,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"mcode/internal/nmem"
-	"mcode/internal/store"
+	"pigo/internal/nmem"
+	"pigo/internal/store"
 )
 
 // memoryUnitTypes 为 memory_propose 允许的记忆类型，与远端的单元类型保持一致。

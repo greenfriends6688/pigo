@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 
-	"mcode/internal/git"
-	"mcode/internal/remote/wire"
+	"pigo/internal/git"
+	"pigo/internal/remote/wire"
 )
 
 // 撤销轮次的远程实现：把桌面端「撤销这一轮改动」的两个步骤开放给 Web 端。

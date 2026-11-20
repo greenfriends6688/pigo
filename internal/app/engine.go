@@ -7,15 +7,15 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/harness"
-	"mcode/internal/magpieinject"
-	"mcode/internal/providers/magpie"
-	providermcode "mcode/internal/providers/mcode"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
+	"pigo/internal/agent/llm"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/harness"
+	"pigo/internal/magpieinject"
+	"pigo/internal/providers/magpie"
+	providermcode "pigo/internal/providers/mcode"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
 )
 
 // openAIOfficialBaseURL 是官方 OpenAI 端点的默认地址，用于判断 reasoning_effort 的白名单。

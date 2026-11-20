@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"bytes"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 // findApprovalOption 查找指定 role 或标题对应的审批选项 ID。

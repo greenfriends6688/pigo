@@ -7,12 +7,12 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/magpieinject"
-	"mcode/internal/providers/claude"
-	"mcode/internal/providers/codex"
-	"mcode/internal/providers/magpie"
-	"mcode/internal/remote/wire"
+	"pigo/internal/config"
+	"pigo/internal/magpieinject"
+	"pigo/internal/providers/claude"
+	"pigo/internal/providers/codex"
+	"pigo/internal/providers/magpie"
+	"pigo/internal/remote/wire"
 )
 
 // currentAgentMagpieRouting 每次读取最新配置与密钥。

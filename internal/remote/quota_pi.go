@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // PiQuotaWindow 是 Magpie 某张卡片的一个额度窗口，由 app 层从 magpie.ReadQuotas 的结果

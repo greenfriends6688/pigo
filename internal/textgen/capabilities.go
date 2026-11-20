@@ -3,7 +3,7 @@ package textgen
 import (
 	"strings"
 
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/providers/loginenv"
 )
 
 // lookPath 是 CLI 查找函数，抽成包级变量便于测试替换；默认使用登录环境的 PATH。

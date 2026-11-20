@@ -9,17 +9,17 @@ import (
 	"time"
 	"unicode"
 
-	"mcode/internal/providers/codex"
-	"mcode/internal/providers/credits"
-	"mcode/internal/providers/magpie"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/providers/codex"
+	"pigo/internal/providers/credits"
+	"pigo/internal/providers/magpie"
+	pigoui "pigo/internal/ui"
 )
 
 // TrayQuotaGroup 是菜单栏托盘面板展示的一个账号/提供方额度分组。
 type TrayQuotaGroup struct {
 	Provider string
 	Title    string
-	Windows  []mcodeui.ProviderQuotaWindow
+	Windows  []pigoui.ProviderQuotaWindow
 	Err      string
 }
 
@@ -79,7 +79,7 @@ func isQuotaSkipError(err error) bool {
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, mcodeui.ErrNotImplemented) ||
+	if errors.Is(err, pigoui.ErrNotImplemented) ||
 		errors.Is(err, credits.ErrUnsupported) ||
 		errors.Is(err, credits.ErrMissingKey) {
 		return true
@@ -94,7 +94,7 @@ func isQuotaSkipError(err error) bool {
 }
 
 // filterAndMapMagpieQuotaWindows 过滤不在 allowedProviders 集合中的卡片、大小写不敏感匹配、按 Account+ID 去重，并映射为 ProviderQuotaWindow。
-func filterAndMapMagpieQuotaWindows(windows []magpie.QuotaWindow, allowedProviders []string) []mcodeui.ProviderQuotaWindow {
+func filterAndMapMagpieQuotaWindows(windows []magpie.QuotaWindow, allowedProviders []string) []pigoui.ProviderQuotaWindow {
 	if len(windows) == 0 || len(allowedProviders) == 0 {
 		return nil
 	}
@@ -109,7 +109,7 @@ func filterAndMapMagpieQuotaWindows(windows []magpie.QuotaWindow, allowedProvide
 		return nil
 	}
 	seen := make(map[string]bool, len(windows))
-	out := make([]mcodeui.ProviderQuotaWindow, 0, len(windows))
+	out := make([]pigoui.ProviderQuotaWindow, 0, len(windows))
 	for _, w := range windows {
 		prov := strings.ToLower(strings.TrimSpace(magpie.AccountProvider(w.Account)))
 		if !allowed[prov] {
@@ -120,7 +120,7 @@ func filterAndMapMagpieQuotaWindows(windows []magpie.QuotaWindow, allowedProvide
 			continue
 		}
 		seen[key] = true
-		out = append(out, mcodeui.ProviderQuotaWindow{
+		out = append(out, pigoui.ProviderQuotaWindow{
 			ID:           w.ID,
 			Period:       w.Period,
 			Label:        w.Label,
@@ -232,7 +232,7 @@ func magpieProviderDisplayName(provider string) string {
 
 // trayQuotaCLICandidates 获取设置页同样会查询的 CLI 类 harness ID 列表。
 // 仅包含 ProviderQuota 支持的（zai、cline、droid），且符合已启用或已安装的规则。
-func (c *Client) trayQuotaCLICandidates(ctx context.Context) []mcodeui.ProviderSetting {
+func (c *Client) trayQuotaCLICandidates(ctx context.Context) []pigoui.ProviderSetting {
 	settingsList, err := c.ProviderSettings(ctx)
 	if err != nil {
 		return nil
@@ -242,7 +242,7 @@ func (c *Client) trayQuotaCLICandidates(ctx context.Context) []mcodeui.ProviderS
 		"cline": true,
 		"droid": true,
 	}
-	var candidates []mcodeui.ProviderSetting
+	var candidates []pigoui.ProviderSetting
 	for _, s := range settingsList {
 		if !supported[s.ID] {
 			continue

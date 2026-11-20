@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // maxMessageMediaBytes 限制单次读取消息媒体的累计字节上限，避免异常分块导致内存膨胀。

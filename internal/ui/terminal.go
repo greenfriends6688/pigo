@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"errors"
@@ -12,8 +12,8 @@ import (
 
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
-	"mcode/internal/procattr"
+	"pigo/internal/config"
+	"pigo/internal/procattr"
 )
 
 var (

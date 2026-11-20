@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"sort"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // BackupMCPSecretRefs discovers credential references without reading secrets.
@@ -24,7 +24,7 @@ func BackupMCPSecretRefs(dataDir string, projectPaths []string) ([]config.Secret
 		if !info.IsDir() {
 			continue
 		}
-		paths = append(paths, filepath.Join(project, ".mcode", "mcp.json"))
+		paths = append(paths, filepath.Join(project, ".pigo", "mcp.json"))
 	}
 	seen := make(map[config.SecretRef]bool)
 	for _, path := range paths {

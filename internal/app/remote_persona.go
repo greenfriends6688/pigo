@@ -7,7 +7,7 @@ package app
 import (
 	"context"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // remotePersonaService 是注入给远程扩展方法的人设服务，实现 remote.personaLister。

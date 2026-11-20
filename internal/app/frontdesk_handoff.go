@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/fsutil"
 	_ "modernc.org/sqlite"
+	"pigo/internal/config"
+	"pigo/internal/fsutil"
 )
 
 // frontdeskHandoffSection 为普通会话提供移交提示。
@@ -23,7 +23,7 @@ func frontdeskHandoffSection(dataDir, threadID string) string {
 	if err != nil || !cfg.Orchestration.Steward.Enabled {
 		return ""
 	}
-	dbPath, err := filepath.Abs(filepath.Join(dataDir, "mcode.db"))
+	dbPath, err := filepath.Abs(filepath.Join(dataDir, "pigo.db"))
 	if err != nil {
 		return ""
 	}

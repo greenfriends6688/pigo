@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // DefaultMCPFoldThreshold 是工具折叠的默认阈值：单个服务过滤后的工具数严格大于它时才折叠。
@@ -39,7 +39,7 @@ func MCPToolPolicyPath(dataDir string) string {
 	return filepath.Join(dataDir, "mcp_tool_policy.json")
 }
 
-// ResolveMCPToolPolicyPath 按默认数据目录规则（MCODE_DATA 环境变量，其次 ~/.mcode）解析策略文件路径；
+// ResolveMCPToolPolicyPath 按默认数据目录规则（PIGO_DATA 环境变量，其次 ~/.mcode）解析策略文件路径；
 // 与 ScanMCP 使用的数据目录来源保持一致。
 func ResolveMCPToolPolicyPath() string {
 	dir := resolveDataDir(Options{})

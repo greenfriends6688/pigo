@@ -18,11 +18,11 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/agent/gate"
-	"mcode/internal/harness"
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/agent/gate"
+	"pigo/internal/harness"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
+	"pigo/internal/providers/loginenv"
 )
 
 var _ harness.Harness = (*Harness)(nil)
@@ -375,7 +375,7 @@ func buildMCPArgs(turn harness.Turn, approvalURL, approvalToken string, builtin 
 	}
 
 	if url, token, workdirHeader := builtin.Endpoint(turn); url != "" {
-		servers["mcode"] = mcpServerConfig{
+		servers["pigo"] = mcpServerConfig{
 			Type: "http",
 			URL:  url,
 			Headers: map[string]string{
@@ -383,12 +383,12 @@ func buildMCPArgs(turn harness.Turn, approvalURL, approvalToken string, builtin 
 			},
 		}
 		if workdirHeader {
-			servers["mcode"].Headers["X-Mcode-Workdir"] = turn.WorkDir
+			servers["pigo"].Headers["X-Mcode-Workdir"] = turn.WorkDir
 		}
 	}
 
 	for _, ep := range external {
-		if ep.Name == "mcode" || ep.Name == "mcode_approval" {
+		if ep.Name == "pigo" || ep.Name == "mcode_approval" {
 			continue
 		}
 		headers := make(map[string]string)

@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"bytes"
@@ -13,8 +13,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
-	"mcode/internal/config"
-	"mcode/resources"
+	"pigo/internal/config"
+	"pigo/resources"
 )
 
 // TrafficLightInset 是侧边栏隐藏时聊天标题栏为窗口交通灯预留的左边距（78pt）。

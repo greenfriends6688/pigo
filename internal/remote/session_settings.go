@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // ConciseRepliesPrompt 是开启简洁回复引导时注入的系统提示词，语义取自简洁回复策略并改写为中文。

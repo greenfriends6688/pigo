@@ -1,5 +1,5 @@
 // 工具输入解析和待办卡片。
-package mcodeui
+package pigoui
 
 import (
 	"encoding/json"

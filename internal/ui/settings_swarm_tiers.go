@@ -1,11 +1,11 @@
-package mcodeui
+package pigoui
 
 import (
 	"reflect"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // swarmTiersUIState 维护 Bee 档位编辑弹层与草稿状态。

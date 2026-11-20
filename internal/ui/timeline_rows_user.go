@@ -1,5 +1,5 @@
 // 用户消息及附件的渲染。
-package mcodeui
+package pigoui
 
 import (
 	"fmt"

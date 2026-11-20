@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // 会话导出（/export 命令）：把会话元数据与消息写成 Markdown、HTML 或 JSON 文件。

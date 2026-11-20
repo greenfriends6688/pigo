@@ -1,5 +1,5 @@
 // 助手消息与思考内容的渲染。
-package mcodeui
+package pigoui
 
 import (
 	"fmt"

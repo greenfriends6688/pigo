@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
+	"pigo/internal/config"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
 )
 
 // remoteSwarmExtras 把桌面端 Client 的 Swarm 能力适配为远程 Dispatcher 的扩展接口。

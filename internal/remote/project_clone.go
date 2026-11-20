@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/remote/wire"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/remote/wire"
 )
 
 // 远程克隆项目的宿主实现：与桌面端 internal/ui/github_clone.go 的 runGitClone 一致，

@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
@@ -47,7 +47,13 @@ func renderGoalDetailContent(c *ui.Context, s *chatState, ks *kanbanState) {
 	ui.Column(c.Key("kanban-goal-detail")).Label("kanban-goal-detail").Fill().Children(func() {
 		ui.Row(c.Key("kanban-goal-detail-header")).FillWidth().Padding(Space4, Space5).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, "目标详情").FontWeight(600).TextColor(ThemePrimaryText(c)).Grow(1)
-			IconButton(c.Key("kanban-goal-detail-close"), IconButtonProps{Icon: IconX(), Label: "关闭目标详情", Tooltip: "关闭目标详情", Variant: ButtonGhost, OnClick: func() { kanbanMu.Lock(); ks.goalDetailOpen = false; ks.cancelGoalID = ""; kanbanMu.Unlock(); s.invalidate() }})
+			IconButton(c.Key("kanban-goal-detail-close"), IconButtonProps{Icon: IconX(), Label: "关闭目标详情", Tooltip: "关闭目标详情", Variant: ButtonGhost, OnClick: func() {
+				kanbanMu.Lock()
+				ks.goalDetailOpen = false
+				ks.cancelGoalID = ""
+				kanbanMu.Unlock()
+				s.invalidate()
+			}})
 		})
 		if goal == nil {
 			ui.Text(c, "目标已不存在").TextColor(ThemeSecondaryText(c))

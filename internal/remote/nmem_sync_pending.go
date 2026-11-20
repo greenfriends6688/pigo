@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/store"
+	"pigo/internal/store"
 )
 
 const (

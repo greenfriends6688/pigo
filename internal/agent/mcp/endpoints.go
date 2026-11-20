@@ -1,6 +1,6 @@
 package mcp
 
-import "mcode/internal/harness"
+import "pigo/internal/harness"
 
 // Servers 组装本轮内置与外部 MCP 服务端点。
 func Servers(turn harness.Turn, builtin harness.BuiltinMCP, external []harness.MCPEndpoint) []Server {
@@ -10,10 +10,10 @@ func Servers(turn harness.Turn, builtin harness.BuiltinMCP, external []harness.M
 		if workdirHeader {
 			headers["X-Mcode-Workdir"] = turn.WorkDir
 		}
-		out = append(out, Server{Name: "mcode", URL: url, Token: token, Headers: headers, Builtin: true})
+		out = append(out, Server{Name: "pigo", URL: url, Token: token, Headers: headers, Builtin: true})
 	}
 	for _, endpoint := range external {
-		if endpoint.Name == "mcode" || endpoint.Name == "mcode_approval" {
+		if endpoint.Name == "pigo" || endpoint.Name == "mcode_approval" {
 			continue
 		}
 		headers := map[string]string{}

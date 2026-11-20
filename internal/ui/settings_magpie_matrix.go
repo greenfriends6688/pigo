@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"slices"
@@ -17,7 +17,7 @@ var magpieMatrixVersion atomic.Uint64
 
 // magpieBuiltinAgent 是内置引擎的 agent id：矩阵列始终存在且始终可勾选，
 // 没有安装状态，也没有 inject、global、off 的模式区分。
-const magpieBuiltinAgent = "mcode"
+const magpieBuiltinAgent = "pigo"
 
 // magpieMatrixAgents 是模型矩阵的列顺序：内置引擎固定在第一列。
 var magpieMatrixAgents = []string{magpieBuiltinAgent, "claude", "codex", "pi"}

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/procattr"
+	"pigo/internal/procattr"
 )
 
 // 登录态检测：claude 二进制存在不代表可用——没登录时 CLI 要等到真正发消息才在错误里报出来。

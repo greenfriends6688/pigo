@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"strconv"
@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // headerScriptsState 维护标题栏脚本菜单的交互状态，只在 UI 线程读写（按 chatState 附加）。

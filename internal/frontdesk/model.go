@@ -3,8 +3,8 @@ package frontdesk
 import (
 	"strings"
 
-	"mcode/internal/apisource"
-	"mcode/internal/config"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
 )
 
 // autoModel 是「自动」档解析出的模型：来源的默认模型，没有默认模型时取目录里第一个。

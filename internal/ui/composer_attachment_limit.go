@@ -1,9 +1,9 @@
-package mcodeui
+package pigoui
 
 import (
 	"sync"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 var (

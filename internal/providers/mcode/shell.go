@@ -5,9 +5,9 @@ import (
 	"sort"
 	"strings"
 
-	"mcode/internal/agent/session"
-	"mcode/internal/agent/shell"
-	"mcode/internal/harness"
+	"pigo/internal/agent/session"
+	"pigo/internal/agent/shell"
+	"pigo/internal/harness"
 )
 
 // DisplayName 返回 provider 展示名称；未配置时回落到 Kind。
@@ -18,7 +18,7 @@ func (h *Harness) DisplayName() string {
 	if h.opts.Kind != "" {
 		return string(h.opts.Kind)
 	}
-	return "mcode"
+	return "pigo"
 }
 
 // ModelIDs 返回该来源当前可选的模型；未配置回调时返回 nil。

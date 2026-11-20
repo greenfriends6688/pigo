@@ -18,13 +18,13 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/harness"
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
-	"mcode/internal/providers/acp"
-	"mcode/internal/providers/agy/accounts"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/redact"
+	"pigo/internal/harness"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
+	"pigo/internal/providers/acp"
+	"pigo/internal/providers/agy/accounts"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/redact"
 )
 
 var _ harness.Harness = (*Harness)(nil)

@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/agentconf"
-	"mcode/internal/harness"
+	"pigo/internal/agentconf"
+	"pigo/internal/harness"
 )
 
 // specRetention 为上游配置的保留时长：某端点超时未再出现时将被清理，
@@ -68,7 +68,7 @@ func injectionAllowed(server agentconf.MCPServer) bool {
 		return false
 	}
 	switch server.Agent {
-	case "claude", "codex", "custom", "mcode":
+	case "claude", "codex", "custom", "pigo":
 		return true
 	}
 	return false

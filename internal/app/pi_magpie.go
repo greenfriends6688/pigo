@@ -1,7 +1,7 @@
 package app
 
 // 本文件把 mcode 设置里的 Magpie 端点接给 pi：勾选了模型的端点按 pi 的 models.json
-// 形状经 MCODE_PI_MAGPIE 注入，桥扩展随 `-e` 加载；桥回传的实际路由账号用于在额度
+// 形状经 PIGO_PI_MAGPIE 注入，桥扩展随 `-e` 加载；桥回传的实际路由账号用于在额度
 // 窗口上标出当前在用的卡片。端点配置每次启动 pi / 取模型目录时重新读取，改完设置
 // 下一次就生效。apiKey 只随环境变量走，不进命令行参数。
 
@@ -15,13 +15,13 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/magpiecfg"
-	"mcode/internal/magpieinject"
-	"mcode/internal/providers/magpie"
-	"mcode/internal/providers/pi"
-	"mcode/internal/remote"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/config"
+	"pigo/internal/magpiecfg"
+	"pigo/internal/magpieinject"
+	"pigo/internal/providers/magpie"
+	"pigo/internal/providers/pi"
+	"pigo/internal/remote"
+	pigoui "pigo/internal/ui"
 )
 
 // piMagpieFetchTimeout 是读取 Magpie 模型目录与额度的超时：这两处都在交互路径上
@@ -99,7 +99,7 @@ func magpieSelectionModels(setting config.MagpieAgentConfig, endpointID string) 
 	return nil
 }
 
-// buildPiMagpieEnv 生成这一轮要注入 pi 的 MCODE_PI_MAGPIE 取值（[]PiProvider 的 JSON）。
+// buildPiMagpieEnv 生成这一轮要注入 pi 的 PIGO_PI_MAGPIE 取值（[]PiProvider 的 JSON）。
 // 只有 inject 模式才注入：global 由 pi 自己的 models.json 提供模型，off 是直连。
 // 只有可注入（有 key 且勾了模型）的端点参与；一个都没有时返回空串，表示本轮不注入、
 // pi 完全用它自己的配置。
@@ -332,7 +332,7 @@ type piMagpieQuotaReading struct {
 	// Name 是端点名，界面用作 provider 展示名。
 	Name string
 	// Windows 是各卡片的额度窗口。
-	Windows []mcodeui.ProviderQuotaWindow
+	Windows []pigoui.ProviderQuotaWindow
 	// Found 为 false 表示 providerID 映射不到有 key 的 Magpie 端点（线程用的是 pi 自带的 provider）。
 	Found bool
 }
@@ -368,7 +368,7 @@ func (c *Client) piMagpieQuotaReadingFor(ctx context.Context, providerID string)
 
 	// 会话落盘的 provider 会话 ID 由装配层注入的解析函数给出。
 	sessionID := ""
-	if threadID := mcodeui.QuotaThread(ctx); threadID != "" && c.agySessionForThread != nil {
+	if threadID := pigoui.QuotaThread(ctx); threadID != "" && c.agySessionForThread != nil {
 		sessionID = c.agySessionForThread(ctx, threadID)
 	}
 	model := c.magpieQuotaModel(ctx, "pi", target.endpoint.ID, target.providerID)
@@ -382,29 +382,29 @@ func (c *Client) piMagpieQuotaReadingFor(ctx context.Context, providerID string)
 // piMagpieQuota 读取某个 Magpie 端点的额度窗口。providerID 是 pi:<pi provider id> 里的
 // 那一段：映射不到有 key 的 Magpie 端点（线程用的是 pi 自带的 provider）时按未实现处理，
 // 界面据此不显示额度。
-func (c *Client) piMagpieQuota(ctx context.Context, providerID string) ([]mcodeui.ProviderQuotaWindow, error) {
+func (c *Client) piMagpieQuota(ctx context.Context, providerID string) ([]pigoui.ProviderQuotaWindow, error) {
 	reading, err := c.piMagpieQuotaReadingFor(ctx, providerID)
 	if err != nil {
 		return nil, err
 	}
 	if !reading.Found {
-		return nil, fmt.Errorf("ProviderQuota: %w", mcodeui.ErrNotImplemented)
+		return nil, fmt.Errorf("ProviderQuota: %w", pigoui.ErrNotImplemented)
 	}
 	return reading.Windows, nil
 }
 
 // PiMagpieEndpoints 列出当前配置里启用的 Magpie 端点、各端点可选的模型与已勾选模型。
 // 拉取失败的端点把错误写进 Err、Models 留空；没配 key 的端点不请求网关。
-func (c *Client) PiMagpieEndpoints(ctx context.Context) ([]mcodeui.PiMagpieEndpoint, error) {
+func (c *Client) PiMagpieEndpoints(ctx context.Context) ([]pigoui.PiMagpieEndpoint, error) {
 	return c.piMagpieEndpoints(ctx, magpie.FetchModels)
 }
 
 // RefreshPiMagpieEndpoints 与 PiMagpieEndpoints 相同，但绕过模型缓存重新向各端点读取；读取失败的端点同样把错误写进 Err。
-func (c *Client) RefreshPiMagpieEndpoints(ctx context.Context) ([]mcodeui.PiMagpieEndpoint, error) {
+func (c *Client) RefreshPiMagpieEndpoints(ctx context.Context) ([]pigoui.PiMagpieEndpoint, error) {
 	return c.piMagpieEndpoints(ctx, magpie.RefreshModels)
 }
 
-func (c *Client) piMagpieEndpoints(ctx context.Context, fetch func(context.Context, string, string) ([]magpie.Model, error)) ([]mcodeui.PiMagpieEndpoint, error) {
+func (c *Client) piMagpieEndpoints(ctx context.Context, fetch func(context.Context, string, string) ([]magpie.Model, error)) ([]pigoui.PiMagpieEndpoint, error) {
 	cfg, ok := c.loadConfig()
 	if !ok {
 		return nil, errors.New("dataDir 未初始化")
@@ -415,9 +415,9 @@ func (c *Client) piMagpieEndpoints(ctx context.Context, fetch func(context.Conte
 
 	// 设置页要看到全部启用端点以便挑选模型，因此这里不按 pi 勾选过滤。
 	targets := piMagpieAllTargets(cfg, secrets)
-	res := make([]mcodeui.PiMagpieEndpoint, 0, len(targets))
+	res := make([]pigoui.PiMagpieEndpoint, 0, len(targets))
 	for _, target := range targets {
-		ep := mcodeui.PiMagpieEndpoint{
+		ep := pigoui.PiMagpieEndpoint{
 			ID:         target.endpoint.ID,
 			Name:       target.endpoint.Name,
 			ProviderID: target.providerID,
@@ -436,9 +436,9 @@ func (c *Client) piMagpieEndpoints(ctx context.Context, fetch func(context.Conte
 			res = append(res, ep)
 			continue
 		}
-		ep.Models = make([]mcodeui.PiMagpieModel, 0, len(models))
+		ep.Models = make([]pigoui.PiMagpieModel, 0, len(models))
 		for _, m := range models {
-			ep.Models = append(ep.Models, mcodeui.PiMagpieModel{ID: m.ID, Name: magpie.ShortName(m)})
+			ep.Models = append(ep.Models, pigoui.PiMagpieModel{ID: m.ID, Name: magpie.ShortName(m)})
 		}
 		res = append(res, ep)
 	}

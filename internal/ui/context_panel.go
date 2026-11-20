@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"errors"
@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/projctx"
+	"pigo/internal/projctx"
 
 	"github.com/egoist/mygo/ui"
 )

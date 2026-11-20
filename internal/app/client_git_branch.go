@@ -3,7 +3,7 @@ package app
 import (
 	"context"
 
-	"mcode/internal/git"
+	"pigo/internal/git"
 )
 
 func (c *Client) GitBranches(ctx context.Context, threadID string) ([]git.BranchInfo, error) {

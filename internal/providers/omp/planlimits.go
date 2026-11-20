@@ -21,9 +21,9 @@ import (
 	"time"
 	"unicode"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/credits"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/credits"
+	"pigo/internal/providers/loginenv"
 )
 
 const (

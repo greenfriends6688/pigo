@@ -1,14 +1,14 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
 	"errors"
 	"time"
 
-	"mcode/internal/agentconf"
-	"mcode/internal/config"
-	"mcode/internal/providers/agy/accounts"
-	"mcode/internal/providers/multiaccount"
+	"pigo/internal/agentconf"
+	"pigo/internal/config"
+	"pigo/internal/providers/agy/accounts"
+	"pigo/internal/providers/multiaccount"
 )
 
 // Project 表示项目元数据。
@@ -25,7 +25,7 @@ type ContextDoc struct {
 }
 
 // ErrContextConflict 表示保存时 CAS 哈希不一致。
-var ErrContextConflict = errors.New("mcodeui: context doc conflict")
+var ErrContextConflict = errors.New("pigoui: context doc conflict")
 
 // MemoryProposal 是一条记忆提议：先落在本地收件箱，用户确认后才写入 Nowledge Mem。
 // 字段与 store.MemoryProposal 一致；Source 取 agent / distill / user，Status 取 pending / accepted / rejected。
@@ -880,7 +880,7 @@ type ProviderQuotaWindow struct {
 	Label       string
 	UsedPercent float64
 	ResetsAt    time.Time
-	Account string
+	Account     string
 	// AccountID 是 agy 账号 ID，供会话指定账号使用；其它 provider 为空。
 	AccountID string
 	// Active 表示这是后端认定新会话当前会用到的账号。

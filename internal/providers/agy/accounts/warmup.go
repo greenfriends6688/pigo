@@ -10,7 +10,7 @@ import (
 	"os"
 	"time"
 
-	"mcode/internal/providers/agy/quota"
+	"pigo/internal/providers/agy/quota"
 )
 
 // Warmup 统一的预热入口：

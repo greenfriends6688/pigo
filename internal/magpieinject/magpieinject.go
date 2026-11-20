@@ -10,15 +10,15 @@ import (
 	"net/url"
 	"strings"
 
-	"mcode/internal/config"
-	"mcode/internal/providers/magpie"
+	"pigo/internal/config"
+	"pigo/internal/providers/magpie"
 )
 
 // Target 是一个可注入的 Magpie 端点。
 type Target struct {
 	// Endpoint 是端点 ID，也是桥回传路由时用来对回配置的键。
 	Endpoint string
-	// BaseURL 是归一化后的 /v1 地址，与 MCODE_PI_MAGPIE 的 baseUrl 一致。
+	// BaseURL 是归一化后的 /v1 地址，与 PIGO_PI_MAGPIE 的 baseUrl 一致。
 	BaseURL string
 	APIKey  string
 	// ProviderID 是注入后模型 ID 的前缀。

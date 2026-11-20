@@ -1,6 +1,6 @@
 package backup
 
-import "mcode/internal/config"
+import "pigo/internal/config"
 
 var SecretStoreFor = func(service string) config.SecretStore {
 	return config.NewSecretStore(service)

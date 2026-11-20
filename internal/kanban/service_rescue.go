@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"mcode/internal/store"
+	"pigo/internal/store"
 )
 
 // ErrNudgeUnsupported 表示驱动不支持向运行中的会话追加消息，无法执行「提醒 Agent」。

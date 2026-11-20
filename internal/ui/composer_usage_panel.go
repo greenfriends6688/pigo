@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 	"unicode"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/providers/agy/quota"
+	"pigo/internal/providers/agy/quota"
 )
 
 var usagePanelNow = time.Now
@@ -166,7 +166,7 @@ func threadQuotaProvider(th *Thread) string {
 	if th == nil {
 		return ""
 	}
-	if th.Provider == "pi" || th.Provider == "mcode" {
+	if th.Provider == "pi" || th.Provider == "pigo" {
 		if model := strings.TrimSpace(th.Model); model != "" {
 			if head, _, ok := strings.Cut(model, "/"); ok && head != "" {
 				return th.Provider + ":" + head

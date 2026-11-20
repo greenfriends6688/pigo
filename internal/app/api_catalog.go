@@ -3,11 +3,11 @@ package app
 import (
 	"strings"
 
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/magpieinject"
-	"mcode/internal/providers/magpie"
-	"mcode/internal/remote/wire"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/magpieinject"
+	"pigo/internal/providers/magpie"
+	"pigo/internal/remote/wire"
 )
 
 // apiSourceCatalog 返回当前启用来源的模型目录。

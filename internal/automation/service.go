@@ -12,12 +12,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"mcode/internal/agent/gate"
-	"mcode/internal/harness"
-	"mcode/internal/kanban"
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/store"
+	"pigo/internal/agent/gate"
+	"pigo/internal/harness"
+	"pigo/internal/kanban"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/store"
 )
 
 // Options 配置自动化服务所需的外部依赖。

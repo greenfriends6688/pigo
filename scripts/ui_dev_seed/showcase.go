@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"mcode/internal/store"
-	"mcode/internal/swarm"
+	"pigo/internal/store"
+	"pigo/internal/swarm"
 )
 
 const showcaseClaude = "claude-opus-5-5"

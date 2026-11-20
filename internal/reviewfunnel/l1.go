@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/reviewcheck"
+	"pigo/internal/reviewcheck"
 )
 
 // Change 是 L1 分级使用的一条改动文件记录。

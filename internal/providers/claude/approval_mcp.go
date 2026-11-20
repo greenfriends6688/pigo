@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 var approvalKeepaliveInterval = 15 * time.Second
@@ -219,7 +219,7 @@ func (s *approvalServer) handleMCP(w http.ResponseWriter, r *http.Request) {
 				"tools": map[string]any{},
 			},
 			"serverInfo": map[string]any{
-				"name":    "mcode",
+				"name":    "pigo",
 				"version": "0.1.0",
 			},
 		}

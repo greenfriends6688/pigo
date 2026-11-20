@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"mcode/internal/fsutil"
-	"mcode/internal/procattr"
+	"pigo/internal/fsutil"
+	"pigo/internal/procattr"
 )
 
 // macOnlyLinks 是只在 macOS 上存在的宿主配置项，Windows 上没有共享意义。

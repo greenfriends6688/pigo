@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // app.update.install 会让桌面端下载更新并重启，远程连接会因此断开。

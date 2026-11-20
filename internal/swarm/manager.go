@@ -16,14 +16,14 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/git"
-	"mcode/internal/harness"
-	"mcode/internal/kanban"
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/reviewcheck"
-	"mcode/internal/store"
+	"pigo/internal/config"
+	"pigo/internal/git"
+	"pigo/internal/harness"
+	"pigo/internal/kanban"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/reviewcheck"
+	"pigo/internal/store"
 )
 
 // NoticePrefix 是 mcode 以 user 消息下发给主代理的系统通知前缀。
@@ -6201,7 +6201,7 @@ func (m *Manager) isBeeCopyPath(value string) bool {
 	}
 	parts := strings.Split(path.Clean(strings.ReplaceAll(value, `\`, "/")), "/")
 	for i := 0; i+3 < len(parts); i++ {
-		if parts[i] == ".mcode" && parts[i+1] == "worktrees" && parts[i+2] == "swarm" {
+		if parts[i] == ".pigo" && parts[i+1] == "worktrees" && parts[i+2] == "swarm" {
 			return true
 		}
 	}

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // Snapshot 保存工作区文件的内容与存在性，不修改索引。

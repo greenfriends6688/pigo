@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/procutil"
+	"pigo/internal/procutil"
 )
 
 var setProcessGroup = procutil.SetProcessGroup

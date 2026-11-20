@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"errors"
@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"

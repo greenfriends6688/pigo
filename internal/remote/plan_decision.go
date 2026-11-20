@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // ThreadMessageKindPlanDecision 是计划裁决记录消息的类型标识。

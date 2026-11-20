@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // 快捷回复页维护输入框上方那排按钮的标题与正文。

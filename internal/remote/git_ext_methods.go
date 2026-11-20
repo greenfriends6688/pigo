@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/git"
-	"mcode/internal/remote/wire"
+	"pigo/internal/git"
+	"pigo/internal/remote/wire"
 )
 
 // 远程 git 扩展方法：分文件提交、贮藏管理、PR/MR 只读查看与 Git 写操作。

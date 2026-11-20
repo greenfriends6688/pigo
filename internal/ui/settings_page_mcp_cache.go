@@ -1,11 +1,11 @@
-package mcodeui
+package pigoui
 
 import (
 	"strings"
 	"sync"
 	"time"
 
-	"mcode/internal/agentconf"
+	"pigo/internal/agentconf"
 )
 
 // 本文件集中放置 MCP 设置页在逐帧渲染路径上用来「算一次、用很多帧」的缓存：
@@ -108,7 +108,7 @@ func buildMCPCatalogPlan(query string, servers []agentconf.MCPServer, serversKey
 
 	savedServers := make(map[string]agentconf.MCPServer, len(servers))
 	for _, srv := range servers {
-		if strings.EqualFold(srv.Agent, "custom") || strings.EqualFold(srv.Agent, "mcode") {
+		if strings.EqualFold(srv.Agent, "custom") || strings.EqualFold(srv.Agent, "pigo") {
 			savedServers[mcpCatalogNormalizeName(srv.Name)] = srv
 		}
 	}

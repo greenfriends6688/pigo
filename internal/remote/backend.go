@@ -3,7 +3,7 @@ package remote
 import (
 	"context"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // Backend 定义远程服务后端逻辑接口。

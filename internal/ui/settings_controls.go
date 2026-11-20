@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"math"
@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // bind 把配置字段绑定成控件需要的读写能力：指针字段遇 nil 返回默认值，

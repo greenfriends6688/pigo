@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // SessionAlertKind 表示会话提醒的类别。

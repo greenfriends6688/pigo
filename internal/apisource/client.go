@@ -3,8 +3,8 @@ package apisource
 import (
 	"strings"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/magpieinject"
+	"pigo/internal/agent/llm"
+	"pigo/internal/magpieinject"
 )
 
 // IsClaudeModel 判断模型名称是否包含 claude。

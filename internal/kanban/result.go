@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"mcode/internal/agent/gate"
+	"pigo/internal/agent/gate"
 )
 
 type ResultStatus string

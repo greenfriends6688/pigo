@@ -15,40 +15,40 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/agentconf"
-	"mcode/internal/apisource"
-	"mcode/internal/attention"
-	"mcode/internal/automation"
-	"mcode/internal/backup"
-	"mcode/internal/config"
-	"mcode/internal/git"
-	"mcode/internal/harness"
-	"mcode/internal/harness/policy"
-	"mcode/internal/kanban"
-	"mcode/internal/localmem"
-	"mcode/internal/magpiecfg"
-	"mcode/internal/mcp"
-	"mcode/internal/modelsdev"
-	"mcode/internal/nmem"
-	"mcode/internal/projctx"
-	"mcode/internal/providers/acp"
-	"mcode/internal/providers/agy"
-	"mcode/internal/providers/agy/accounts"
-	"mcode/internal/providers/claude"
-	"mcode/internal/providers/codex"
-	"mcode/internal/providers/commandcode"
-	"mcode/internal/providers/copilot"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/providers/omp"
-	"mcode/internal/providers/pi"
-	"mcode/internal/remote"
-	"mcode/internal/remote/wire"
-	"mcode/internal/startuptrace"
-	"mcode/internal/store"
-	"mcode/internal/swarm"
-	"mcode/internal/textgen"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/agent/llm"
+	"pigo/internal/agentconf"
+	"pigo/internal/apisource"
+	"pigo/internal/attention"
+	"pigo/internal/automation"
+	"pigo/internal/backup"
+	"pigo/internal/config"
+	"pigo/internal/git"
+	"pigo/internal/harness"
+	"pigo/internal/harness/policy"
+	"pigo/internal/kanban"
+	"pigo/internal/localmem"
+	"pigo/internal/magpiecfg"
+	"pigo/internal/mcp"
+	"pigo/internal/modelsdev"
+	"pigo/internal/nmem"
+	"pigo/internal/projctx"
+	"pigo/internal/providers/acp"
+	"pigo/internal/providers/agy"
+	"pigo/internal/providers/agy/accounts"
+	"pigo/internal/providers/claude"
+	"pigo/internal/providers/codex"
+	"pigo/internal/providers/commandcode"
+	"pigo/internal/providers/copilot"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/providers/omp"
+	"pigo/internal/providers/pi"
+	"pigo/internal/remote"
+	"pigo/internal/remote/wire"
+	"pigo/internal/startuptrace"
+	"pigo/internal/store"
+	"pigo/internal/swarm"
+	"pigo/internal/textgen"
+	pigoui "pigo/internal/ui"
 )
 
 var _ agy.Router = (*accounts.Manager)(nil)
@@ -228,7 +228,7 @@ func (a *App) Close() error {
 	if a.backend != nil {
 		a.backend.Close()
 	}
-	// 日志最后关闭：store 关闭过程中打的日志仍写进 mcode.log。
+	// 日志最后关闭：store 关闭过程中打的日志仍写进 pigo.log。
 	var closeErr error
 	if a.store != nil {
 		closeErr = a.store.Close()
@@ -413,7 +413,7 @@ func Open(opts Options) (*App, error) {
 		}()
 	}
 
-	dbPath := filepath.Join(opts.DataDir, "mcode.db")
+	dbPath := filepath.Join(opts.DataDir, "pigo.db")
 	// 首次切增量 auto_vacuum 要整库重写一次，打开前先用 VACUUM INTO 完成并上报字节进度；
 	// 失败只记日志，打开后 EnsureIncrementalAutoVacuum 还会原地 VACUUM 兜底。
 	var compactProgress func(done, total int64)
@@ -490,7 +490,7 @@ func Open(opts Options) (*App, error) {
 	var swarmPipeline *swarm.Pipeline
 	var swarmMgr *swarm.Manager
 	var swarmRestored bool
-	secrets := config.NewSecretStore("mcode")
+	secrets := config.NewSecretStore("pigo")
 	if gitRunner != nil {
 		describe := func(ctx context.Context, diff string) (string, error) {
 			cfg, err := config.Load(opts.DataDir)
@@ -533,7 +533,7 @@ func Open(opts Options) (*App, error) {
 					return provider, model
 				}
 				config.ApplyEnv(&cfg, os.LookupEnv)
-				provider, model, _ = apisource.NormalizeBeeModel(cfg, config.NewSecretStore("mcode"), provider, model)
+				provider, model, _ = apisource.NormalizeBeeModel(cfg, config.NewSecretStore("pigo"), provider, model)
 				return provider, model
 			},
 			DefaultBeeSource: func(lead swarm.ThreadContext) (string, string, error) {
@@ -542,7 +542,7 @@ func Open(opts Options) (*App, error) {
 					return "", "", err
 				}
 				config.ApplyEnv(&cfg, os.LookupEnv)
-				return defaultBeeSource(cfg, config.NewSecretStore("mcode"), lead)
+				return defaultBeeSource(cfg, config.NewSecretStore("pigo"), lead)
 			},
 			ThreadContext: func(leadThreadID string) swarm.ThreadContext {
 				msg, pairID, tiers, beeProvider, beeModel, beeEffort := backend.SwarmThreadContext(leadThreadID)
@@ -963,7 +963,7 @@ func Open(opts Options) (*App, error) {
 		}
 	}
 
-	if err := migrateLegacyMagpieEndpoints(opts.DataDir, &cfg, config.NewSecretStore("mcode")); err != nil {
+	if err := migrateLegacyMagpieEndpoints(opts.DataDir, &cfg, config.NewSecretStore("pigo")); err != nil {
 		log.Printf("failed to migrate legacy magpie endpoints: %v", err)
 	}
 	if err := migrateMagpieRoutingV1(opts.DataDir, &cfg); err != nil {
@@ -1087,7 +1087,7 @@ func Open(opts Options) (*App, error) {
 			config.ApplyEnv(&loaded, os.LookupEnv)
 			c = loaded
 		}
-		return mcodeui.ProviderEnabledMap(c)
+		return pigoui.ProviderEnabledMap(c)
 	})
 
 	// 远程端新建会话的默认草稿沿用桌面的模型记忆与编排选择。
@@ -1377,7 +1377,7 @@ func Open(opts Options) (*App, error) {
 	updateCtx, updateCancel := context.WithCancel(context.Background())
 	client.updateChecker.Start(updateCtx, 6*time.Hour)
 	// 待处理事件（收件箱）：会话、看板、自动化、bee 四类事件源都在这里接入，
-	// 界面层用 client.(mcodeui.AttentionClient) 读取，未实现该接口时不显示收件箱。
+	// 界面层用 client.(pigoui.AttentionClient) 读取，未实现该接口时不显示收件箱。
 	attentionSvc = attention.New(dbStore, attention.Options{})
 	client.SetAttention(attentionSvc)
 	attentionSrc = newAttentionWiring(attentionWiringOptions{
@@ -1651,7 +1651,7 @@ func getAppDataDir() string {
 	if appDataDir != "" {
 		return appDataDir
 	}
-	return os.Getenv("MCODE_DATA")
+	return os.Getenv("PIGO_DATA")
 }
 
 // gateExtensions 缓存启动时写出的门禁扩展。omp 与 pi 都只在加载了门禁扩展（`-e`）
@@ -2093,7 +2093,7 @@ func buildExtraHarnesses(cfg config.Config, secrets config.SecretStore, mcpInjec
 // 返回 agy 的账号管理器与 harness（未启用或初始化失败时为 nil），供调用方按需把 agy 设为默认 provider。
 func registerExtraProviders(backend *remote.MemoryBackend, cfg config.Config, dataDir string, agyOpts accounts.Options, mcpInjection providerMCP) (*accounts.Manager, harness.Harness) {
 	setAppDataDir(dataDir)
-	secrets := config.NewSecretStore("mcode")
+	secrets := config.NewSecretStore("pigo")
 
 	for _, a := range acp.Agents() {
 		pCfg, ok := cfg.Providers.ACP[string(a)]
@@ -2242,8 +2242,8 @@ func remoteDraftDefaults(c config.Config) wire.ComposerDraftDefaults {
 	}
 	model, effort := "", ""
 	fast := false
-	enabled := mcodeui.ProviderEnabledMap(c)
-	if last, ok := mcodeui.LoadLastModelSelection(); ok && last.Provider != "" && draftProviderEnabled(enabled, last.Provider) && draftModelAllowed(c, last.Provider, last.Model) {
+	enabled := pigoui.ProviderEnabledMap(c)
+	if last, ok := pigoui.LoadLastModelSelection(); ok && last.Provider != "" && draftProviderEnabled(enabled, last.Provider) && draftModelAllowed(c, last.Provider, last.Model) {
 		provider, model, effort, fast = last.Provider, last.Model, last.Effort, last.Fast
 	}
 	if model == "" {
@@ -2251,7 +2251,7 @@ func remoteDraftDefaults(c config.Config) wire.ComposerDraftDefaults {
 	}
 
 	beesProvider, beesModel, beesEffort := "", "", ""
-	lastSwarm := mcodeui.LoadLastSwarmSelection()
+	lastSwarm := pigoui.LoadLastSwarmSelection()
 	if h := lastSwarm.Bees; h != nil {
 		followsLead := h.Provider == "" && h.Model == ""
 		if followsLead || (draftProviderEnabled(enabled, h.Provider) && draftModelAllowed(c, h.Provider, h.Model)) {
@@ -2283,7 +2283,7 @@ func remoteDraftDefaults(c config.Config) wire.ComposerDraftDefaults {
 // 子代理三字段任一非 nil 时整组写入（空串表示跟随主导）；编排开关非 nil 时写开关。
 func rememberRemoteSelection(p wire.ProvidersRememberSelectionParams) {
 	if provider, model := derefDraftString(p.Provider), derefDraftString(p.Model); provider != "" && model != "" {
-		mcodeui.SaveLastModelSelection(mcodeui.ModelSelection{
+		pigoui.SaveLastModelSelection(pigoui.ModelSelection{
 			Provider: provider,
 			Model:    model,
 			Effort:   derefDraftString(p.Effort),
@@ -2291,14 +2291,14 @@ func rememberRemoteSelection(p wire.ProvidersRememberSelectionParams) {
 		})
 	}
 	if p.SwarmBeesProvider != nil || p.SwarmBeesModel != nil || p.SwarmBeesEffort != nil {
-		mcodeui.RememberSwarmBees(
+		pigoui.RememberSwarmBees(
 			derefDraftString(p.SwarmBeesProvider),
 			derefDraftString(p.SwarmBeesModel),
 			derefDraftString(p.SwarmBeesEffort),
 		)
 	}
 	if p.SwarmEnabled != nil {
-		mcodeui.RememberSwarmEnabled(*p.SwarmEnabled)
+		pigoui.RememberSwarmEnabled(*p.SwarmEnabled)
 	}
 }
 

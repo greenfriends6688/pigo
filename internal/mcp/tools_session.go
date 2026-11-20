@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/store"
+	"pigo/internal/store"
 )
 
 func (r *Registry) registerSessionTools(s *Server) {

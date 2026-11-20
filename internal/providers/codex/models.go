@@ -15,10 +15,10 @@ import (
 	"syscall"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/providers/modelcache"
-	"mcode/internal/startuptrace"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/providers/modelcache"
+	"pigo/internal/startuptrace"
 )
 
 // Model 表示 Codex 提供者导出的模型配置与推理能力信息。

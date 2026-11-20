@@ -1,5 +1,5 @@
 // 系统提示与轮次完成信息。
-package mcodeui
+package pigoui
 
 import (
 	"fmt"

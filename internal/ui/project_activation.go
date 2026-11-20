@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 // 项目激活状态：按项目 ID 记录覆盖值，缺省跟随全局默认。
 // mcode 没有全局开关，因此默认视为激活（active=true）；覆盖表随 ui-state.json 持久化，

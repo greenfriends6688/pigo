@@ -19,7 +19,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 const hookPythonScriptTemplate = `#!/usr/bin/env python3

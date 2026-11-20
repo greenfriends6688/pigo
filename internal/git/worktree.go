@@ -78,7 +78,7 @@ func (r *Runner) WorktreeAdd(ctx context.Context, root, path, branch, base strin
 		return fmt.Errorf("worktree path must be absolute: %s", path)
 	}
 
-	if pathUnderBase(path, filepath.Join(root, ".mcode", "worktrees")) {
+	if pathUnderBase(path, filepath.Join(root, ".pigo", "worktrees")) {
 		EnsureGitExclude(root, "/.mcode/worktrees/")
 	}
 

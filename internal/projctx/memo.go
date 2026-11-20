@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // InboxItem 描述收集箱中的一条备忘录。

@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/providers/magpie"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/config"
+	"pigo/internal/providers/magpie"
+	pigoui "pigo/internal/ui"
 )
 
 // personaNone 是「不使用人设」的标签值：带上它才能把会话历史里残留的旧人设覆盖掉。
@@ -92,7 +92,7 @@ func magpieEndpointBaseURL(rawBaseURL string) string {
 // 只有 provider 为 pi、mcode 或 pi:<provider id> 时第二个返回值才为 true。
 // mcode 与 pi 共用模型串格式（Magpie 的 provider id + "/" + 模型 ID），因此同一套解析适用。
 func piProviderIDFromModel(provider, model string) (string, bool) {
-	if provider != "pi" && provider != "mcode" && !strings.HasPrefix(provider, "pi:") {
+	if provider != "pi" && provider != "pigo" && !strings.HasPrefix(provider, "pi:") {
 		return "", false
 	}
 	if head, _, ok := strings.Cut(strings.TrimSpace(model), "/"); ok && head != "" {
@@ -155,7 +155,7 @@ func personaWebKey(secrets config.SecretStore, endpointID string) string {
 
 // MagpiePersonas 列出 provider/model 对应 Magpie 端点的人设。
 // 不是 Magpie 端点、读不到来源或插件没启用时返回空列表与 nil：界面据此隐藏人设切换。
-func (c *Client) MagpiePersonas(ctx context.Context, provider, model string) ([]mcodeui.MagpiePersona, error) {
+func (c *Client) MagpiePersonas(ctx context.Context, provider, model string) ([]pigoui.MagpiePersona, error) {
 	cfg, ok := c.loadConfig()
 	if !ok {
 		return nil, nil
@@ -171,9 +171,9 @@ func (c *Client) MagpiePersonas(ctx context.Context, provider, model string) ([]
 	if len(personas) == 0 {
 		return nil, nil
 	}
-	res := make([]mcodeui.MagpiePersona, 0, len(personas))
+	res := make([]pigoui.MagpiePersona, 0, len(personas))
 	for _, p := range personas {
-		res = append(res, mcodeui.MagpiePersona{ID: p.ID, Name: p.Name, Description: p.Description})
+		res = append(res, pigoui.MagpiePersona{ID: p.ID, Name: p.Name, Description: p.Description})
 	}
 	return res, nil
 }
@@ -181,10 +181,10 @@ func (c *Client) MagpiePersonas(ctx context.Context, provider, model string) ([]
 // TestMagpiePersonas 测试一份（可能还没保存的）Magpie 端点的人设来源，供设置页的
 // 「测试」按钮用。webKey 为空且端点 ID 对应已保存端点时回落读密钥库里已保存的密钥。
 // 返回的 Message 是给用户看的中文文案，失败时是已脱敏的原因，不含密钥与带 k= 的地址。
-func (c *Client) TestMagpiePersonas(ctx context.Context, ep mcodeui.CustomEndpoint, webKey string) (mcodeui.PersonaSourceTestResult, error) {
+func (c *Client) TestMagpiePersonas(ctx context.Context, ep pigoui.CustomEndpoint, webKey string) (pigoui.PersonaSourceTestResult, error) {
 	webURL, err := normalizePersonaWebURL(ep.PersonaWebURL)
 	if err != nil {
-		return mcodeui.PersonaSourceTestResult{}, err
+		return pigoui.PersonaSourceTestResult{}, err
 	}
 	endpointID := strings.TrimSpace(ep.ID)
 	c.providersMu.Lock()
@@ -201,14 +201,14 @@ func (c *Client) TestMagpiePersonas(ctx context.Context, ep mcodeui.CustomEndpoi
 		magpie.InvalidatePersonaCache(magpie.PersonaCacheKey(endpointID, webURL))
 		personas, err := magpie.ReadWebPersonas(ctx, "", webURL, func() string { return key })
 		if err != nil {
-			return mcodeui.PersonaSourceTestResult{Source: "web", Message: err.Error()}, nil
+			return pigoui.PersonaSourceTestResult{Source: "web", Message: err.Error()}, nil
 		}
 		if len(personas) == 0 {
-			return mcodeui.PersonaSourceTestResult{
+			return pigoui.PersonaSourceTestResult{
 				OK: true, Source: "web", Message: "magpie 上 persona-rules 未启用或不存在",
 			}, nil
 		}
-		return mcodeui.PersonaSourceTestResult{
+		return pigoui.PersonaSourceTestResult{
 			OK:      true,
 			Source:  "web",
 			Count:   len(personas),
@@ -219,9 +219,9 @@ func (c *Client) TestMagpiePersonas(ctx context.Context, ep mcodeui.CustomEndpoi
 	if manual := strings.TrimSpace(ep.PersonasJSON); manual != "" {
 		personas, err := magpie.ParsePersonasJSON(manual)
 		if err != nil {
-			return mcodeui.PersonaSourceTestResult{Source: "manual", Message: err.Error()}, nil
+			return pigoui.PersonaSourceTestResult{Source: "manual", Message: err.Error()}, nil
 		}
-		return mcodeui.PersonaSourceTestResult{
+		return pigoui.PersonaSourceTestResult{
 			OK:      true,
 			Source:  "manual",
 			Count:   len(personas),
@@ -234,14 +234,14 @@ func (c *Client) TestMagpiePersonas(ctx context.Context, ep mcodeui.CustomEndpoi
 	if magpie.IsLocalGateway(baseURL) {
 		personas, err := magpie.ReadPersonas(baseURL)
 		if err != nil {
-			return mcodeui.PersonaSourceTestResult{Source: "local", Message: err.Error()}, nil
+			return pigoui.PersonaSourceTestResult{Source: "local", Message: err.Error()}, nil
 		}
 		if len(personas) == 0 {
-			return mcodeui.PersonaSourceTestResult{
+			return pigoui.PersonaSourceTestResult{
 				OK: true, Source: "local", Message: "本机 magpie 上 persona-rules 未启用或不存在",
 			}, nil
 		}
-		return mcodeui.PersonaSourceTestResult{
+		return pigoui.PersonaSourceTestResult{
 			OK:      true,
 			Source:  "local",
 			Count:   len(personas),
@@ -249,7 +249,7 @@ func (c *Client) TestMagpiePersonas(ctx context.Context, ep mcodeui.CustomEndpoi
 		}, nil
 	}
 
-	return mcodeui.PersonaSourceTestResult{Message: "未配置人设来源"}, nil
+	return pigoui.PersonaSourceTestResult{Message: "未配置人设来源"}, nil
 }
 
 // personaTagFor 返回放在 prompt 最前面的标签前缀（含结尾的两个换行）。

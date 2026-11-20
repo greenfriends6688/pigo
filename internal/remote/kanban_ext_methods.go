@@ -6,9 +6,9 @@ import (
 	"errors"
 	"strings"
 
-	"mcode/internal/kanban"
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/kanban"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 // 本文件把桌面端看板卡片的「编辑」、「删除」与「救援」开放给远程客户端：

@@ -3,9 +3,9 @@ package frontdesk
 import (
 	"errors"
 
-	"mcode/internal/agent/llm"
-	"mcode/internal/apisource"
-	"mcode/internal/config"
+	"pigo/internal/agent/llm"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
 )
 
 // ErrNoModel 表示没有可用的前台模型。

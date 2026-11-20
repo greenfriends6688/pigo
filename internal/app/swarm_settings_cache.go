@@ -4,8 +4,8 @@ import (
 	"os"
 	"sync"
 
-	"mcode/internal/config"
-	"mcode/internal/swarm"
+	"pigo/internal/config"
+	"pigo/internal/swarm"
 )
 
 // newCachedSwarmSettings 缓存文件未变时的设置，避免热路径逐线程调用时重复解析 config.json。

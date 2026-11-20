@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
@@ -12,7 +12,7 @@ import (
 
 	"github.com/egoist/mygo/ui/markdown/parser"
 
-	"mcode/internal/fsutil"
+	"pigo/internal/fsutil"
 )
 
 // inlinePathSuffix 匹配行内代码路径末尾的行号定位后缀。

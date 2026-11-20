@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/apisource"
-	"mcode/internal/config"
-	"mcode/internal/harness"
-	"mcode/internal/providers/magpie"
-	"mcode/internal/remote"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/apisource"
+	"pigo/internal/config"
+	"pigo/internal/harness"
+	"pigo/internal/providers/magpie"
+	"pigo/internal/remote"
+	pigoui "pigo/internal/ui"
 )
 
 // customEndpointTestTimeout 是连通性测试的超时时长，包级变量便于单元测试中缩短。
@@ -71,7 +71,7 @@ func (c *Client) SetProviderMCP(mcp providerMCP) {
 }
 
 // CustomEndpoints 读取当前配置中的全部自定义端点，并附加密钥是否存在标记。
-func (c *Client) CustomEndpoints(ctx context.Context) ([]mcodeui.CustomEndpoint, error) {
+func (c *Client) CustomEndpoints(ctx context.Context) ([]pigoui.CustomEndpoint, error) {
 	c.providersMu.Lock()
 	dataDir := c.dataDir
 	secrets := c.secrets
@@ -82,7 +82,7 @@ func (c *Client) CustomEndpoints(ctx context.Context) ([]mcodeui.CustomEndpoint,
 		return nil, fmt.Errorf("load config: %w", err)
 	}
 
-	res := make([]mcodeui.CustomEndpoint, 0, len(cfg.Providers.Custom))
+	res := make([]pigoui.CustomEndpoint, 0, len(cfg.Providers.Custom))
 	for _, ep := range cfg.Providers.Custom {
 		hasKey := false
 		hasWebKey := false
@@ -102,7 +102,7 @@ func (c *Client) CustomEndpoints(ctx context.Context) ([]mcodeui.CustomEndpoint,
 			quotaProviders = make([]string, len(ep.QuotaProviders))
 			copy(quotaProviders, ep.QuotaProviders)
 		}
-		res = append(res, mcodeui.CustomEndpoint{
+		res = append(res, pigoui.CustomEndpoint{
 			ID:             ep.ID,
 			Name:           ep.Name,
 			BaseURL:        ep.BaseURL,
@@ -123,7 +123,7 @@ func (c *Client) CustomEndpoints(ctx context.Context) ([]mcodeui.CustomEndpoint,
 // SaveCustomEndpoint 保存或更新自定义端点；持久化配置与凭据并同步更新运行时 Provider 注册。
 // webKey 为空串表示保留已保存的 web 管理密钥，非空表示覆盖；ep.PersonaWebURL 为空串表示
 // 不再使用 web 人设源，同时删掉已保存的 web 管理密钥。
-func (c *Client) SaveCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoint, apiKey, webKey string) (mcodeui.CustomEndpoint, error) {
+func (c *Client) SaveCustomEndpoint(ctx context.Context, ep pigoui.CustomEndpoint, apiKey, webKey string) (pigoui.CustomEndpoint, error) {
 	c.providersMu.Lock()
 	defer c.providersMu.Unlock()
 
@@ -132,7 +132,7 @@ func (c *Client) SaveCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 	}
 	rawBaseURL, err := customEndpointBaseURL(ep.BaseURL)
 	if err != nil {
-		return mcodeui.CustomEndpoint{}, err
+		return pigoui.CustomEndpoint{}, err
 	}
 	u, _ := url.Parse(rawBaseURL)
 
@@ -159,14 +159,14 @@ func (c *Client) SaveCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 	if ep.Magpie {
 		webURL, err := normalizePersonaWebURL(ep.PersonaWebURL)
 		if err != nil {
-			return mcodeui.CustomEndpoint{}, err
+			return pigoui.CustomEndpoint{}, err
 		}
 		personaWebURL = webURL
 		personasJSON = strings.TrimSpace(ep.PersonasJSON)
 		if personasJSON != "" {
 			// 手动列表每轮运行前都要能直接解析，现在不拦住以后只会静默失效。
 			if _, err := magpie.ParsePersonasJSON(personasJSON); err != nil {
-				return mcodeui.CustomEndpoint{}, fmt.Errorf("人设列表解析失败：%w", err)
+				return pigoui.CustomEndpoint{}, fmt.Errorf("人设列表解析失败：%w", err)
 			}
 		}
 		personaRules = ep.PersonaRules
@@ -196,14 +196,14 @@ func (c *Client) SaveCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 	var oldKey string
 	if trimmedKey != "" {
 		if c.secrets == nil {
-			return mcodeui.CustomEndpoint{}, errors.New("凭据存储不可用，无法保存 API Key")
+			return pigoui.CustomEndpoint{}, errors.New("凭据存储不可用，无法保存 API Key")
 		}
 		oldKey, err = c.secrets.Get(account)
 		if err != nil && !errors.Is(err, config.ErrSecretNotFound) {
-			return mcodeui.CustomEndpoint{}, fmt.Errorf("read api key from secrets: %w", err)
+			return pigoui.CustomEndpoint{}, fmt.Errorf("read api key from secrets: %w", err)
 		}
 		if err := c.secrets.Set(account, trimmedKey); err != nil {
-			return mcodeui.CustomEndpoint{}, fmt.Errorf("save api key to secrets: %w",
+			return pigoui.CustomEndpoint{}, fmt.Errorf("save api key to secrets: %w",
 				errors.Join(err, restoreEndpointKey(c.secrets, account, oldKey)))
 		}
 	}
@@ -224,20 +224,20 @@ func (c *Client) SaveCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 		if personaWebURL == "" {
 			oldWebKey, err = c.secrets.Get(webAccount)
 			if err != nil && !errors.Is(err, config.ErrSecretNotFound) {
-				return mcodeui.CustomEndpoint{}, fmt.Errorf("read web key from secrets: %w", withAPIKeyRestore(err))
+				return pigoui.CustomEndpoint{}, fmt.Errorf("read web key from secrets: %w", withAPIKeyRestore(err))
 			}
 			webKeyTouched = oldWebKey != ""
 			if err := c.secrets.Delete(webAccount); err != nil && !errors.Is(err, config.ErrSecretNotFound) {
-				return mcodeui.CustomEndpoint{}, fmt.Errorf("delete web key from secrets: %w",
+				return pigoui.CustomEndpoint{}, fmt.Errorf("delete web key from secrets: %w",
 					withAPIKeyRestore(errors.Join(err, restoreEndpointKey(c.secrets, webAccount, oldWebKey))))
 			}
 		} else if trimmedWebKey != "" {
 			oldWebKey, err = c.secrets.Get(webAccount)
 			if err != nil && !errors.Is(err, config.ErrSecretNotFound) {
-				return mcodeui.CustomEndpoint{}, fmt.Errorf("read web key from secrets: %w", withAPIKeyRestore(err))
+				return pigoui.CustomEndpoint{}, fmt.Errorf("read web key from secrets: %w", withAPIKeyRestore(err))
 			}
 			if err := c.secrets.Set(webAccount, trimmedWebKey); err != nil {
-				return mcodeui.CustomEndpoint{}, fmt.Errorf("save web key to secrets: %w",
+				return pigoui.CustomEndpoint{}, fmt.Errorf("save web key to secrets: %w",
 					withAPIKeyRestore(errors.Join(err, restoreEndpointKey(c.secrets, webAccount, oldWebKey))))
 			}
 			webKeyTouched = true
@@ -263,7 +263,7 @@ func (c *Client) SaveCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 		if webKeyTouched && c.secrets != nil {
 			err = errors.Join(err, restoreEndpointKey(c.secrets, webAccount, oldWebKey))
 		}
-		return mcodeui.CustomEndpoint{}, fmt.Errorf("save config: %w", err)
+		return pigoui.CustomEndpoint{}, fmt.Errorf("save config: %w", err)
 	}
 
 	// 保存成功后把人设缓存清掉（web 地址可能刚被改过），下一轮运行才用新配置。
@@ -306,7 +306,7 @@ func (c *Client) SaveCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 		copy(retQuotaProviders, quotaProviders)
 	}
 
-	return mcodeui.CustomEndpoint{
+	return pigoui.CustomEndpoint{
 		ID:             id,
 		Name:           name,
 		BaseURL:        rawBaseURL,
@@ -512,10 +512,10 @@ func deleteLegacyMagpieSecret(secrets config.SecretStore, account string) error 
 }
 
 // TestCustomEndpoint 校验自定义端点 BaseURL 并尝试请求 /models 测试连通性与检索可用模型列表。
-func (c *Client) TestCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoint, apiKey string) (mcodeui.CustomEndpointTestResult, error) {
+func (c *Client) TestCustomEndpoint(ctx context.Context, ep pigoui.CustomEndpoint, apiKey string) (pigoui.CustomEndpointTestResult, error) {
 	rawBaseURL, err := customEndpointBaseURL(ep.BaseURL)
 	if err != nil {
-		return mcodeui.CustomEndpointTestResult{}, err
+		return pigoui.CustomEndpointTestResult{}, err
 	}
 
 	key := strings.TrimSpace(apiKey)
@@ -537,7 +537,7 @@ func (c *Client) TestCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 	targetURL := strings.TrimRight(rawBaseURL, "/") + "/models"
 	req, err := http.NewRequestWithContext(testCtx, http.MethodGet, targetURL, nil)
 	if err != nil {
-		return mcodeui.CustomEndpointTestResult{}, fmt.Errorf("create test request: %w", err)
+		return pigoui.CustomEndpointTestResult{}, fmt.Errorf("create test request: %w", err)
 	}
 
 	if key != "" {
@@ -558,7 +558,7 @@ func (c *Client) TestCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(testCtx.Err(), context.DeadlineExceeded) || strings.Contains(err.Error(), "context deadline exceeded") {
 			msg = "请求超时"
 		}
-		return mcodeui.CustomEndpointTestResult{
+		return pigoui.CustomEndpointTestResult{
 			OK:      false,
 			Latency: latency,
 			Message: msg,
@@ -575,7 +575,7 @@ func (c *Client) TestCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 		} else if len(body) > 1<<20 {
 			msg = "响应超过 1 MiB"
 		}
-		return mcodeui.CustomEndpointTestResult{
+		return pigoui.CustomEndpointTestResult{
 			StatusCode: resp.StatusCode, Latency: latency, Message: msg,
 		}, nil
 	}
@@ -588,7 +588,7 @@ func (c *Client) TestCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 		}
 		var models []string
 		if err := json.Unmarshal(body, &parsed); err != nil || parsed.Data == nil {
-			return mcodeui.CustomEndpointTestResult{
+			return pigoui.CustomEndpointTestResult{
 				StatusCode: resp.StatusCode, Latency: latency, Message: "响应不是有效的 OpenAI 模型列表",
 			}, nil
 		}
@@ -597,7 +597,7 @@ func (c *Client) TestCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 				models = append(models, id)
 			}
 		}
-		return mcodeui.CustomEndpointTestResult{
+		return pigoui.CustomEndpointTestResult{
 			OK:         true,
 			StatusCode: resp.StatusCode,
 			Message:    fmt.Sprintf("连接成功，可用模型 %d 个", len(models)),
@@ -613,7 +613,7 @@ func (c *Client) TestCustomEndpoint(ctx context.Context, ep mcodeui.CustomEndpoi
 	if len(bodyStr) > 200 {
 		bodyStr = bodyStr[:200]
 	}
-	return mcodeui.CustomEndpointTestResult{
+	return pigoui.CustomEndpointTestResult{
 		OK:         false,
 		StatusCode: resp.StatusCode,
 		Message:    fmt.Sprintf("HTTP %d：%s", resp.StatusCode, bodyStr),

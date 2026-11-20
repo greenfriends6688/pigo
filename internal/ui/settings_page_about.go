@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"context"
@@ -11,8 +11,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
-	"mcode/internal/config"
-	"mcode/internal/datadir"
+	"pigo/internal/config"
+	"pigo/internal/datadir"
 )
 
 // AppUpdateStatus 描述一次更新检查的结果。

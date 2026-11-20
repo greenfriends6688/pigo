@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/nmem"
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/nmem"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 const (

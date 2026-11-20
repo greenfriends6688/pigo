@@ -19,9 +19,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"mcode/internal/agentconf"
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/agentconf"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // ErrUpstreamUnauthorized 表示上游 MCP 服务返回 401 未授权，供上层提示重新授权。
@@ -742,7 +742,7 @@ func (c *stdioClient) doInitialize(ctx context.Context) error {
 		"protocolVersion": "2025-06-18",
 		"capabilities":    map[string]any{},
 		"clientInfo": map[string]any{
-			"name":    "mcode",
+			"name":    "pigo",
 			"version": "1.0",
 		},
 	}
@@ -1062,7 +1062,7 @@ func (c *httpClient) doInitialize(ctx context.Context) error {
 		"protocolVersion": "2025-06-18",
 		"capabilities":    map[string]any{},
 		"clientInfo": map[string]any{
-			"name":    "mcode",
+			"name":    "pigo",
 			"version": "1.0",
 		},
 	}

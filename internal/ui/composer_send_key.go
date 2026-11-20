@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"sync"
@@ -6,7 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"mcode/internal/config"
+	"pigo/internal/config"
 )
 
 // composerSendKeyCache 缓存从持久化配置读到的发送键。发送键是全局唯一设置，

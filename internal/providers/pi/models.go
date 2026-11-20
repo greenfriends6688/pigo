@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/procattr"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/procattr"
+	"pigo/internal/providers/loginenv"
 )
 
 // piThinkingLevels 是 Pi 的 --thinking 等级。
@@ -205,7 +205,7 @@ func ListModels(ctx context.Context, binary string, env map[string]string, home 
 }
 
 // ListModelsWith 在 ListModels 的基础上按需加载 Magpie 账号桥：bridge 与 magpieEnv 都非空时
-// 在 piModelArgs 之后追加 `-e bridge` 并在子进程环境里设置 MCODE_PI_MAGPIE，
+// 在 piModelArgs 之后追加 `-e bridge` 并在子进程环境里设置 PIGO_PI_MAGPIE，
 // 这样取到的目录里会包含 mcode 设置里配置的 Magpie 端点模型。
 //
 // 保留 piModelArgs 里的 --no-extensions：它只关掉扩展发现与内置扩展，

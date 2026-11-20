@@ -1,4 +1,4 @@
-package mcodeui
+package pigoui
 
 import (
 	"fmt"
@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"mcode/internal/config"
-	"mcode/internal/projctx"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/config"
+	"pigo/internal/projctx"
+	"pigo/internal/providers/loginenv"
 )
 
 // advancedWorkbench 是工作台页的高级设置。

@@ -10,27 +10,27 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/config"
-	"mcode/internal/providers/acp"
-	"mcode/internal/providers/agy/accounts"
-	"mcode/internal/providers/agy/quota"
-	"mcode/internal/providers/claude"
-	"mcode/internal/providers/cliupdate"
-	"mcode/internal/providers/codex"
-	"mcode/internal/providers/credits"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/providers/magpie"
-	mcodeui "mcode/internal/ui"
+	"pigo/internal/config"
+	"pigo/internal/providers/acp"
+	"pigo/internal/providers/agy/accounts"
+	"pigo/internal/providers/agy/quota"
+	"pigo/internal/providers/claude"
+	"pigo/internal/providers/cliupdate"
+	"pigo/internal/providers/codex"
+	"pigo/internal/providers/credits"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/providers/magpie"
+	pigoui "pigo/internal/ui"
 )
 
 // ProviderVersion 获取指定提供方的当前安装版本与最新可用版本信息。
-func (c *Client) ProviderVersion(ctx context.Context, provider string) (mcodeui.ProviderVersionInfo, error) {
+func (c *Client) ProviderVersion(ctx context.Context, provider string) (pigoui.ProviderVersionInfo, error) {
 	executable, err := c.providerExecutable(provider)
 	if err != nil {
-		return mcodeui.ProviderVersionInfo{}, err
+		return pigoui.ProviderVersionInfo{}, err
 	}
 	info, err := cliupdate.Installed(ctx, provider, executable)
-	return mcodeui.ProviderVersionInfo{
+	return pigoui.ProviderVersionInfo{
 		Provider:        info.Provider,
 		Installed:       info.Installed,
 		Latest:          info.Latest,
@@ -42,7 +42,7 @@ func (c *Client) ProviderVersion(ctx context.Context, provider string) (mcodeui.
 }
 
 // CheckProviderUpdate 检查指定提供方的版本更新。
-func (c *Client) CheckProviderUpdate(ctx context.Context, provider string) (mcodeui.ProviderVersionInfo, error) {
+func (c *Client) CheckProviderUpdate(ctx context.Context, provider string) (pigoui.ProviderVersionInfo, error) {
 	if strings.EqualFold(strings.TrimSpace(provider), "agy") && c.backend != nil {
 		if h, ok := c.backend.RegisteredHarness("agy").(interface{ ResetVersionCache() }); ok {
 			h.ResetVersionCache()
@@ -50,7 +50,7 @@ func (c *Client) CheckProviderUpdate(ctx context.Context, provider string) (mcod
 	}
 	executable, err := c.providerExecutable(provider)
 	if err != nil {
-		return mcodeui.ProviderVersionInfo{}, err
+		return pigoui.ProviderVersionInfo{}, err
 	}
 	info, err := cliupdate.Check(ctx, provider, executable)
 	if errors.Is(err, cliupdate.ErrUnsupported) {
@@ -58,7 +58,7 @@ func (c *Client) CheckProviderUpdate(ctx context.Context, provider string) (mcod
 		// 已安装版本仍带渠道与升级命令，供设置页动态生成更新入口。
 		info, err = cliupdate.Installed(ctx, provider, executable)
 	}
-	return mcodeui.ProviderVersionInfo{
+	return pigoui.ProviderVersionInfo{
 		Provider:        info.Provider,
 		Installed:       info.Installed,
 		Latest:          info.Latest,
@@ -149,33 +149,33 @@ func (c *Client) providerExecutable(provider string) (string, error) {
 // ProviderAccount 获取指定提供方的当前登录账户及套餐信息。
 // 各来源：codex 读激活 home 的 auth.json ID Token，claude 读 .claude.json 的
 // oauthAccount，agy 取默认账号的邮箱与标签，copilot 经 CLI 的 account.getCurrentAuth 读取。
-func (c *Client) ProviderAccount(ctx context.Context, provider string) (mcodeui.ProviderAccountInfo, error) {
+func (c *Client) ProviderAccount(ctx context.Context, provider string) (pigoui.ProviderAccountInfo, error) {
 	key := strings.ToLower(strings.TrimSpace(provider))
 	switch key {
 	case "codex":
 		home := codexAccountHome()
-		info := mcodeui.ProviderAccountInfo{
+		info := pigoui.ProviderAccountInfo{
 			Provider: provider,
 			Email:    codex.ReadAccountEmail(home),
 			Plan:     codex.ReadAccountPlan(home),
 		}
 		if info.Email == "" && info.Plan == "" {
-			return mcodeui.ProviderAccountInfo{}, fmt.Errorf("codex: %s 下没有已登录的账号", home)
+			return pigoui.ProviderAccountInfo{}, fmt.Errorf("codex: %s 下没有已登录的账号", home)
 		}
 		return info, nil
 	case "claude":
 		email, plan, err := claude.ReadAccount("")
 		if err != nil {
-			return mcodeui.ProviderAccountInfo{}, err
+			return pigoui.ProviderAccountInfo{}, err
 		}
-		return mcodeui.ProviderAccountInfo{Provider: provider, Email: email, Plan: plan}, nil
+		return pigoui.ProviderAccountInfo{Provider: provider, Email: email, Plan: plan}, nil
 	case "agy", "antigravity":
 		if c.agy == nil {
-			return mcodeui.ProviderAccountInfo{}, errors.New("agy accounts are not configured")
+			return pigoui.ProviderAccountInfo{}, errors.New("agy accounts are not configured")
 		}
 		list := c.agy.List()
 		if len(list) == 0 {
-			return mcodeui.ProviderAccountInfo{}, errors.New("agy: 没有已登录的账号")
+			return pigoui.ProviderAccountInfo{}, errors.New("agy: 没有已登录的账号")
 		}
 		account := list[0]
 		defaultID := c.agy.DefaultAccountID()
@@ -185,23 +185,23 @@ func (c *Client) ProviderAccount(ctx context.Context, provider string) (mcodeui.
 				break
 			}
 		}
-		return mcodeui.ProviderAccountInfo{Provider: provider, Email: account.Email, Plan: account.Label}, nil
+		return pigoui.ProviderAccountInfo{Provider: provider, Email: account.Email, Plan: account.Label}, nil
 	case "copilot":
 		bin, err := c.providerExecutable("copilot")
 		if err != nil {
-			return mcodeui.ProviderAccountInfo{}, err
+			return pigoui.ProviderAccountInfo{}, err
 		}
 		account, err := readCopilotAccount(ctx, bin)
 		if err != nil {
-			return mcodeui.ProviderAccountInfo{}, err
+			return pigoui.ProviderAccountInfo{}, err
 		}
 		plan := account.Plan
 		if account.NoCopilotAccess {
 			plan = strings.TrimSpace(plan + " · no Copilot access")
 		}
-		return mcodeui.ProviderAccountInfo{Provider: provider, Email: account.Login, Plan: plan}, nil
+		return pigoui.ProviderAccountInfo{Provider: provider, Email: account.Login, Plan: plan}, nil
 	default:
-		return mcodeui.ProviderAccountInfo{}, fmt.Errorf("ProviderAccount %s: %w", provider, errProviderAccountUnsupported)
+		return pigoui.ProviderAccountInfo{}, fmt.Errorf("ProviderAccount %s: %w", provider, errProviderAccountUnsupported)
 	}
 }
 
@@ -224,7 +224,7 @@ func (c *Client) codexQuotaLimits(ctx context.Context, threadID string) (codex.R
 // 有效配置判断直连或 Magpie 来源。
 func (c *Client) codexMagpieEndpoint(ctx context.Context, threadID string) (baseURL, apiKey string, ok bool, limits codex.RateLimits, err error) {
 	threadID = strings.TrimSpace(threadID)
-	model := strings.TrimSpace(mcodeui.QuotaModel(ctx))
+	model := strings.TrimSpace(pigoui.QuotaModel(ctx))
 	if model == "" && threadID != "" {
 		if current, modelErr := readCodexThreadModel(ctx, c.backend, threadID); modelErr == nil {
 			model = current
@@ -288,7 +288,7 @@ func (c *Client) RefreshProviderQuota(ctx context.Context, provider string) erro
 }
 
 // ProviderQuota 获取指定提供方的额度使用窗口列表。
-func (c *Client) ProviderQuota(ctx context.Context, provider string) ([]mcodeui.ProviderQuotaWindow, error) {
+func (c *Client) ProviderQuota(ctx context.Context, provider string) ([]pigoui.ProviderQuotaWindow, error) {
 	// pi 线程的额度来自 Magpie：provider 形如 pi:<pi provider id>，只有能映射到有 key 的
 	// Magpie 端点时才读得到额度，其余（线程用的是 pi 自带的 provider）按未实现处理。
 	if strings.HasPrefix(provider, "pi:") {
@@ -300,13 +300,13 @@ func (c *Client) ProviderQuota(ctx context.Context, provider string) ([]mcodeui.
 		return c.engineQuotaWindows(ctx, provider)
 	}
 	if provider == "codex" {
-		threadID := strings.TrimSpace(mcodeui.QuotaThread(ctx))
+		threadID := strings.TrimSpace(pigoui.QuotaThread(ctx))
 		baseURL, token, magpie, limits, err := c.codexMagpieEndpoint(ctx, threadID)
 		if err != nil {
 			return nil, err
 		}
 		if magpie {
-			explicitModel := strings.TrimSpace(mcodeui.QuotaModel(ctx))
+			explicitModel := strings.TrimSpace(pigoui.QuotaModel(ctx))
 			if threadID == "" && explicitModel == "" {
 				endpointID := c.codexQuotaEndpointID(baseURL, token)
 				models := c.magpieQuotaAssignedModels(config.ProviderCodex, endpointID)
@@ -350,7 +350,7 @@ func (c *Client) ProviderQuota(ctx context.Context, provider string) ([]mcodeui.
 			if baseURL, token, ok := claude.GatewayEndpoint(ctx); ok {
 				tracker := c.sessionTracker()
 				tracker.noteSource(baseURL, token)
-				if threadID := mcodeui.QuotaThread(ctx); threadID != "" && c.agySessionForThread != nil {
+				if threadID := pigoui.QuotaThread(ctx); threadID != "" && c.agySessionForThread != nil {
 					sessionID := c.agySessionForThread(ctx, threadID)
 					route, hasRoute = tracker.routeFor(ctx, baseURL, token, "claude", sessionID, false)
 					if hasRoute && strings.TrimSpace(route.Provider) != "" && !strings.EqualFold(route.Provider, "claude") && !strings.EqualFold(route.Provider, "claude-tui") {
@@ -365,22 +365,22 @@ func (c *Client) ProviderQuota(ctx context.Context, provider string) ([]mcodeui.
 		windows, err := readProviderPlanWindows(ctx, provider, c.creditsOptions(provider))
 		if err != nil {
 			if errors.Is(err, credits.ErrUnsupported) {
-				return nil, fmt.Errorf("ProviderQuota: %w", mcodeui.ErrNotImplemented)
+				return nil, fmt.Errorf("ProviderQuota: %w", pigoui.ErrNotImplemented)
 			}
 			return nil, err
 		}
-		out := make([]mcodeui.ProviderQuotaWindow, 0, len(windows))
+		out := make([]pigoui.ProviderQuotaWindow, 0, len(windows))
 		for _, w := range windows {
-			out = append(out, mcodeui.ProviderQuotaWindow{
+			out = append(out, pigoui.ProviderQuotaWindow{
 				ID: w.ID, Period: w.Period, Label: w.Label, UsedPercent: w.UsedPercent, ResetsAt: w.ResetsAt,
 			})
 		}
 		return out, nil
 	}
 	if provider != "agy" || c.agy == nil {
-		return nil, fmt.Errorf("ProviderQuota: %w", mcodeui.ErrNotImplemented)
+		return nil, fmt.Errorf("ProviderQuota: %w", pigoui.ErrNotImplemented)
 	}
-	var windows []mcodeui.ProviderQuotaWindow
+	var windows []pigoui.ProviderQuotaWindow
 	// 只输出 Gemini 分组额度，Claude/GPT 分组与逐模型额度只供账户路由使用，不在界面展示
 	groups := []string{
 		quota.GroupGemini,
@@ -460,7 +460,7 @@ func (c *Client) ProviderQuota(ctx context.Context, provider string) ([]mcodeui.
 				continue
 			}
 			resetAt, _ := time.Parse(time.RFC3339, q.ResetAt)
-			windows = append(windows, mcodeui.ProviderQuotaWindow{
+			windows = append(windows, pigoui.ProviderQuotaWindow{
 				ID: group, Period: agyQuotaGroupPeriod(group),
 				Label: label + " · " + group, UsedPercent: q.UsedPercent, ResetsAt: resetAt,
 				Account: label, AccountID: account.ID, Active: active, Disabled: !on,
@@ -477,7 +477,7 @@ func (c *Client) agyBoundAccountForThread(ctx context.Context) (string, bool) {
 	if c == nil || c.agy == nil {
 		return "", false
 	}
-	threadID := mcodeui.QuotaThread(ctx)
+	threadID := pigoui.QuotaThread(ctx)
 	if threadID == "" {
 		return "", false
 	}
@@ -518,15 +518,15 @@ func (c *Client) creditsOptions(provider string) credits.Options {
 }
 
 // ProviderCredits 获取按量计费提供方的预付费余额；提供方不支持时返回 ErrNotImplemented。
-func (c *Client) ProviderCredits(ctx context.Context, provider string) (mcodeui.ProviderCredits, error) {
+func (c *Client) ProviderCredits(ctx context.Context, provider string) (pigoui.ProviderCredits, error) {
 	if !credits.ExposesCredits(provider) {
-		return mcodeui.ProviderCredits{}, fmt.Errorf("ProviderCredits: %w", mcodeui.ErrNotImplemented)
+		return pigoui.ProviderCredits{}, fmt.Errorf("ProviderCredits: %w", pigoui.ErrNotImplemented)
 	}
 	got, err := readProviderCredits(ctx, provider, c.creditsOptions(provider))
 	if err != nil {
-		return mcodeui.ProviderCredits{}, err
+		return pigoui.ProviderCredits{}, err
 	}
-	return mcodeui.ProviderCredits{
+	return pigoui.ProviderCredits{
 		Provider:      provider,
 		Total:         got.Total,
 		Currency:      got.Currency,

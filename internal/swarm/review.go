@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/kanban"
+	"pigo/internal/kanban"
 )
 
 // defaultReviewTimeout 是合并审查会话的最长等待时间；超时后停止会话并转人工裁决。

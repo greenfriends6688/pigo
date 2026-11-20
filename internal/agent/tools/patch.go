@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"mcode/internal/agent/patch"
+	"pigo/internal/agent/patch"
 )
 
 // ApplyPatchTool returns the Codex-style patch tool.

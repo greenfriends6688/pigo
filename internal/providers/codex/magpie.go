@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"mcode/internal/harness"
-	"mcode/internal/magpieinject"
+	"pigo/internal/harness"
+	"pigo/internal/magpieinject"
 )
 
 // MagpieRoute 是一条 Codex 可用的 Magpie 路由。
@@ -83,7 +83,7 @@ func magpieArgs(route MagpieRoute) []string {
 		"-c", `model_providers.mcode-magpie.name="Magpie"`,
 		"-c", "model_providers.mcode-magpie.base_url=" + tomlString(route.BaseURL),
 		"-c", `model_providers.mcode-magpie.wire_api="responses"`,
-		"-c", `model_providers.mcode-magpie.env_key="MCODE_MAGPIE_API_KEY"`,
+		"-c", `model_providers.mcode-magpie.env_key="PIGO_MAGPIE_API_KEY"`,
 		"-c", `model_providers.mcode-magpie.requires_openai_auth=false`,
 	}
 }
@@ -92,7 +92,7 @@ func magpieArgs(route MagpieRoute) []string {
 func MagpieArgs(route MagpieRoute) []string { return magpieArgs(route) }
 
 func magpieEnv(route MagpieRoute) []string {
-	return magpieinject.WithLoopbackNoProxy([]string{"MCODE_MAGPIE_API_KEY=" + route.APIKey})
+	return magpieinject.WithLoopbackNoProxy([]string{"PIGO_MAGPIE_API_KEY=" + route.APIKey})
 }
 
 // MagpieEnv 返回 Codex 连接 Magpie 所需的环境变量。

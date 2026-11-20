@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // MCPExtServiceName 是 app 层注入的 MCP 服务器列表服务名。

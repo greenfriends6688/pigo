@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"mcode/internal/providers/multiaccount"
+	"pigo/internal/providers/multiaccount"
 )
 
 var (

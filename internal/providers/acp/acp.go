@@ -23,11 +23,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"mcode/internal/agent/tools"
-	"mcode/internal/harness"
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
-	"mcode/internal/providers/loginenv"
+	"pigo/internal/agent/tools"
+	"pigo/internal/harness"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
+	"pigo/internal/providers/loginenv"
 )
 
 var _ harness.Harness = (*Harness)(nil)
@@ -393,7 +393,7 @@ var lookupNpx = exec.LookPath
 // 否则退化为经 `npx mcpRemotePackage` 转发的 stdio 条目。
 //
 // 退化条目里令牌不进 argv：子进程的 argv 同机其他用户用 ps 就能读到，所以 argv 的
-// --header 只写 `${MCODE_MCP_HEADER_<i>}` 这样的变量名，真实值放进条目的 env。
+// --header 只写 `${PIGO_MCP_HEADER_<i>}` 这样的变量名，真实值放进条目的 env。
 // mcp-remote 启动时会用自身环境变量展开 header 值里的 ${VAR}
 // （0.15.2 dist 的 parseCommandLineArgs → substituteEnvVars），取值发生在子进程内。
 // 冒号后不留空格是照上游 README 的建议：部分客户端不会转义 args 里的空格，
@@ -416,7 +416,7 @@ func mcpServerEntry(name, rawURL string, headers [][2]string, allowsHTTP bool) m
 	env := make([]any, 0, len(headers))
 	for i, header := range headers {
 		// 下标在单个条目内唯一（各条目独立进程，互不影响）。
-		key := fmt.Sprintf("MCODE_MCP_HEADER_%d", i)
+		key := fmt.Sprintf("PIGO_MCP_HEADER_%d", i)
 		args = append(args, "--header", header[0]+":${"+key+"}")
 		env = append(env, map[string]any{"name": key, "value": header[1]})
 	}
@@ -441,12 +441,12 @@ func (h *Harness) mcpServers(turn harness.Turn, allowsHTTP bool) []any {
 		if workdirHeader {
 			headers = append(headers, [2]string{"X-Mcode-Workdir", turn.WorkDir})
 		}
-		servers = append(servers, mcpServerEntry("mcode", url, headers, allowsHTTP))
+		servers = append(servers, mcpServerEntry("pigo", url, headers, allowsHTTP))
 	}
 
 	if h.opts.ExternalMCP != nil {
 		for _, ep := range h.opts.ExternalMCP(turn.WorkDir, turn.ThreadID) {
-			if ep.Name == "mcode" || ep.Name == "mcode_approval" {
+			if ep.Name == "pigo" || ep.Name == "mcode_approval" {
 				continue
 			}
 			var headers [][2]string
@@ -1419,8 +1419,8 @@ func (h *Harness) runRound(ctx context.Context, turn harness.Turn, emit func(har
 			"elicitation": map[string]any{"form": map[string]any{}},
 		},
 		"clientInfo": map[string]any{
-			"name":    "mcode",
-			"title":   "mcode",
+			"name":    "pigo",
+			"title":   "pigo",
 			"version": "1.0.0",
 		},
 	}

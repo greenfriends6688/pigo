@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 // frame 是 stdout 上的一行 JSON 顶帧：type 为 event 或 result。

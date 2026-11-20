@@ -66,7 +66,7 @@ while IFS=' ' read -r pkg has_go; do
     if [[ "${has_go:-1}" != "0" ]]; then
         build_pkgs+=("$pkg")
     fi
-done < <(CGO_ENABLED=0 go list -f '{{.ImportPath}} {{if .GoFiles}}1{{else}}0{{end}}' ./... | grep -vE '^mcode/(build\.noindex|dist)/' || true)
+done < <(CGO_ENABLED=0 go list -f '{{.ImportPath}} {{if .GoFiles}}1{{else}}0{{end}}' ./... | grep -vE '^pigo/(build\.noindex|dist)/' || true)
 if [[ ${#pkgs[@]} -eq 0 ]]; then
     echo "没有可检查的包" >&2
     exit 1
@@ -100,7 +100,7 @@ echo "==> go test & 前端检查"
 test_pkgs=()
 has_ui=0
 for pkg in "${pkgs[@]}"; do
-    if [[ "$pkg" == "mcode/internal/ui" ]]; then
+    if [[ "$pkg" == "pigo/internal/ui" ]]; then
         has_ui=1
     else
         test_pkgs+=("$pkg")
@@ -186,7 +186,7 @@ if [[ $has_ui -eq 1 ]]; then
         if [[ $ui_failed -ne 0 ]]; then
             exit 1
         fi
-        echo "ok  	mcode/internal/ui (${UI_SHARD_COUNT} shards, $ui_idx tests)"
+        echo "ok  	pigo/internal/ui (${UI_SHARD_COUNT} shards, $ui_idx tests)"
     ) >"$ui_lane_log" 2>&1 &
     ui_lane_pid=$!
 fi

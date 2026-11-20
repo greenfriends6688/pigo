@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"mcode/internal/remote/wire"
+	"pigo/internal/remote/wire"
 )
 
 // 远程添加项目的扩展方法：

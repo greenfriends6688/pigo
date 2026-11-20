@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"mcode/internal/harness"
+	"pigo/internal/harness"
 )
 
 // Droid 会话模式 ID 与计划退出的审批选项 ID，取值沿用 Factory Droid 自己的 ACP 实现。

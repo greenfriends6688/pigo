@@ -11,10 +11,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"mcode/internal/procattr"
-	"mcode/internal/procutil"
-	"mcode/internal/providers/loginenv"
-	"mcode/internal/store"
+	"pigo/internal/procattr"
+	"pigo/internal/procutil"
+	"pigo/internal/providers/loginenv"
+	"pigo/internal/store"
 )
 
 // 验收命令执行超时默认值。
@@ -284,7 +284,7 @@ func (s *Service) runAcceptanceCommands(ctx context.Context, taskID string, comm
 		cmd := procattr.ShellCommand(runCtx, command)
 		cmd.Dir = dir
 		// 与 gitCmd 一致继承登录 Shell 环境变量，并告知命令自己运行在任务 worktree 里。
-		cmd.Env = append(loginenv.Environ(), "MCODE_WORKTREE_PATH="+dir)
+		cmd.Env = append(loginenv.Environ(), "PIGO_WORKTREE_PATH="+dir)
 		procutil.SetProcessGroup(cmd)
 		cmd.Cancel = func() error { return procutil.KillProcessGroup(cmd, os.Kill) }
 		cmd.WaitDelay = 2 * time.Second

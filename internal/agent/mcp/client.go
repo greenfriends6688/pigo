@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"mcode/internal/agent/llm"
+	"pigo/internal/agent/llm"
 )
 
 const protocolVersion = "2025-06-18"
@@ -59,7 +59,7 @@ type ToolDescriptor struct {
 
 // Initialize 与 MCP 服务完成 initialize 握手。
 func (c *Client) Initialize(ctx context.Context) error {
-	params := map[string]any{"protocolVersion": protocolVersion, "capabilities": map[string]any{}, "clientInfo": map[string]string{"name": "mcode", "version": "1"}}
+	params := map[string]any{"protocolVersion": protocolVersion, "capabilities": map[string]any{}, "clientInfo": map[string]string{"name": "pigo", "version": "1"}}
 	if _, err := c.request(ctx, "initialize", params); err != nil {
 		return err
 	}

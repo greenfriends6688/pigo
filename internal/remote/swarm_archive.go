@@ -3,8 +3,8 @@ package remote
 import (
 	"context"
 
-	"mcode/internal/remote/wire"
-	"mcode/internal/store"
+	"pigo/internal/remote/wire"
+	"pigo/internal/store"
 )
 
 // ArchiveBeeSession 归档一个已成功完成的 Swarm Codex bee 会话。

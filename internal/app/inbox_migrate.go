@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"mcode/internal/projctx"
-	"mcode/internal/store"
+	"pigo/internal/projctx"
+	"pigo/internal/store"
 )
 
 // legacyInboxMigrateTimeout 是启动时旧收件箱迁移的整体上限。
