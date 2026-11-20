@@ -50,16 +50,27 @@ func (p *PiSessionSource) buildSubagentSessions() []pigoui.SubagentSession {
 		}
 		for _, info := range p.store.Children() {
 			parentTitle := "未知父会话"
+			var parentSidebarID string
 			if parent, ok := byKey[info.ParentSession]; ok {
 				parentTitle = localPiTitle(parent)
+				// 父会话已被采用成 pigo 线程时折叠到 pigo 行，否则折叠到本地历史行。
+				if p.backend != nil {
+					if tid, ok := p.backend.PiSessionThread(parent.Path); ok {
+						parentSidebarID = tid
+					}
+				}
+				if parentSidebarID == "" {
+					parentSidebarID = pigoui.LocalPiID(parent.Path)
+				}
 			}
 			out = append(out, pigoui.SubagentSession{
-				ID:          pigoui.LocalPiIDPrefix + "sub:" + info.ID,
-				Title:       localPiTitle(info),
-				ParentTitle: parentTitle,
-				Source:      "Pi 子代理",
-				Path:        info.Path,
-				UpdatedAt:   info.Modified,
+				ID:              pigoui.LocalPiSubagentIDPrefix + info.ID,
+				Title:           localPiTitle(info),
+				ParentTitle:     parentTitle,
+				Source:          "Pi 子代理",
+				Path:            info.Path,
+				ParentSidebarID: parentSidebarID,
+				UpdatedAt:       info.Modified,
 			})
 		}
 	}

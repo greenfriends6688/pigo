@@ -702,7 +702,12 @@ func renderSidebarSingleBeeAvatar(c *ui.Context, s *chatState, parentID string, 
 	if btn.Clicked() {
 		if s != nil {
 			s.closeWorkspace()
-			s.selectThread(bee.ID)
+			if IsLocalPiSubagentID(bee.ID) {
+				// pi 子代理的历史转录不是 pigo 线程：右栏「子代理」页签只读打开。
+				s.openLocalPiSubagent(bee.ID)
+			} else {
+				s.selectThread(bee.ID)
+			}
 		}
 	}
 

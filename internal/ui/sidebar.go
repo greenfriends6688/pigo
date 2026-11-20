@@ -333,7 +333,6 @@ type sidebarSnapshot struct {
 	projectNames      map[string]string
 	chatsTopThreads   []Thread
 	chatsBeesByParent map[string][]Thread
-	localPiGroups     []localPiGroup // 本地 pi 历史按项目分组，来自后台扫描缓存的只读副本
 
 	activityGroups []activityGroup
 	activityMinute time.Time
@@ -417,6 +416,26 @@ func (s *chatState) buildSidebarSnapshot(key sidebarSnapshotKey, now time.Time) 
 		projects = withoutProjects(projects, key.chatsProjID)
 	}
 
+	// 本地 pi 会话并进默认项目树：cwd 匹配已添加项目的直接混排进该项目，
+	// 匹配不到的按 cwd 合成伪项目（同样的文件夹行样式），子代理折叠到父会话行下。
+	// 合并放在过滤之前，让下面的筛选逻辑对本地会话同样生效。
+	var localPiQuery string
+	if q := getSearchQuery(s); q != nil {
+		localPiQuery = *q
+	}
+	localPi := localPiMergeFromSource(s.localPiSource, subagentSourceOf(s), projects, threads, localPiQuery)
+	if len(localPi.extraProjects) > 0 {
+		projects = append(projects, localPi.extraProjects...)
+	}
+	for pid, list := range localPi.threadsByProj {
+		threadsByProj[pid] = append(threadsByProj[pid], list...)
+		for _, th := range list {
+			if !th.IsHelper {
+				threads = append(threads, th)
+			}
+		}
+	}
+
 	// 「对话」段标题行的过滤条件作用于整个侧栏会话列表：普通项目、动态视图与搜索命中
 	// 都按同一个条件收窄，避免筛选器只影响一个常年为空的段。
 	// bulkThreadsByProj 保留过滤前的会话，项目右键菜单的批量操作仍覆盖项目全部会话。
@@ -446,14 +465,6 @@ func (s *chatState) buildSidebarSnapshot(key sidebarSnapshotKey, now time.Time) 
 		chatsTopThreads = SortThreads(chatsTopThreads)
 	}
 
-	// 本地 pi 会话按项目分组：只读后台扫描缓存，不在渲染帧里读磁盘。
-	// 搜索词按会话标题或项目名收窄，和项目内会话保持一致的筛选体验。
-	var localPiQuery string
-	if q := getSearchQuery(s); q != nil {
-		localPiQuery = *q
-	}
-	localPiGroups := localPiGroupsFromSource(s.localPiSource, localPiQuery)
-
 	return &sidebarSnapshot{
 		key:               key,
 		projects:          projects,
@@ -466,7 +477,6 @@ func (s *chatState) buildSidebarSnapshot(key sidebarSnapshotKey, now time.Time) 
 		projectNames:      projectNames,
 		chatsTopThreads:   chatsTopThreads,
 		chatsBeesByParent: chatsBeesByParent,
-		localPiGroups:     localPiGroups,
 	}
 }
 
@@ -789,6 +799,27 @@ func renderSidebar(c *ui.Context, s *chatState) {
 				}
 
 				headerRow.ContextMenu(func(m *ui.Menu) {
+					// 伪项目不落库：只保留不写数据的动作，新建/批量/Worktree 都不出现。
+					if IsLocalPiProjectID(pVal.ID) {
+						if m.Item("在默认编辑器中打开").Chosen() {
+							openInDefaultEditor(s, pVal.Path)
+						}
+						if m.Item("在终端中打开").Chosen() {
+							if err := openDirInExternalTerminal(pVal.Path, getTerminalConfiguredShell(s)); err != nil {
+								s.setToast("打开终端失败: " + err.Error())
+							}
+						}
+						if m.Item(revealInFileManagerLabel()).Chosen() {
+							if pVal.Path != "" {
+								mygo.Shell.ShowItemInFolder(pVal.Path)
+							}
+						}
+						if m.Item("复制路径").Chosen() {
+							c.WriteClipboard(pVal.Path)
+							s.setToast("已复制路径")
+						}
+						return
+					}
 					if m.Item(i18n.T("menu.newThread")).Chosen() {
 						s.closeWorkspace()
 						s.createThread(pVal.ID)
@@ -1001,21 +1032,24 @@ func renderSidebar(c *ui.Context, s *chatState) {
 							Margin(0, Space1, 0, 0)
 					}
 
-					IconButton(c.Key("proj-add-thread-"+pVal.ID), IconButtonProps{
-						Icon:    IconPlus(),
-						Size:    ControlMD,
-						Variant: ButtonGhost,
-						Label:   "在此项目中新建会话",
-						OnClick: func() {
-							s.mu.Lock()
-							if s.newThreadProvider == "" {
-								s.newThreadProvider = defaultNewThreadProvider(s.providers, newThreadProviderContext{threads: s.threads, stewardThreadID: s.stewardThreadID()})
-							}
-							s.mu.Unlock()
-							s.closeWorkspace()
-							s.createThread(pVal.ID)
-						},
-					})
+					// 伪项目不提供“新建会话”：本地 pi 历史只读，新建请用真实项目。
+					if !IsLocalPiProjectID(pVal.ID) {
+						IconButton(c.Key("proj-add-thread-"+pVal.ID), IconButtonProps{
+							Icon:    IconPlus(),
+							Size:    ControlMD,
+							Variant: ButtonGhost,
+							Label:   "在此项目中新建会话",
+							OnClick: func() {
+								s.mu.Lock()
+								if s.newThreadProvider == "" {
+									s.newThreadProvider = defaultNewThreadProvider(s.providers, newThreadProviderContext{threads: s.threads, stewardThreadID: s.stewardThreadID()})
+								}
+								s.mu.Unlock()
+								s.closeWorkspace()
+								s.createThread(pVal.ID)
+							},
+						})
+					}
 				})
 
 				// 展开状态下展示该项目的会话列表与已休眠折叠组
@@ -1284,9 +1318,6 @@ func renderSidebar(c *ui.Context, s *chatState) {
 					Height(projectGap)
 			}
 
-			// 本地 pi 历史：来自后台扫描缓存，与 pigo 会话分组显示。
-			renderSidebarLocalPiSection(c, s, snap, selectedID)
-
 			// 过滤把「对话」段和所有项目会话都收窄掉时，明确告诉用户列表为空的原因。
 			if filter != sidebarFilterAll && !renderedProject && len(threadsByProj[chatsProjID]) == 0 {
 				EmptyState(c, EmptyStateProps{Title: "没有符合过滤的会话", Compact: true}).Padding(Space1, sidebarEmptyPadX)
@@ -1386,10 +1417,14 @@ func renderSidebarThreadRow(c *ui.Context, s *chatState, o sidebarThreadRowOptio
 
 	if row.Clicked() {
 		s.closeWorkspace()
-		if IsLocalPiID(thVal.ID) {
+		switch {
+		case IsLocalPiSubagentID(thVal.ID):
+			// 子代理行：只读转录在右栏「子代理」页签打开，不走 pigo 线程。
+			s.openLocalPiSubagent(thVal.ID)
+		case IsLocalPiID(thVal.ID):
 			// 本地 pi 会话不在 pigo sqlite 里：先采用为绑定 jsonl 的 pigo 线程，再选中。
 			s.openLocalPiThread(thVal.ID)
-		} else {
+		default:
 			s.selectThread(thVal.ID)
 		}
 	}
