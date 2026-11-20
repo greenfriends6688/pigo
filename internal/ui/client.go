@@ -1275,6 +1275,9 @@ type Client interface {
 	BranchThread(ctx context.Context, threadID, messageID string) (string, error)
 	// ForwardThread 将已有会话的历史上下文转发为新会话，返回新会话 ID。
 	ForwardThread(ctx context.Context, threadID string) (string, error)
+	// OpenSideChat 从指定会话分叉一个侧聊（继承冻结背景 + 边界说明）并采用为
+	// 可写线程，返回新线程 ID；仅支持绑定 pi jsonl 的会话。
+	OpenSideChat(ctx context.Context, threadID string) (string, error)
 	// ThreadForwardedContext 返回转发会话实际带入新会话的历史上下文，第二个返回值为是否可用。
 	ThreadForwardedContext(ctx context.Context, threadID string) (ForwardedContext, bool, error)
 	// SetThreadComposerPrefs 保存指定会话的 composer 偏好（Build/Plan、effort、Bees 模型），整体覆盖。

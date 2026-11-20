@@ -1712,6 +1712,10 @@ func threadContextMenu(c *ui.Context, s *chatState, projectID string, thVal Thre
 		if m.Item(i18n.T("chatCompactContext")).Chosen() {
 			s.compactThread(thVal.ID)
 		}
+		// 侧聊：继承冻结背景的新可写会话（仅 pi 会话；原生线程点了会得到明确提示）。
+		if m.Item(i18n.T("sidechatNew")).Chosen() {
+			s.openSideChat(projectID, thVal.ID)
+		}
 		// pi 会话可以把当前分支克隆成独立新会话（pi 分叉出新会话文件，原会话保持不变）。
 		if thVal.Provider == config.ProviderPi {
 			if m.Item("克隆会话").Chosen() {

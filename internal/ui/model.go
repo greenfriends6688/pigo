@@ -288,6 +288,7 @@ type chatState struct {
 	// forwardInflight 记录正在转发中的源会话 ID，由 s.mu 保护。
 	// 按住快捷键或连点菜单时用来挡住第二次转发，避免同一会话建出多条新会话。
 	forwardInflight             map[string]bool
+	sideChatInflight            map[string]bool
 	branchInflight              map[string]bool
 	messages                    []Message
 	messagesRev                 uint64 // 每次改写 s.messages 时递增，受 s.mu 保护

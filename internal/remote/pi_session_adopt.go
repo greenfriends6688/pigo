@@ -23,6 +23,18 @@ func (b *MemoryBackend) PiSessionThread(sessionPath string) (string, bool) {
 	return "", false
 }
 
+// PiSessionPathOf 返回线程绑定的 pi jsonl 路径；非 pi 会话（sessionID 为空）
+// 返回 false。侧聊分叉需要从父线程反查它的真源文件。
+func (b *MemoryBackend) PiSessionPathOf(threadID string) (string, bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	td := b.threads[threadID]
+	if td == nil || td.sessionID == "" {
+		return "", false
+	}
+	return td.sessionID, true
+}
+
 // AdoptPiSession 把 sessionPath 对应的本地 pi 会话采用为 pigo 线程并返回线程 ID。
 // 同一个 jsonl 反复打开只会得到一个线程（按 td.sessionID 去重）。
 // messages 是从 jsonl 读出的历史，用于镜像到 pigo 的时间线；pi 自己继续写 jsonl。
