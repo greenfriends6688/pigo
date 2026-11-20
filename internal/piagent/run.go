@@ -44,6 +44,18 @@ func (h *Harness) Run(ctx context.Context, turn harness.Turn, emit func(harness.
 
 // runOnce 取用（或启动）一个会话并跑完一轮，轮后按结果归还或回收进程。
 func (h *Harness) runOnce(ctx context.Context, turn harness.Turn, images []imagePayload, emit func(harness.Event)) error {
+	// 内嵌扩展装不上就没有门禁，不能让工具调用绕过审批，直接报错。
+	if h.extensionErr != nil {
+		err := fmt.Errorf("piagent: 安装内嵌扩展失败: %w", h.extensionErr)
+		_ = harness.Emit(emit, harness.Event{Type: harness.EventError, Err: err.Error()})
+		return err
+	}
+	// 驻留进程跨轮复用，扩展每次 tool_call 重读门禁文件，这里按本轮模式覆写。
+	if err := h.prepareGate(turn); err != nil {
+		_ = harness.Emit(emit, harness.Event{Type: harness.EventError, Err: err.Error()})
+		return err
+	}
+
 	s, reused, err := h.acquire(turn)
 	if err != nil {
 		_ = harness.Emit(emit, harness.Event{Type: harness.EventError, Err: err.Error()})

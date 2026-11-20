@@ -47,7 +47,8 @@ const (
 	ProviderOmp         = "omp"
 	ProviderCommandCode = "commandcode"
 
-	// Pi 引擎取值：ts 是随包携带 TS 扩展的老实现（默认），go 是纯 Go 的 RPC 引擎。
+	// Pi 引擎取值：go 是默认引擎（纯 Go 的 RPC 适配器，随包内嵌门禁与 MCP 扩展），
+	// ts 是可显式退回的老实现（随包携带 TS 扩展）。
 	PiEngineTS = "ts"
 	PiEngineGo = "go"
 
@@ -1964,21 +1965,21 @@ type ProviderConfig struct {
 	// PiVisionModel 仅 pi 使用：格式为 provider/model。填了以后 pi 会提供 vision 工具，
 	// 当前模型看不了图片时用这个模型描述图片；留空则不提供。
 	PiVisionModel string `json:"piVisionModel,omitempty"`
-	// Engine 仅 pi 使用：驱动 pi 的引擎。取值 "ts"（默认，随包 TS 门禁/MCP 扩展）或
-	// "go"（纯 Go RPC 引擎，不需要 Node 侧扩展）。
+	// Engine 仅 pi 使用：驱动 pi 的引擎。默认 "go"（纯 Go RPC 适配器，随包内嵌门禁与 MCP 扩展），
+	// 显式配 "ts" 退回老实现（TS 门禁/MCP 扩展）。
 	Engine string `json:"engine,omitempty"`
 }
 
 // DefaultResidentIdleMinutes 是 claude 常驻进程空闲回收的默认分钟数。
 const DefaultResidentIdleMinutes = 10
 
-// PiEngine 返回规范化后的 pi 引擎取值：只有显式配成 "go" 才走纯 Go 引擎，
-// 其余（空、未知值、大小写差异）一律退回默认的 "ts"。
+// PiEngine 返回规范化后的 pi 引擎取值：默认走纯 Go 引擎，只有显式配成 "ts"
+// （忽略大小写与首尾空白）才退回老实现；未知值也按默认处理。
 func (p ProviderConfig) PiEngine() string {
-	if strings.EqualFold(strings.TrimSpace(p.Engine), PiEngineGo) {
-		return PiEngineGo
+	if strings.EqualFold(strings.TrimSpace(p.Engine), PiEngineTS) {
+		return PiEngineTS
 	}
-	return PiEngineTS
+	return PiEngineGo
 }
 
 // ResidentIdleTTL 返回 claude 常驻进程的空闲回收时长；返回 0 表示关闭常驻。

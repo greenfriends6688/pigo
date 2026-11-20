@@ -5,11 +5,14 @@ package piagent
 // set_thinking_level）。这些固定项参与复用键，键不同的进程不能互相顶替。
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"os"
+	"os/exec"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -45,10 +48,28 @@ func (h *Harness) planLaunch(turn harness.Turn) launchSpec {
 		}
 	}
 
-	args := buildArgs(turn, h.opts.ExtraArgs)
+	// 门禁扩展始终加载；只有本轮确实注入了 MCP 服务时才追加桥接扩展（第二个 -e）。
+	var extensions []string
+	if h.gateExt != "" {
+		extensions = append(extensions, h.gateExt)
+	}
+	mcpValue, mcpEnabled := mcpServersEnvValue(turn, h.opts.BuiltinMCP, h.opts.ExternalMCP)
+	if mcpEnabled && h.bridgeExt != "" {
+		extensions = append(extensions, h.bridgeExt)
+	}
+	skills, fullSkills := h.skillManifest(turn.WorkDir)
+	args := buildArgs(turn, h.opts.ExtraArgs, extensions, skills, fullSkills)
+
 	env := []string{"PI_SKIP_VERSION_CHECK=1", "PI_TELEMETRY=0"}
+	if h.gatePath != "" {
+		env = append(env, gateEnvVar+"="+h.gatePath)
+	}
+	if mcpEnabled {
+		env = append(env, mcpServersEnv+"="+mcpValue)
+	}
 	env = append(env, h.opts.Env...)
 	env = append(env, turn.Env...)
+	env = withEnvAliases(env)
 
 	spec := launchSpec{
 		binary: binary,
@@ -60,16 +81,47 @@ func (h *Harness) planLaunch(turn harness.Turn) launchSpec {
 	return spec
 }
 
+// skillManifest 归一化技能清单：排序去重，与 TS 引擎共用同一份 piSkillManifest 结果。
+func (h *Harness) skillManifest(workDir string) ([]string, bool) {
+	if h.opts.Skills == nil || workDir == "" {
+		return nil, false
+	}
+	raw, full := h.opts.Skills(workDir)
+	if len(raw) == 0 {
+		return nil, full
+	}
+	paths := append([]string(nil), raw...)
+	sort.Strings(paths)
+	out := paths[:0]
+	for _, path := range paths {
+		if len(out) == 0 || out[len(out)-1] != path {
+			out = append(out, path)
+		}
+	}
+	return out, full
+}
+
 // buildArgs 组装 `pi --mode rpc` 的追加启动参数。
 // 固定传 --no-approve：忽略项目里不受信任的文件（这是 pi 的信任开关，不是工具审批开关）。
-// 工具审批走扩展的 extension_ui_request，由适配器应答。
-func buildArgs(turn harness.Turn, extra []string) []string {
+// 工具审批走 -e 加载的门禁扩展，经 extension_ui_request 由适配器应答。
+func buildArgs(turn harness.Turn, extra []string, extensions []string, skills []string, fullSkills bool) []string {
 	args := []string{"--no-approve"}
+	// 内嵌扩展用绝对路径交给 pi：门禁拦截工具调用，MCP 桥注入服务清单。
+	for _, ext := range extensions {
+		args = append(args, "-e", ext)
+	}
 	// pi 默认只开 read / bash / edit / write，计划模式下只剩 read，模型只能猜路径。
 	// 用 +name 形式补上只读检索工具，既保留默认集合，也不会变成白名单把扩展工具挡在外面。
 	args = append(args, "--tools", "+grep,+find,+ls")
 	// 委派只留两条路：改代码靠 bee，只读调查靠 subagent。
 	args = append(args, "-xt", excludedDelegateTools)
+	// 完整清单模式下先关掉 pi 自己的技能发现，再逐条加载上层给出的路径。
+	if fullSkills {
+		args = append(args, "--no-skills")
+	}
+	for _, skill := range skills {
+		args = append(args, "--skill", skill)
+	}
 
 	// "default" 是模型目录的占位行，交给 pi 自己的默认模型解析，不传 --model。
 	if turn.Model != "" && turn.Model != "default" {
@@ -130,9 +182,22 @@ func (h *Harness) wireOptions(turn harness.Turn, spec launchSpec) wire.Options {
 		PiPath: spec.binary,
 		Cwd:    turn.WorkDir,
 		// 空目录让 transport 走 PI_CODING_AGENT_DIR / ~/.pi/agent 的默认解析。
-		AgentDir:  strings.TrimSpace(os.Getenv("PI_CODING_AGENT_DIR")),
-		LogPath:   h.opts.LogPath,
-		ExtraArgs: append([]string(nil), spec.args...),
+		AgentDir:       strings.TrimSpace(os.Getenv("PI_CODING_AGENT_DIR")),
+		LogPath:        h.opts.LogPath,
+		ExtraArgs:      append([]string(nil), spec.args...),
+		Env:            append([]string(nil), spec.env...),
+		CommandBuilder: sandboxCommand(turn),
+	}
+}
+
+// sandboxCommand 把 turn.Sandbox 适配成 wire 的子进程构造器。沙箱自带的清理函数在
+// 进程退出后由 transport 调用；没有沙箱时返回 nil，wire 走普通的 exec.Command。
+func sandboxCommand(turn harness.Turn) func(string, ...string) (*exec.Cmd, func(), error) {
+	if turn.Sandbox == nil {
+		return nil
+	}
+	return func(name string, args ...string) (*exec.Cmd, func(), error) {
+		return turn.Sandbox.Command(context.Background(), turn.WorkDir, turn.Mode, name, args...)
 	}
 }
 

@@ -1,9 +1,9 @@
 package piagent
 
 // 本文件应答 pi 扩展发来的交互请求（extension_ui_request）：工具门禁、选择、确认、输入。
-// 纯 Go 引擎不随包加载 mcode-gate.ts，但扩展（用户自己的，或显式 -e 加载的门禁）仍可能
-// 把工具调用以 select 形式发回来；这里按与 TS 引擎相同的规则映射到 turn.Approver /
-// turn.Interactor，没有审批方时一律拒绝，避免请求悬在管道里卡死当轮。
+// 随包内嵌的 mcode-gate.ts 每次把工具调用以标题 "mcode-gate {…}" 的 select 发回来，
+// 用户自己的 -e 扩展也可能发来同类请求；这里按与 TS 引擎相同的规则映射到
+// turn.Approver / turn.Interactor，没有审批方时一律拒绝，避免请求悬在管道里卡死当轮。
 
 import (
 	"context"

@@ -30,6 +30,11 @@ type Options struct {
 	NoExtensions bool
 	LogPath      string
 	ExtraArgs    []string
+	// Env 是追加到子进程环境的变量，排在 PATH 修正与 PI_CODING_AGENT_DIR 之后。
+	Env []string
+	// CommandBuilder 非空时替代 exec.Command 构造子进程，用于接入 turn.Sandbox；
+	// 返回的清理函数在子进程退出后调用，释放沙箱资源。
+	CommandBuilder func(name string, args ...string) (*exec.Cmd, func(), error)
 }
 
 // Transport is the LF-only JSONL boundary to the RPC child process.
@@ -72,11 +77,12 @@ func waitClosed(done <-chan struct{}, d time.Duration) bool {
 }
 
 type stdioTransport struct {
-	cmd     *exec.Cmd
-	stdin   io.WriteCloser
-	stdout  io.ReadCloser
-	logFile *os.File
-	pid     int
+	cmd            *exec.Cmd
+	sandboxCleanup func()
+	stdin          io.WriteCloser
+	stdout         io.ReadCloser
+	logFile        *os.File
+	pid            int
 
 	frames   chan []byte
 	done     chan struct{}
@@ -130,9 +136,26 @@ func NewStdioTransport(opts Options) (Transport, error) {
 	// has to cover the npm fallback bundle too, which we never patch.
 	var args []string
 	var cmd *exec.Cmd
+	var sandboxCleanup func()
+	abandon := func() {
+		if sandboxCleanup != nil {
+			sandboxCleanup()
+		}
+	}
 	if usePi {
 		args = buildArgs(opts)
-		cmd = exec.Command(pi, args...)
+		if opts.CommandBuilder != nil {
+			var e error
+			cmd, sandboxCleanup, e = opts.CommandBuilder(pi, args...)
+			if e != nil {
+				return nil, e
+			}
+			if cmd == nil {
+				return nil, errors.New("agent: command builder returned no command")
+			}
+		} else {
+			cmd = exec.Command(pi, args...)
+		}
 		// pi is a `#!/usr/bin/env node` script: the ::env lookup needs the
 		// directory holding pi (where nvm and ~/.local keep node) on PATH.
 		cmd.Env = PathWithDir(pi)
@@ -147,6 +170,7 @@ func NewStdioTransport(opts Options) (Transport, error) {
 		cmd.Dir = opts.Cwd
 	}
 	cmd.Env = append(cmd.Env, "PI_CODING_AGENT_DIR="+agentDir)
+	cmd.Env = append(cmd.Env, opts.Env...)
 	setProcessGroup(cmd)
 
 	var logFile *os.File
@@ -170,6 +194,7 @@ func NewStdioTransport(opts Options) (Transport, error) {
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
+		abandon()
 		if logFile != nil {
 			_ = logFile.Close()
 		}
@@ -177,6 +202,7 @@ func NewStdioTransport(opts Options) (Transport, error) {
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
+		abandon()
 		_ = stdin.Close()
 		if logFile != nil {
 			_ = logFile.Close()
@@ -185,6 +211,7 @@ func NewStdioTransport(opts Options) (Transport, error) {
 	}
 
 	if err := cmd.Start(); err != nil {
+		abandon()
 		_ = stdin.Close()
 		_ = stdout.Close()
 		if logFile != nil {
@@ -194,15 +221,16 @@ func NewStdioTransport(opts Options) (Transport, error) {
 	}
 
 	t := &stdioTransport{
-		cmd:      cmd,
-		stdin:    stdin,
-		stdout:   stdout,
-		logFile:  logFile,
-		pid:      cmd.Process.Pid,
-		frames:   make(chan []byte, 128),
-		done:     make(chan struct{}),
-		stopping: make(chan struct{}),
-		stderr:   tail,
+		cmd:            cmd,
+		sandboxCleanup: sandboxCleanup,
+		stdin:          stdin,
+		stdout:         stdout,
+		logFile:        logFile,
+		pid:            cmd.Process.Pid,
+		frames:         make(chan []byte, 128),
+		done:           make(chan struct{}),
+		stopping:       make(chan struct{}),
+		stderr:         tail,
 	}
 	if usePi {
 		t.logf("spawn pid=%d cwd=%s pi=%s args=%v PATH=%q", t.pid, opts.Cwd, pi, args, os.Getenv("PATH"))
@@ -279,6 +307,9 @@ func (t *stdioTransport) readPump() {
 	// SIGKILL fallback.
 	rerr := splitLinesWithStop(t.stdout, t.frames, t.stopping)
 	werr := t.cmd.Wait()
+	if t.sandboxCleanup != nil {
+		t.sandboxCleanup()
+	}
 
 	t.errMu.Lock()
 	if werr != nil {
