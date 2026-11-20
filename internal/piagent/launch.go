@@ -68,6 +68,9 @@ func (h *Harness) planLaunch(turn harness.Turn) launchSpec {
 		env = append(env, mcpServersEnv+"="+mcpValue)
 	}
 	env = append(env, h.opts.Env...)
+	if h.opts.EnvFunc != nil {
+		env = append(env, h.opts.EnvFunc()...)
+	}
 	env = append(env, turn.Env...)
 	env = withEnvAliases(env)
 

@@ -59,6 +59,9 @@ type Options struct {
 	GatePath string
 	// Env 追加到子进程环境，排在最前，turn.Env 里的同名变量优先级更高。
 	Env []string
+	// EnvFunc 在每次启动 pi 进程时重算动态追加的环境变量（如自定义 provider 的
+	// API Key），排在 Env 之后、turn.Env 之前。结果进复用键：值变化后下一轮换新进程。
+	EnvFunc func() []string
 	// Sandbox 是默认沙箱；turn.Sandbox 为空时使用。
 	Sandbox harness.Sandbox
 	// BuiltinMCP 是 mcode 自己的 MCP 服务，ExternalMCP 按工作目录返回用户外部接入的服务。

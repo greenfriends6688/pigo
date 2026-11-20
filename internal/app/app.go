@@ -1000,7 +1000,7 @@ func Open(opts Options) (*App, error) {
 			return nil, fmt.Errorf("workdir %q is not a directory", absWorkDir)
 		}
 
-		primaryHarness = buildPiHarness(cfg, piBin, mcpInjection)
+		primaryHarness = buildPiHarness(cfg, piBin, opts.DataDir, mcpInjection)
 		backend.SetHarness(primaryHarness, absWorkDir, permMode)
 	}
 
@@ -1632,17 +1632,19 @@ func piSettingsDeclareSkills(agentDir, workDir string) bool {
 }
 
 // buildPiHarness 构造唯一的 pi harness。bin 为已解析的可执行文件路径，
-// 为空时退回配置或默认命令名。
+// 为空时退回配置或默认命令名。dataDir 非空时，每轮启动前重读配置里的自定义
+// provider API Key 并导出成环境变量，保证运行中保存的 key 不用重启就生效。
 //
 // 引擎由 config 里的 providers.pi.engine 选择：默认 "go" 走 internal/piagent
 // （随包内嵌门禁与 MCP 桥接扩展）；显式配成 "ts" 时才走 internal/providers/pi 老实现。
-func buildPiHarness(cfg config.Config, bin string, mcpInjection providerMCP) harness.Harness {
+func buildPiHarness(cfg config.Config, bin string, dataDir string, mcpInjection providerMCP) harness.Harness {
 	if strings.TrimSpace(bin) == "" {
 		bin = strings.TrimSpace(cfg.Providers.Pi.Bin)
 	}
 	if bin == "" {
 		bin = pi.DefaultBinary
 	}
+	keyEnv := customProviderKeyEnvFunc(dataDir)
 	if cfg.Providers.Pi.PiEngine() == config.PiEngineTS {
 		piGate := loadGateExtension()
 		return pi.New(pi.Options{
@@ -1654,18 +1656,36 @@ func buildPiHarness(cfg config.Config, bin string, mcpInjection providerMCP) har
 			// 线程空闲十分钟内下一轮复用同一个 pi 进程，省掉 Node 冷启动。
 			IdleTTL: 10 * time.Minute,
 			// 设置里开启长缓存或填了视觉模型时，经环境变量交给 pi 子进程。
-			Env: piTuningEnv(cfg.Providers.Pi),
+			Env:     piTuningEnv(cfg.Providers.Pi),
+			EnvFunc: keyEnv,
 		})
 	}
 	return piagent.New(piagent.Options{
 		Binary:      bin,
 		Env:         piTuningEnv(cfg.Providers.Pi),
+		EnvFunc:     keyEnv,
 		BuiltinMCP:  mcpInjection.Builtin,
 		ExternalMCP: mcpInjection.External,
 		Skills:      piSkillManifest,
 		// 与 TS 引擎一致：线程空闲十分钟内下一轮复用同一个 pi 进程。
 		IdleTTL: 10 * time.Minute,
 	})
+}
+
+// customProviderKeyEnvFunc 返回给 pi 引擎的 EnvFunc：每轮启动前重读配置，
+// 把自定义 provider 的 API Key 导出成 <PROVIDER_ID>_API_KEY 环境变量。
+// 读不出配置（dataDir 为空或文件损坏）时返回 nil，不注入任何变量。
+func customProviderKeyEnvFunc(dataDir string) func() []string {
+	if strings.TrimSpace(dataDir) == "" {
+		return nil
+	}
+	return func() []string {
+		cfg, err := config.Load(dataDir)
+		if err != nil {
+			return nil
+		}
+		return cfg.Models.CustomProviderKeyEnv(os.LookupEnv)
+	}
 }
 
 // stewardTaskDefaults 读取总管下发任务的模型设置：选了仍存在的编排配对时按配对两侧模型下发并开启编排，

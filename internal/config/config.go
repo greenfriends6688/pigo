@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -1866,6 +1867,7 @@ func Normalize(cfg Config) Config {
 		cfg.Models.PinLimit = DefaultModelListLimit
 	}
 	cfg.Models.ReorderModelList(cfg.Models.Pins)
+	cfg.Models.normalizeCustomProviderKeys()
 
 	if len(cfg.Orchestration.Pairs) > 0 {
 		filtered := make([]SwarmPair, 0, len(cfg.Orchestration.Pairs))
@@ -2105,6 +2107,9 @@ type ModelsConfig struct {
 	Pins             []ModelPin                 `json:"pins,omitempty"`              // 固定的模型列表
 	PinLimit         int                        `json:"pin_limit"`                   // 模型选择器上限，默认 30，范围 1..30
 	Preferences      map[string]ModelPreference `json:"preferences,omitempty"`       // 各模型偏好设置（以 provider/model_id 为键）
+	// CustomProviderKeys 是自定义 provider 的 API Key（按 provider ID 存）。
+	// Key 仅保存在本机配置文件里；启动 pi 子进程时导出成 <PROVIDER_ID 大写>_API_KEY 环境变量。
+	CustomProviderKeys map[string]string `json:"custom_provider_keys,omitempty"`
 }
 
 // ModelPreferenceFor 返回指定固定模型的偏好设置，缺失时返回零值。
@@ -2217,6 +2222,96 @@ func (m *ModelsConfig) RemoveModelPin(pin ModelPin) bool {
 		}
 	}
 	return false
+}
+
+// CustomProviderEnvKeyName 返回 provider 的 API Key 环境变量名：
+// pi 解析 provider 凭据时读 <PROVIDER_ID 大写下划线>_API_KEY（如 deepseek → DEEPSEEK_API_KEY）。
+// provider 为空时返回空串。
+func CustomProviderEnvKeyName(providerID string) string {
+	id := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(providerID), "-", "_"))
+	if id == "" {
+		return ""
+	}
+	return id + "_API_KEY"
+}
+
+// CustomProviderKey 返回指定 provider 存储的 API Key，未存储时返回空串。
+func (m ModelsConfig) CustomProviderKey(providerID string) string {
+	return strings.TrimSpace(m.CustomProviderKeys[strings.TrimSpace(providerID)])
+}
+
+// SetCustomProviderKey 保存（或更新）指定 provider 的 API Key；key 为空时删除该条目。
+// provider 为空时忽略。map 全空时置回 nil，避免配置里留下空对象。
+func (m *ModelsConfig) SetCustomProviderKey(providerID, key string) {
+	providerID = strings.TrimSpace(providerID)
+	if providerID == "" {
+		return
+	}
+	if m.CustomProviderKeys == nil {
+		if strings.TrimSpace(key) == "" {
+			return
+		}
+		m.CustomProviderKeys = make(map[string]string)
+	}
+	if key = strings.TrimSpace(key); key == "" {
+		delete(m.CustomProviderKeys, providerID)
+	} else {
+		m.CustomProviderKeys[providerID] = key
+	}
+	if len(m.CustomProviderKeys) == 0 {
+		m.CustomProviderKeys = nil
+	}
+}
+
+// CustomProviderKeyEnv 把存储的自定义 provider API Key 转成 KEY=VALUE 环境变量列表，
+// 供 pi 子进程解析 provider 凭据。输出按 provider 排序保证确定性；lookup 非空时，
+// 宿主环境里已存在的变量不再注入（用户的 shell 环境优先）。
+func (m ModelsConfig) CustomProviderKeyEnv(lookup func(string) (string, bool)) []string {
+	providers := make([]string, 0, len(m.CustomProviderKeys))
+	for provider, key := range m.CustomProviderKeys {
+		if strings.TrimSpace(provider) != "" && strings.TrimSpace(key) != "" {
+			providers = append(providers, provider)
+		}
+	}
+	if len(providers) == 0 {
+		return nil
+	}
+	sort.Strings(providers)
+	env := make([]string, 0, len(providers))
+	for _, provider := range providers {
+		name := CustomProviderEnvKeyName(provider)
+		if name == "" {
+			continue
+		}
+		if lookup != nil {
+			if _, ok := lookup(name); ok {
+				continue
+			}
+		}
+		env = append(env, name+"="+strings.TrimSpace(m.CustomProviderKeys[provider]))
+	}
+	return env
+}
+
+// normalizeCustomProviderKeys 规范化自定义 provider 的 API Key：去空白、丢空条目，全空时置 nil。
+func (m *ModelsConfig) normalizeCustomProviderKeys() {
+	if len(m.CustomProviderKeys) == 0 {
+		m.CustomProviderKeys = nil
+		return
+	}
+	normalized := make(map[string]string, len(m.CustomProviderKeys))
+	for provider, key := range m.CustomProviderKeys {
+		provider = strings.TrimSpace(provider)
+		key = strings.TrimSpace(key)
+		if provider == "" || key == "" {
+			continue
+		}
+		normalized[provider] = key
+	}
+	if len(normalized) == 0 {
+		normalized = nil
+	}
+	m.CustomProviderKeys = normalized
 }
 
 // Role 按角色常量返回对应字段的指针，未知角色返回 nil。

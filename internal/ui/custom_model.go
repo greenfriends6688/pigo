@@ -2,8 +2,14 @@ package pigoui
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 	"pigo/internal/config"
@@ -11,11 +17,17 @@ import (
 	"pigo/internal/modelsdev"
 )
 
+// customFetchTimeout 是单次上游模型拉取的上限。
+const customFetchTimeout = 10 * time.Second
+
 // customModelSaveKey 是自定义模型保存操作的去重键：新增与编辑共用，避免并发写配置。
 const customModelSaveKey = "custom-model-save"
 
+// customModelFetchKey 是「拉取模型」后台请求的去重键：同一时间只允许一次拉取。
+const customModelFetchKey = "custom-model-fetch"
+
 // customModelDialogState 是「添加/编辑自定义模型」弹窗的本地状态。
-// 全部字段只在 UI 线程读写；后台保存使用前会先拷贝快照。
+// 全部字段只在 UI 线程读写；后台保存/拉取使用前会先拷贝快照。
 type customModelDialogState struct {
 	Open           bool
 	EditingKey     string // 非空表示编辑，值为原 pin.Key()
@@ -29,6 +41,7 @@ type customModelDialogState struct {
 	ImageInput     bool
 	BaseURL        string
 	API            string
+	APIKey         string // 仅保存在本机配置里；空表示沿用已存储的值
 	CostInput      string
 	CostOutput     string
 	CostCacheRead  string
@@ -36,6 +49,13 @@ type customModelDialogState struct {
 	Efforts        []string
 	Filled         string // 目录填充反馈，空表示未填充或用户已手动改动
 	Error          string
+
+	// UpstreamModels 是「拉取模型」拉到的上游模型 ID；Fetching 表示请求进行中，
+	// FetchError/FetchInfo 是拉取的失败提示与成功反馈，三者都只在 UI 线程写。
+	UpstreamModels []string
+	Fetching       bool
+	FetchError     string
+	FetchInfo      string
 
 	providerListOpen bool
 	modelListOpen    bool
@@ -55,8 +75,9 @@ func (d *customModelDialogState) beginAdd() {
 	}
 }
 
-// beginEdit 用已有 pin 的全部快照字段填充编辑状态。
-func (d *customModelDialogState) beginEdit(pin ModelPin) {
+// beginEdit 用已有 pin 的全部快照字段填充编辑状态；apiKey 是该 provider 已存储的
+// API Key（可能为空），回填进输入框供用户查看与替换。
+func (d *customModelDialogState) beginEdit(pin ModelPin, apiKey string) {
 	*d = customModelDialogState{
 		Open:           true,
 		EditingKey:     pin.Key(),
@@ -70,6 +91,7 @@ func (d *customModelDialogState) beginEdit(pin ModelPin) {
 		ImageInput:     pin.ImageInput,
 		BaseURL:        pin.BaseURL,
 		API:            pin.API,
+		APIKey:         apiKey,
 		Efforts:        append([]string(nil), pin.Efforts...),
 		providerPicker: &searchListState{},
 		modelPicker:    &searchListState{},
@@ -286,6 +308,24 @@ func (ps *modelsPageState) customModelBusy() bool {
 	return ps.busy[customModelSaveKey]
 }
 
+// customModelFetchBusy 返回「拉取模型」请求是否正在进行。
+func (ps *modelsPageState) customModelFetchBusy() bool {
+	ps.opMu.Lock()
+	defer ps.opMu.Unlock()
+	return ps.busy[customModelFetchKey]
+}
+
+// syncProviderKeySnapshot 把刚保存的 API Key 同步进 st.cfg 内存快照，让编辑预填与
+// 再次拉取马上能看到新值；磁盘由 client.SaveCustomProviderKey 落盘。
+// 与 syncSettings 相同的锁序（mu → cfgMu），不调 save/invalidate。
+func (ps *modelsPageState) syncProviderKeySnapshot(st *SettingsState, provider, key string) {
+	st.mu.Lock()
+	st.cfgMu.Lock()
+	st.cfg.Models.SetCustomProviderKey(provider, key)
+	st.cfgMu.Unlock()
+	st.mu.Unlock()
+}
+
 // saveCustomModel 把弹窗里的模型写入配置。保存走 Client 的现有 pin 接口，不在渲染路径做 IO。
 func saveCustomModel(st *SettingsState, ps *modelsPageState, client Client) {
 	d := &ps.customModelDialog
@@ -324,13 +364,20 @@ func saveCustomModel(st *SettingsState, ps *modelsPageState, client Client) {
 
 	// 后台只使用快照，避免用户继续输入时与 goroutine 抢同一份状态。
 	snapshot := *d
+	// 空 key 保留已存储的值不动：编辑模型不必重填 key。
+	savedKey := strings.TrimSpace(snapshot.APIKey)
 	pins := append([]ModelPin(nil), ps.pins...)
 	ps.runOperation(st, customModelSaveKey, func(ctx context.Context) func() {
 		var err error
-		if snapshot.EditingKey == "" {
-			_, err = client.AddModelToList(ctx, pin)
-		} else {
-			err = client.ReorderModelList(ctx, customModelReplace(pins, snapshot.EditingKey, pin))
+		if savedKey != "" {
+			err = client.SaveCustomProviderKey(ctx, pin.Provider, savedKey)
+		}
+		if err == nil {
+			if snapshot.EditingKey == "" {
+				_, err = client.AddModelToList(ctx, pin)
+			} else {
+				err = client.ReorderModelList(ctx, customModelReplace(pins, snapshot.EditingKey, pin))
+			}
 		}
 		var fresh []ModelPin
 		var limit int
@@ -341,6 +388,9 @@ func saveCustomModel(st *SettingsState, ps *modelsPageState, client Client) {
 			if err != nil {
 				ps.customModelDialog.Error = "保存自定义模型失败：" + err.Error()
 				return
+			}
+			if savedKey != "" {
+				ps.syncProviderKeySnapshot(st, pin.Provider, savedKey)
 			}
 			ps.pins = fresh
 			if limit > 0 && limit < config.MaxModelListLimit {
@@ -357,6 +407,191 @@ func saveCustomModel(st *SettingsState, ps *modelsPageState, client Client) {
 			ps.customModelDialog = customModelDialogState{}
 			ps.opErr = ""
 			st.invalidate()
+		}
+	})
+}
+
+// customFetchSpec 是一次上游模型拉取的输入快照；后台 goroutine 只读它。
+type customFetchSpec struct {
+	BaseURL string
+	API     string
+	Key     string
+}
+
+// customFetchClient 是拉取上游模型列表的 HTTP 客户端：10 秒超时，不给 UI 留悬挂请求。
+var customFetchClient = &http.Client{Timeout: customFetchTimeout}
+
+// customFetchBaseURL 解析拉取端点的 Base URL：优先弹窗里填写的值，
+// 其次内置目录里该 provider 的 Base URL；都没有时返回空串。
+func customFetchBaseURL(dialogBaseURL, provider string) string {
+	if base := strings.TrimSpace(dialogBaseURL); base != "" {
+		return base
+	}
+	if p, ok := models.Builtin(strings.TrimSpace(provider)); ok {
+		return strings.TrimSpace(p.BaseURL)
+	}
+	return ""
+}
+
+// upstreamModelsURL 拼接模型列表端点；Base URL 已以 /v1 结尾时不重复追加。
+func upstreamModelsURL(baseURL string) string {
+	base := strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	if base == "" {
+		return ""
+	}
+	if strings.HasSuffix(base, "/v1") {
+		return base + "/models"
+	}
+	return base + "/v1/models"
+}
+
+// customUpstreamModel 是 /v1/models 响应里的一个模型条目。
+type customUpstreamModel struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// parseUpstreamModelIDs 解析拉取响应：兼容 {"data":[{"id":…}]} 与 {"models":[{"id"/"name":…}]}
+// 两种形状，id 缺失时退回 name；结果按出现顺序去重。
+func parseUpstreamModelIDs(body []byte) ([]string, error) {
+	var payload struct {
+		Data   []customUpstreamModel `json:"data"`
+		Models []customUpstreamModel `json:"models"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return nil, fmt.Errorf("响应不是有效的模型列表 JSON：%w", err)
+	}
+	entries := append(append([]customUpstreamModel(nil), payload.Data...), payload.Models...)
+	ids := make([]string, 0, len(entries))
+	seen := make(map[string]bool, len(entries))
+	for _, m := range entries {
+		id := strings.TrimSpace(m.ID)
+		if id == "" {
+			id = strings.TrimSpace(m.Name)
+		}
+		if id == "" {
+			continue
+		}
+		if seen[strings.ToLower(id)] {
+			continue
+		}
+		seen[strings.ToLower(id)] = true
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
+// fetchUpstreamModelIDs 请求 <base>/v1/models 并解析出模型 ID 列表。
+// API 类型是 anthropic 系时用 x-api-key + anthropic-version 头，其余走 Bearer；
+// key 为空时仍然发起（部分端点开放），鉴权失败由调用方按 HTTP 错误提示。
+func fetchUpstreamModelIDs(ctx context.Context, spec customFetchSpec) ([]string, error) {
+	endpoint := upstreamModelsURL(spec.BaseURL)
+	if endpoint == "" {
+		return nil, errors.New("Base URL 为空")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	if key := strings.TrimSpace(spec.Key); key != "" {
+		if strings.Contains(strings.ToLower(spec.API), "anthropic") {
+			req.Header.Set("x-api-key", key)
+			req.Header.Set("anthropic-version", "2023-06-01")
+		} else {
+			req.Header.Set("Authorization", "Bearer "+key)
+		}
+	}
+	resp, err := customFetchClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode != http.StatusOK {
+		snippet := strings.TrimSpace(string(body))
+		if len(snippet) > 160 {
+			snippet = snippet[:160] + "…"
+		}
+		if snippet != "" {
+			return nil, fmt.Errorf("HTTP %d：%s", resp.StatusCode, snippet)
+		}
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	return parseUpstreamModelIDs(body)
+}
+
+// mergeUpstreamModelItems 把拉取到的上游模型 ID 合并进目录条目：目录在前，
+// 上游新增项去重后追加，标「上游」提示来源。
+func mergeUpstreamModelItems(items []searchListItem, upstream []string) []searchListItem {
+	if len(upstream) == 0 {
+		return items
+	}
+	seen := make(map[string]bool, len(items)+len(upstream))
+	for _, it := range items {
+		if id := strings.TrimSpace(it.ID); id != "" {
+			seen[strings.ToLower(id)] = true
+		}
+	}
+	res := items
+	for _, id := range upstream {
+		id = strings.TrimSpace(id)
+		if id == "" || seen[strings.ToLower(id)] {
+			continue
+		}
+		seen[strings.ToLower(id)] = true
+		res = append(res, searchListItem{ID: id, Title: id, Trailing: "上游"})
+	}
+	return res
+}
+
+// fetchUpstreamModels 在后台拉取 provider 的在线模型列表，结果回填弹窗状态。
+// Base URL 优先取弹窗填写值，其次内置目录；key 优先取输入框，其次已存储的配置值。
+func (ps *modelsPageState) fetchUpstreamModels(st *SettingsState) {
+	d := &ps.customModelDialog
+	baseURL := customFetchBaseURL(d.BaseURL, d.Provider)
+	if baseURL == "" {
+		d.FetchError = "请先填写 Base URL 或从目录选择 Provider"
+		d.FetchInfo = ""
+		st.invalidate()
+		return
+	}
+	key := strings.TrimSpace(d.APIKey)
+	if key == "" {
+		st.mu.Lock()
+		key = st.cfg.Models.CustomProviderKey(d.Provider)
+		st.mu.Unlock()
+	}
+	spec := customFetchSpec{BaseURL: baseURL, API: strings.TrimSpace(d.API), Key: key}
+	d.Fetching = true
+	d.FetchError = ""
+	d.FetchInfo = ""
+	ps.runOperation(st, customModelFetchKey, func(ctx context.Context) func() {
+		ids, err := fetchUpstreamModelIDs(ctx, spec)
+		return func() {
+			ps.customModelDialog.Fetching = false
+			if !ps.customModelDialog.Open {
+				return
+			}
+			if err != nil {
+				ps.customModelDialog.UpstreamModels = nil
+				ps.customModelDialog.FetchError = "拉取模型失败：" + err.Error()
+				ps.customModelDialog.FetchInfo = ""
+				return
+			}
+			if len(ids) == 0 {
+				ps.customModelDialog.UpstreamModels = nil
+				ps.customModelDialog.FetchError = "上游没有返回模型，请检查 Base URL 与 API 类型"
+				ps.customModelDialog.FetchInfo = ""
+				return
+			}
+			ps.customModelDialog.UpstreamModels = ids
+			ps.customModelDialog.FetchError = ""
+			ps.customModelDialog.FetchInfo = fmt.Sprintf("已拉取 %d 个模型，点「模型」查看", len(ids))
+			// 强制下一帧重建模型候选列表，让拉取结果立刻出现在「模型」浮层里。
+			ps.customModelDialog.modelItemsFor = ""
 		}
 	})
 }
@@ -570,7 +805,7 @@ func renderCustomModelDialog(c *ui.Context, st *SettingsState, ps *modelsPageSta
 	}
 	if d.modelItemsFor != d.Provider {
 		d.modelItemsFor = d.Provider
-		d.modelItems = customModelItemsFor(d.Provider)
+		d.modelItems = mergeUpstreamModelItems(customModelItemsFor(d.Provider), d.UpstreamModels)
 	}
 	open := true
 	ui.DialogBase(c.Key("custom-model-dialog"), &open, func(backdrop, panel ui.Element) {
@@ -603,7 +838,7 @@ func renderCustomModelDialog(c *ui.Context, st *SettingsState, ps *modelsPageSta
 							Label:       "Provider",
 							Placeholder: "例如 openai / anthropic",
 							Grow:        true,
-							OnChange:    func(string) { d.markCustomModelEdited(); d.modelItemsFor = "" },
+							OnChange:    func(string) { d.markCustomModelEdited(); d.clearUpstreamModels(); d.modelItemsFor = "" },
 						})
 						pick := Button(c, ButtonOpts{
 							Key: "custom-model-provider-catalog", Text: "目录", Variant: ButtonSecondary, Size: ControlSM,
@@ -631,6 +866,9 @@ func renderCustomModelDialog(c *ui.Context, st *SettingsState, ps *modelsPageSta
 									if p, ok := models.Builtin(id); ok {
 										d.BaseURL, d.API = p.BaseURL, p.API
 									}
+									// provider 变了，之前拉取的模型列表不再适用。
+									d.clearUpstreamModels()
+									d.modelItemsFor = ""
 									if strings.TrimSpace(d.ModelID) != "" {
 										d.fillFromCatalog()
 									}
@@ -642,6 +880,39 @@ func renderCustomModelDialog(c *ui.Context, st *SettingsState, ps *modelsPageSta
 						})
 					})
 				})
+
+				renderCustomModelField(c, "api-key", "API Key", func() {
+					ui.Row(c.Key("custom-model-api-key-row")).FillWidth().Gap(Space2).AlignItems(ui.Center).Children(func() {
+						TextField(c, TextFieldProps{
+							Key:         "input-custom-model-api-key",
+							Value:       &d.APIKey,
+							Label:       "API Key",
+							Placeholder: "sk-…（仅保存在本机）",
+							Grow:        true,
+							Password:    true,
+							OnChange:    func(string) { d.markCustomModelEdited() },
+						})
+						Button(c, ButtonOpts{
+							Key:      "custom-model-fetch",
+							Text:     "拉取模型",
+							Variant:  ButtonSecondary,
+							Size:     ControlSM,
+							Label:    "拉取上游模型列表",
+							Tooltip:  "请求 Base URL 的 /v1/models，结果合并进「模型」候选列表",
+							Loading:  ps.customModelFetchBusy(),
+							Disabled: ps.customModelFetchBusy(),
+							OnClick:  func() { ps.fetchUpstreamModels(st) },
+						})
+					})
+				})
+				if ps.customModelFetchBusy() {
+					ui.Text(c, "拉取中…").FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
+				} else if d.FetchInfo != "" {
+					ui.Text(c, d.FetchInfo).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSuccess(c))
+				}
+				if d.FetchError != "" {
+					ui.Text(c, d.FetchError).FontSize(uiFont(TypeFootnote)).TextColor(ThemeDanger(c))
+				}
 
 				renderCustomModelField(c, "model-id", "模型 ID *", func() {
 					ui.Row(c.Key("custom-model-id-row")).FillWidth().Gap(Space2).AlignItems(ui.Center).Children(func() {
@@ -798,6 +1069,13 @@ func renderCustomModelDialog(c *ui.Context, st *SettingsState, ps *modelsPageSta
 func (d *customModelDialogState) markCustomModelEdited() {
 	d.Filled = ""
 	d.Error = ""
+}
+
+// clearUpstreamModels 丢弃「拉取模型」的结果与反馈：provider 变了，旧列表不再适用。
+func (d *customModelDialogState) clearUpstreamModels() {
+	d.UpstreamModels = nil
+	d.FetchError = ""
+	d.FetchInfo = ""
 }
 
 // renderCustomModelField 渲染弹窗里的带标签输入项。
