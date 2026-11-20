@@ -42,7 +42,7 @@ func renderMessageItem(c *ui.Context, s *chatState, m Message, liveID, lastLiveI
 		return renderSplitDivider(c, m)
 
 	case m.Kind == contextCompactedKind:
-		return renderContextCompactedDivider(c, m)
+		return renderContextCompactedDivider(c, s, m)
 
 	case m.Role == "system":
 		return renderSystemMessage(c, s, m)
@@ -51,34 +51,6 @@ func renderMessageItem(c *ui.Context, s *chatState, m Message, liveID, lastLiveI
 		// assistant 角色
 		return renderAssistantMessage(c, s, m, liveID, lastLiveID, isLastAssistant, hasUsage, turnUsage, turnDur, suppressTurnEnd)
 	}
-}
-
-// renderContextCompactedDivider 渲染「上下文已压缩」边界行：左右两条淡色横线夹一段灰色小字，
-// 与分割线同一套克制样式。它只是界线，上面的历史照常显示、可以滚动回看。
-func renderContextCompactedDivider(c *ui.Context, m Message) ui.Element {
-	text := strings.TrimSpace(m.Text)
-	if text == "" {
-		text = contextCompactedNotice
-	}
-	return ui.Row(c.Key("context-compacted-"+m.ID)).
-		FillWidth().
-		AlignItems(ui.Center).
-		Gap(Space3).
-		Margin(0, 0, 10, 0).
-		Children(func() {
-			ui.Box(c.Key("context-compacted-left-" + m.ID)).
-				Height(Hairline).
-				Grow(1).
-				Background(ThemeDivider(c))
-			ui.Text(c, text).
-				FontSize(scaledFont(TypeCaption)).
-				TextColor(ThemeSecondaryText(c)).
-				SingleLine()
-			ui.Box(c.Key("context-compacted-right-" + m.ID)).
-				Height(Hairline).
-				Grow(1).
-				Background(ThemeDivider(c))
-		})
 }
 
 // shouldShowAssistantActions 判断助手回复是否渲染 hover 操作栏：只有本回合最后一条助手回复、

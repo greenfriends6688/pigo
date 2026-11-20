@@ -89,43 +89,72 @@ func collectAutoTitleInput(hist wire.HistoryPage, assistantText string) autoTitl
 	return in
 }
 
-// shouldAutoGenerateTitle 判断当前标题是否仍可被 AI 生成的标题覆盖（纯函数）。
-// 标题为空/默认占位标题、仍沿用转发源会话标题（用户未手动改名），
-// 或仍是首条用户消息的本地截取结果（用户没手动改过）时可覆盖；
-// 用户手动改名或标题已由别处定下的会话不会被覆盖。
-func shouldAutoGenerateTitle(title, firstUserMsg, inheritedTitle string) bool {
-	if IsDefaultTitle(title) {
-		return true
+// localThreadTitleMaxRunes 是本地自动标题的长度上限：24 个字符（按 rune 计），
+// 超出时保留前 23 个字符并补省略号。
+const localThreadTitleMaxRunes = 24
+
+// localThreadTitle 用首条用户消息在本地生成会话标题：去掉围栏代码块与换行，
+// 把连续空白压成一个空格，再按 rune 截断到 24 个字符。全程不调用模型。
+func localThreadTitle(text string) string {
+	text = stripFencedCodeBlocks(text)
+	var b strings.Builder
+	for _, r := range text {
+		switch r {
+		case '\n', '\r', '\t':
+			b.WriteByte(' ')
+		default:
+			b.WriteRune(r)
+		}
 	}
-	if trimmedInherited := strings.TrimSpace(inheritedTitle); trimmedInherited != "" && strings.TrimSpace(title) == trimmedInherited {
+	combined := strings.Join(strings.Fields(b.String()), " ")
+	if combined == "" {
+		return ""
+	}
+	runes := []rune(combined)
+	if len(runes) <= localThreadTitleMaxRunes {
+		return combined
+	}
+	head := strings.TrimSpace(string(runes[:localThreadTitleMaxRunes-1]))
+	head = strings.TrimRight(head, "。！？；：，、,.!?;:")
+	return head + "…"
+}
+
+// stripFencedCodeBlocks 去掉 Markdown 围栏代码块（``` 或 ~~~），避免标题里出现整段代码。
+func stripFencedCodeBlocks(text string) string {
+	lines := strings.Split(text, "\n")
+	out := make([]string, 0, len(lines))
+	inBlock := false
+	for _, line := range lines {
+		trimmed := strings.TrimLeft(line, " \t")
+		if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
+			inBlock = !inBlock
+			continue
+		}
+		if !inBlock {
+			out = append(out, line)
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
+// shouldUseLocalThreadTitle 判断当前标题是否仍由系统自动派生、可以被本地标题替换（纯函数）。
+// 只认三种情况：空/默认占位标题、后端首轮本地截取的标题、本次本地截断生成的标题。
+// 其余标题一律视为用户手动改过或由别处定下，不再覆盖。
+func shouldUseLocalThreadTitle(title, firstUserMsg string) bool {
+	cur := strings.TrimSpace(title)
+	if IsDefaultTitle(cur) {
 		return true
 	}
 	if strings.TrimSpace(firstUserMsg) == "" {
 		return false
 	}
-	return strings.TrimSpace(title) == remote.ThreadTitleFromText(firstUserMsg)
+	return cur == remote.ThreadTitleFromText(firstUserMsg) || cur == localThreadTitle(firstUserMsg)
 }
 
-// inheritedContinuationTitle 计算转发会话沿用的源会话标题。
-// th.ForkedFromThreadID 非空、ForkedFromMessageID 为 nil 或空串时，
-// 用 backend.GetThread 取源会话并返回它的 Title；其余情况或取不到时返回空串。
-func inheritedContinuationTitle(ctx context.Context, backend *remote.MemoryBackend, th wire.ThreadSummary) string {
-	if backend == nil || th.ForkedFromThreadID == nil || strings.TrimSpace(*th.ForkedFromThreadID) == "" {
-		return ""
-	}
-	if th.ForkedFromMessageID != nil && strings.TrimSpace(*th.ForkedFromMessageID) != "" {
-		return ""
-	}
-	src, err := backend.GetThread(ctx, *th.ForkedFromThreadID)
-	if err != nil {
-		return ""
-	}
-	return src.Title
-}
-
-// TriggerAutoTitle 在后台异步为尚未命名的会话生成 AI 标题。
-// 判定与模型调用都在 goroutine 内完成，不阻塞回复流；每个会话最多真正尝试一次，
-// 失败、超时或模型未配置时静默保持原标题。
+// TriggerAutoTitle 在后台异步为首轮结束后的会话生成标题。
+// 标题完全由首条用户消息在本地截断得到，不调用模型、不产生 token 成本；
+// 判定与写回都在 goroutine 内完成，不阻塞回复流。每个会话最多真正尝试一次，
+// 标题已被用户手动改过时静默保持原样。
 func TriggerAutoTitle(ctx context.Context, backend *remote.MemoryBackend, dataDir, threadID, assistantText string) {
 	if backend == nil || threadID == "" {
 		return
@@ -148,17 +177,15 @@ func TriggerAutoTitle(ctx context.Context, backend *remote.MemoryBackend, dataDi
 			// 首条消息还没落库，不登记，后续事件再试。
 			return
 		}
-		// 抢占本会话唯一的一次自动生成机会，避免并发重复调用模型。
+		if !shouldUseLocalThreadTitle(th.Title, in.firstUserMsg) {
+			return
+		}
+		title := localThreadTitle(in.firstUserMsg)
+		if title == "" || IsDefaultTitle(title) {
+			return
+		}
+		// 抢占本会话唯一的一次自动命名机会，避免并发重复写标题。
 		if HasAttemptedAutoTitle(threadID) {
-			return
-		}
-		inherited := inheritedContinuationTitle(ctx, backend, th)
-		if !shouldAutoGenerateTitle(th.Title, in.firstUserMsg, inherited) {
-			return
-		}
-		ctx = withThreadTextgenNotice(ctx, backend, threadID)
-		cleaned, err := generateAutoTitle(ctx, dataDir, in)
-		if err != nil || cleaned == "" {
 			return
 		}
 		// 生成期间用户可能手动改过标题，写回前再确认一次，避免覆盖手动命名。
@@ -166,13 +193,15 @@ func TriggerAutoTitle(ctx context.Context, backend *remote.MemoryBackend, dataDi
 		if err != nil {
 			return
 		}
-		curInherited := inheritedContinuationTitle(context.Background(), backend, cur)
-		if !shouldAutoGenerateTitle(cur.Title, in.firstUserMsg, curInherited) {
+		if !shouldUseLocalThreadTitle(cur.Title, in.firstUserMsg) {
+			return
+		}
+		if strings.TrimSpace(cur.Title) == title {
 			return
 		}
 		_, _ = backend.UpdateThread(context.Background(), wire.ThreadUpdateParams{
 			ThreadID: threadID,
-			Title:    &cleaned,
+			Title:    &title,
 		})
 	}()
 }
@@ -255,7 +284,8 @@ func HandleTurnFinished(backend *remote.MemoryBackend, dataDir, threadID, projec
 	TriggerAutoTitle(context.Background(), backend, dataDir, threadID, assistantText)
 }
 
-// wireAutoTitle 将自动标题生成挂接到后端中：每轮结束后异步尝试为尚未命名的会话生成 AI 标题。
+// wireAutoTitle 将本地自动标题挂接到后端中：每轮结束后异步尝试为首轮会话命名。
+// 只用首条用户消息做本地截断，不调用模型。
 func wireAutoTitle(backend *remote.MemoryBackend, dataDir string) {
 	if backend == nil {
 		return
@@ -266,7 +296,7 @@ func wireAutoTitle(backend *remote.MemoryBackend, dataDir string) {
 		hub.AddObserver(func(threadID, method string, params any) {
 			if method == "thread.summary" {
 				if sum, ok := params.(wire.ThreadSummary); ok {
-					// 标题仍为默认占位或仍是首条消息的本地截取值时，才由 AI 标题替换（详见 shouldAutoGenerateTitle）。
+					// 标题仍为默认占位或仍是首条消息的本地截取值时，才由本地标题替换（详见 shouldUseLocalThreadTitle）。
 					if !sum.IsRunning {
 						TriggerAutoTitle(context.Background(), backend, dataDir, threadID, "")
 					}
