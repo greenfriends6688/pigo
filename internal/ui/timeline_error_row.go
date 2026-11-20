@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 )
 
 // errorSummaryMaxRunes 是错误行首行摘要的最大字数，超出后截断并加省略号。
@@ -144,7 +145,7 @@ func renderErrorMessage(c *ui.Context, s *chatState, m Message) ui.Element {
 						if errorNeedsDetailToggle(m.Text) {
 							label := "详情"
 							if expanded {
-								label = "收起"
+								label = i18n.T("i18nCollapse")
 							}
 							renderErrorActionButton(c, "err-detail-btn-"+m.ID, label, "展开完整错误文本", IconChevronDown(), ThemeSecondaryText(c), func() {
 								toggleErrorDetail(s, m)
@@ -152,11 +153,11 @@ func renderErrorMessage(c *ui.Context, s *chatState, m Message) ui.Element {
 						}
 						renderErrorCopyButton(c, s, m)
 						if showRetry {
-							label := "继续"
+							label := i18n.T("onboarding.next")
 							tooltip := "从中断处继续执行，不重发上一条消息"
 							if errorRetryInProgress(m.ID) {
 								// 已经在发（自动重试刚到点或用户连点）：按钮只做进行中提示，beginErrorRetry 会挡住重复点击。
-								label = "继续中…"
+								label = i18n.T("i18nContinuing")
 								tooltip = "正在发送继续提示"
 							}
 							renderErrorActionButton(c, "err-retry-btn-"+m.ID, label, tooltip, IconRefreshCw(), ThemeAccent(c), func() {
@@ -197,12 +198,12 @@ func renderErrorDetail(c *ui.Context, m Message, fontFam string, codeSz float32)
 func renderErrorCopyButton(c *ui.Context, s *chatState, m Message) {
 	key := "err-copy-" + m.ID
 	copied := copyFeedbackActive(key, time.Now())
-	text := "复制"
+	text := i18n.T("i18nCopy")
 	if copied {
-		text = "已复制"
+		text = i18n.T("i18nCopied")
 	}
 	CopyButton(c, CopyButtonProps{
-		Key: key, Label: "复制", Tooltip: "复制完整错误信息", Text: text, Copied: copied,
+		Key: key, Label: i18n.T("i18nCopy"), Tooltip: "复制完整错误信息", Text: text, Copied: copied,
 		Value: func() string { return m.Text }, OnCopy: func() { markCopyFeedback(s, key) },
 	})
 }

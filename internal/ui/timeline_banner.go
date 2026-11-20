@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"pigo/internal/i18n"
 )
 
 // providerNoticeKind 供应商提示的分类，决定横幅的标题、图标与配色。
@@ -51,7 +52,7 @@ var (
 		{providerNoticeAuth, []string{
 			"unauthorized", "not logged in", "login required", "authentication", "invalid api key",
 			"invalid_api_key", "/login", "please log in", "not signed in", "sign in again",
-			"请先登录", "未登录", "登录已失效", "重新登录", "认证失败",
+			"请先登录", "未登录", "登录已失效", i18n.T("i18nRelogin"), "认证失败",
 		}},
 	}
 
@@ -383,7 +384,7 @@ func renderCapacityAutoRetry(c *ui.Context, s *chatState, m Message, fg ui.Color
 			ui.Text(c, "这个额度要等到重置时间才恢复，不会自动重试。恢复后可以点「继续」。").
 				FontSize(scaledFont(TypeFootnote)).
 				TextColor(fg.Alpha(0.85))
-			renderErrorActionButton(c, "err-retry-btn-"+m.ID, "继续", "从中断处继续执行，不重发上一条消息", IconRefreshCw(), fg, func() {
+			renderErrorActionButton(c, "err-retry-btn-"+m.ID, i18n.T("onboarding.next"), "从中断处继续执行，不重发上一条消息", IconRefreshCw(), fg, func() {
 				retryErrorMessage(s, m)
 			})
 			return
@@ -393,7 +394,7 @@ func renderCapacityAutoRetry(c *ui.Context, s *chatState, m Message, fg ui.Color
 		ui.Text(c, "自动重试已达上限，可以点「继续」手动重试。").
 			FontSize(scaledFont(TypeFootnote)).
 			TextColor(fg.Alpha(0.85))
-		renderErrorActionButton(c, "err-retry-btn-"+m.ID, "继续", "从中断处继续执行，不重发上一条消息", IconRefreshCw(), fg, func() {
+		renderErrorActionButton(c, "err-retry-btn-"+m.ID, i18n.T("onboarding.next"), "从中断处继续执行，不重发上一条消息", IconRefreshCw(), fg, func() {
 			retryErrorMessage(s, m)
 		})
 	}

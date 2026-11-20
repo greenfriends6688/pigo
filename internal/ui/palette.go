@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 )
 
 var (
@@ -107,7 +108,7 @@ func sidePanePaletteItems() []paletteItem {
 			},
 		})
 	}
-	items = append(items, paletteItem{id: "cmd-toggle-inspector", shortcutID: "toggle-inspector", kind: "command", title: "显示/隐藏右栏", run: toggleInspector})
+	items = append(items, paletteItem{id: "cmd-toggle-inspector", shortcutID: "toggle-inspector", kind: "command", title: i18n.T("menu.toggleInspector"), run: toggleInspector})
 	return items
 }
 
@@ -175,7 +176,7 @@ func buildPaletteItems(s *chatState) []paletteItem {
 			id:         "cmd-new-thread",
 			shortcutID: "new-thread",
 			kind:       "command",
-			title:      "新建会话",
+			title:      i18n.T("menu.newThread"),
 			run: func(cs *chatState) {
 				cs.closeWorkspace()
 				cs.createNewThread()
@@ -194,7 +195,7 @@ func buildPaletteItems(s *chatState) []paletteItem {
 			id:         "cmd-open-settings",
 			shortcutID: "open-settings",
 			kind:       "command",
-			title:      "打开设置",
+			title:      i18n.T("onboarding.openSettings"),
 			run: func(cs *chatState) {
 				openSettingsWindow(cs, "")
 			},
@@ -226,13 +227,13 @@ func buildPaletteItems(s *chatState) []paletteItem {
 		paletteItem{
 			id:    "cmd-check-update",
 			kind:  "command",
-			title: "检查更新",
+			title: i18n.T("i18nCheckUpdates"),
 			run:   openAboutAndCheckUpdate,
 		},
 		paletteItem{
 			id:    "cmd-changelog",
 			kind:  "command",
-			title: "更新日志",
+			title: i18n.T("about.sectionChangelog"),
 			run: func(cs *chatState) {
 				if getChatSettings(cs) == nil {
 					return
@@ -265,8 +266,8 @@ func buildPaletteItems(s *chatState) []paletteItem {
 		},
 	)
 	items = append(items,
-		paletteItem{id: "cmd-toggle-sidebar", shortcutID: "toggle-sidebar", kind: "command", title: "显示/隐藏侧边栏", run: toggleSidebarPersisted},
-		paletteItem{id: "cmd-toggle-activity", shortcutID: "toggle-activity", kind: "command", title: "动态视图", run: func(cs *chatState) { cs.toggleActivityView() }},
+		paletteItem{id: "cmd-toggle-sidebar", shortcutID: "toggle-sidebar", kind: "command", title: i18n.T("menu.toggleSidebar"), run: toggleSidebarPersisted},
+		paletteItem{id: "cmd-toggle-activity", shortcutID: "toggle-activity", kind: "command", title: i18n.T("menu.activityView"), run: func(cs *chatState) { cs.toggleActivityView() }},
 		paletteItem{id: "cmd-show-shortcuts", shortcutID: "show-shortcuts", kind: "command", title: "显示快捷键", run: func(cs *chatState) { cs.toggleShortcutHelp() }},
 	)
 	items = append(items,
@@ -351,7 +352,7 @@ func buildPaletteItems(s *chatState) []paletteItem {
 		}
 		items = append(items,
 			paletteItem{id: "cmd-pin-thread", kind: "command", title: pinTitle, run: func(cs *chatState) { cs.setThreadPinned(selectedTID, !selectedThread.Pinned) }},
-			paletteItem{id: "cmd-archive-thread", shortcutID: "archive-thread", kind: "command", title: "归档会话", run: func(cs *chatState) { cs.archiveThreadWithUndo(selectedThread.ProjectID, selectedTID) }},
+			paletteItem{id: "cmd-archive-thread", shortcutID: "archive-thread", kind: "command", title: i18n.T("menu.archiveThread"), run: func(cs *chatState) { cs.archiveThreadWithUndo(selectedThread.ProjectID, selectedTID) }},
 			paletteItem{id: "cmd-dormant-thread", shortcutID: "dormant-thread", kind: "command", title: dormantTitle, run: func(cs *chatState) {
 				if selectedThread.Dormant {
 					cs.setThreadDormant(selectedTID, false)
@@ -385,10 +386,23 @@ func buildPaletteItems(s *chatState) []paletteItem {
 			id:         "cmd-forward-thread",
 			shortcutID: "forward-thread",
 			kind:       "command",
-			title:      "转发到新会话",
+			title:      i18n.T("menu.forwardThread"),
 			keywords:   "转发 继续 新会话 forward continue",
 			run: func(cs *chatState) {
 				cs.forwardSelectedThread()
+			},
+		})
+	}
+
+	// 压缩上下文：选中会话时才出现，复用会话右键菜单的 compactThread。
+	if selectedTID != "" {
+		items = append(items, paletteItem{
+			id:       "cmd-compact-thread",
+			kind:     "command",
+			title:    i18n.T("chatCompactContext"),
+			keywords: "压缩 上下文 compact context",
+			run: func(cs *chatState) {
+				cs.compactThread(selectedTID)
 			},
 		})
 	}
@@ -468,7 +482,7 @@ func stewardPaletteItems(s *chatState) []paletteItem {
 	return []paletteItem{{
 		id:       "cmd-open-steward",
 		kind:     "command",
-		title:    "打开" + name,
+		title:    i18n.T("sidebarOpen") + name,
 		keywords: "总管 默默 steward 会话",
 		run: func(cs *chatState) {
 			cs.openStewardThread()
@@ -775,7 +789,7 @@ func renderCommandPalette(c *ui.Context, s *chatState) {
 							if p.fileMode && fileIndexBuilding(s) {
 								title = "正在建立文件索引…"
 							} else if p.msgSearching {
-								title = "搜索中…"
+								title = i18n.T("chatSearching")
 							} else if p.msgErr != "" {
 								title = "搜索失败：" + p.msgErr
 								color = ThemeDanger(c)
@@ -831,16 +845,16 @@ func renderCommandPalette(c *ui.Context, s *chatState) {
 											executePaletteSelection(s, filtered)
 										}
 
-										kindLabel := "命令"
+										kindLabel := i18n.T("mcpDetailCommand")
 										switch item.kind {
 										case "thread":
-											kindLabel = "会话"
+											kindLabel = i18n.T("menu.thread")
 										case "project":
-											kindLabel = "项目"
+											kindLabel = i18n.T("workspaceProject")
 										case "message":
-											kindLabel = "消息"
+											kindLabel = i18n.T("sessionMessages")
 										case "file":
-											kindLabel = "文件"
+											kindLabel = i18n.T("menu.file")
 										}
 
 										row.Children(func() {
@@ -878,7 +892,7 @@ func renderCommandPalette(c *ui.Context, s *chatState) {
 										})
 									}
 									if p.msgSearching {
-										renderPaletteStatusRow(c, "palette-msg-searching", "搜索中…", ThemeSecondaryText(c))
+										renderPaletteStatusRow(c, "palette-msg-searching", i18n.T("chatSearching"), ThemeSecondaryText(c))
 									} else if p.msgErr != "" {
 										renderPaletteStatusRow(c, "palette-msg-error", "搜索失败："+p.msgErr, ThemeDanger(c))
 									}
@@ -897,7 +911,7 @@ func renderCommandPalette(c *ui.Context, s *chatState) {
 						Children(func() {
 							renderPaletteFooterHint(c, "palette-footer-nav", "↑↓", "选择")
 							renderPaletteFooterHint(c, "palette-footer-enter", "↵", "执行")
-							renderPaletteFooterHint(c, "palette-footer-esc", "esc", "关闭")
+							renderPaletteFooterHint(c, "palette-footer-esc", "esc", i18n.T("chatClose"))
 							ui.Spacer(c)
 							if p.fileMode {
 								renderFileIndexStatus(c, s)

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"pigo/internal/i18n"
 )
 
 // mentionSegment 表示用户正文按 @会话引用 切开后的一个片段：纯文本，或命中当前会话列表的引用。
@@ -255,11 +256,11 @@ func buildMentionPreviewDigest(msgs []Message) *mentionPreviewDigest {
 			if goalIndex < 0 {
 				goalIndex = len(entries)
 			}
-			entries = append(entries, mentionPreviewLine{role: "用户", text: text})
+			entries = append(entries, mentionPreviewLine{role: i18n.T("sessionUser"), text: text})
 			continue
 		}
 		conclusionIndex = len(entries)
-		entries = append(entries, mentionPreviewLine{role: "助手", text: text})
+		entries = append(entries, mentionPreviewLine{role: i18n.T("sessionAssistant"), text: text})
 	}
 
 	if goalIndex >= 0 {
@@ -320,7 +321,7 @@ func renderMentionPreview(c *ui.Context, s *chatState, anchor ui.Element, key st
 				renderMentionPreviewHeader(c, s, seg)
 				switch {
 				case !exists || (digest != nil && digest.missing):
-					ui.Text(c, "该会话已不存在").FontSize(scaledFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
+					ui.Text(c, i18n.T("sidebarForkNotFound")).FontSize(scaledFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
 				case digest == nil || digest.loading:
 					renderSkeletonRows(c, "mention-preview-skeleton-"+key, 3, scaledFont(TypeCaption)+scaledFont(TypeFootnote)*1.45, Space3)
 				case digest.err != "":

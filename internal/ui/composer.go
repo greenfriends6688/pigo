@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 )
 
 // composerViewState 维护 Composer 的轻量 UI 视图状态（仅在 UI 线程访问）。
@@ -407,8 +408,8 @@ func renderComposerTabSlot(c *ui.Context, s *chatState, threadID string, items [
 										// 删除按钮：系统条目只读，不提供。
 										if !item.System {
 											pressButton4 := ui.ButtonBase(c.Key("composer-queue-remove-"+item.ID)).
-												Label("删除").
-												Tooltip("删除").
+												Label(i18n.T("i18nDelete")).
+												Tooltip(i18n.T("i18nDelete")).
 												Height(uiSize(ControlXS)).
 												Radius(RadiusPill).
 												Padding(0, Space3).
@@ -420,7 +421,7 @@ func renderComposerTabSlot(c *ui.Context, s *chatState, threadID string, items [
 											pressScale4 := motionPressScale(c, pressButton4, "button-press-scale", true && pressButton4.Pressed())
 											pressButton4.Scale(pressScale4, pressScale4)
 											pressButton4.Children(func() {
-												ui.Text(c, "删除").
+												ui.Text(c, i18n.T("i18nDelete")).
 													FontSize(uiFont(TypeCaption)).
 													TextColor(ThemeSecondaryText(c))
 											})
@@ -1225,8 +1226,8 @@ func renderComposer(c *ui.Context, s *chatState) {
 
 						switch sendState {
 						case sendStateStop:
-							sendBtnLabel = "停止"
-							sendBtnTooltip = "停止"
+							sendBtnLabel = i18n.T("chatStop")
+							sendBtnTooltip = i18n.T("chatStop")
 							sendBtnDisabled = stopping
 							sendBtnIsDanger = true
 							sendBtnAction = func() {
@@ -1267,7 +1268,7 @@ func renderComposer(c *ui.Context, s *chatState) {
 							}
 
 						case sendStateContinue:
-							sendBtnLabel = "继续"
+							sendBtnLabel = i18n.T("onboarding.next")
 							sendBtnTooltip = "继续执行 (Resume)"
 							sendBtnDisabled = isSendingDisabled
 							sendBtnAction = func() {
@@ -1289,8 +1290,8 @@ func renderComposer(c *ui.Context, s *chatState) {
 							if planFeedbackMode {
 								canSend = trimmed != "" && !isSendingDisabled && !s.isComposing
 							}
-							sendBtnLabel = "发送"
-							sendBtnTooltip = "发送"
+							sendBtnLabel = i18n.T("chatSend")
+							sendBtnTooltip = i18n.T("chatSend")
 							sendBtnDisabled = !canSend
 							sendBtnAction = func() {
 								text := s.draft
@@ -1825,7 +1826,7 @@ var runtimeModeOptions = []runtimeModeOption{
 	},
 	{
 		mode:    "auto",
-		title:   "自动",
+		title:   i18n.T("mcpCodemodeAutomatic"),
 		summary: "改文件和只读命令不询问",
 	},
 	{
@@ -1843,13 +1844,13 @@ func runtimeModeTitle(mode string) string {
 		}
 	}
 	if mode == "" || mode == "autoAcceptEdits" || mode == "agent" {
-		return "自动"
+		return i18n.T("mcpCodemodeAutomatic")
 	}
 	if mode == "readonly" {
-		return "只读"
+		return i18n.T("mcpTestReadOnly")
 	}
 	// 未知档位不把原始英文模式名回显给用户。
-	return "自定义"
+	return i18n.T("i18nCustom")
 }
 
 // renderProviderIcon 根据 provider 标识渲染对应的 Agent 图标。

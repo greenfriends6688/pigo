@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"pigo/internal/i18n"
 )
 
 // SubagentSession 是一条可浏览的子代理会话（pi 的子会话或 WorkBuddy 的 agent-*.jsonl）。
@@ -128,7 +129,7 @@ func renderSubagentPanel(c *ui.Context, s *chatState) {
 				Grow(1).
 				MinWidth(0).
 				MaxLines(1)
-			ui.Text(c, "只读").
+			ui.Text(c, i18n.T("mcpTestReadOnly")).
 				FontSize(uiFont(TypeCaption)).
 				TextColor(ThemeSecondaryText(c))
 		})
@@ -232,15 +233,15 @@ func renderSubagentMessage(c *ui.Context, i int, m Message) {
 	color := ThemePrimaryText(c)
 	switch m.Role {
 	case "user":
-		label = "用户"
+		label = i18n.T("sessionUser")
 		color = ThemeAccent(c)
 	case "assistant":
-		label = "子代理"
+		label = i18n.T("commonAgents")
 	case "reasoning":
-		label = "思考"
+		label = i18n.T("i18nThinking")
 		color = ThemeSecondaryText(c)
 	case "tool":
-		label = "工具"
+		label = i18n.T("toolsLabel")
 		color = ThemeSecondaryText(c)
 	}
 	ui.Column(c.Key("subagent-msg-" + m.ID + "-" + strconv.Itoa(i))).

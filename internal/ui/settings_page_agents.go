@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	"pigo/internal/i18n"
 	"pigo/internal/resources"
 )
 
@@ -12,21 +13,21 @@ import (
 // 页面把 pi 的 agents/settings.json 作为唯一数据源，应用不复制内置 profile 文件。
 var pageAgents = settingsPage{
 	ID:    "agents",
-	Title: "子代理",
+	Title: i18n.T("commonAgents"),
 	Icon:  IconBot(),
 	Keywords: []string{
 		"subagent", "subagents", "sub-agents", "agents", "agent", "builtin", "concurrency",
 		"maxConcurrent", "builtInEnabled", "disabledBuiltIns", "settings.json", "pi",
-		"子代理", "内置子代理", "并发", "新建 Agent", "子代理会话",
+		i18n.T("commonAgents"), "内置子代理", "并发", "新建 Agent", "子代理会话",
 	},
 }
 
 var sectionAgents = settingsSection{
 	ID:    "agents",
-	Title: "子代理",
+	Title: i18n.T("commonAgents"),
 	Rows: []setting{{
 		ID:      "block-agents",
-		Aliases: []string{"子代理", "内置子代理", "并发", "新建 Agent", "subagent", "agents"},
+		Aliases: []string{i18n.T("commonAgents"), "内置子代理", "并发", "新建 Agent", "subagent", "agents"},
 		Control: custom(renderAgentsContent),
 	}},
 }
@@ -96,7 +97,7 @@ func renderAgentsContent(c *ui.Context, st *SettingsState) {
 
 		renderAgentsActions(c, st, agents)
 
-		SectionHeading(c, "agents-list-title", "已配置")
+		SectionHeading(c, "agents-list-title", i18n.T("i18nConfigured"))
 		SectionCard(c, "agents-list-card", "", func() {
 			renderAgentRows(c, st, agents, busy)
 		})
@@ -178,7 +179,7 @@ func renderAgentRows(c *ui.Context, st *SettingsState, agents []resources.Agent,
 						TextColor(ThemeSecondaryText(c)).SingleLine()
 				})
 				if a.Builtin {
-					renderAgentsSmallButton(c, key+"-view", "查看", func() { st.viewBuiltinAgent(a) })
+					renderAgentsSmallButton(c, key+"-view", i18n.T("mcpInProjectShow"), func() { st.viewBuiltinAgent(a) })
 					on := a.Enabled
 					Switch(c, key+"-switch", &on, "启用 "+a.Name, func(v bool) {
 						st.toggleBuiltinAgent(a.Name, v)
@@ -186,7 +187,7 @@ func renderAgentRows(c *ui.Context, st *SettingsState, agents []resources.Agent,
 					return
 				}
 				renderAgentsSmallButton(c, key+"-edit", "编辑", func() { st.openAgentEditor(a) })
-				renderAgentsSmallButton(c, key+"-delete", "删除", func() { st.askDeleteSubagent(a) })
+				renderAgentsSmallButton(c, key+"-delete", i18n.T("agentsDelete"), func() { st.askDeleteSubagent(a) })
 			})
 	}
 }
@@ -228,10 +229,10 @@ func renderAgentNewDialog(c *ui.Context, st *SettingsState) {
 	RenderConfirmDialog(c, ConfirmDialog{
 		Key: "agent-new", Open: true, Tone: ConfirmSafe,
 		Title: "新建 Agent", Body: "将创建 " + subagentAgentsDir() + " 下的 markdown 文件。",
-		ConfirmLabel: "创建", CancelLabel: "取消",
+		ConfirmLabel: i18n.T("sidebarCreate"), CancelLabel: i18n.T("chatCancel"),
 		Footer: func() {
 			ui.Column(c.Key("agent-new-name-wrap")).Gap(Space1).Padding(0, Space5, Space4, Space5).Children(func() {
-				ui.Text(c, "名称").FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
+				ui.Text(c, i18n.T("configName")).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
 				TextField(c, TextFieldProps{
 					Key: "agent-new-name", Value: &name, Placeholder: "例如 code-reviewer",
 					FillWidth: true, AutoFocus: true, OnChange: st.setNewAgentName,
@@ -262,7 +263,7 @@ func renderAgentEditDialog(c *ui.Context, st *SettingsState) {
 	RenderConfirmDialog(c, ConfirmDialog{
 		Key: "agent-edit", Open: true, Tone: ConfirmSafe,
 		Title: "编辑 Agent", Body: agent.Name + " · " + agent.Path,
-		ConfirmLabel: "保存", CancelLabel: "取消",
+		ConfirmLabel: i18n.T("agentsSave"), CancelLabel: i18n.T("chatCancel"),
 		Footer: func() {
 			ui.Column(c.Key("agent-edit-body-wrap")).Gap(Space1).Padding(0, Space5, Space4, Space5).Children(func() {
 				ui.Text(c, "Markdown 正文").FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
@@ -329,7 +330,7 @@ func renderAgentDeleteDialog(c *ui.Context, st *SettingsState) {
 	RenderConfirmDialog(c, ConfirmDialog{
 		Key: "agent-delete", Open: true, Tone: ConfirmDanger,
 		Title: "删除 Agent", Body: fmt.Sprintf("将删除 %s。", agent.Path),
-		ConfirmLabel: "删除", CancelLabel: "取消",
+		ConfirmLabel: i18n.T("agentsDelete"), CancelLabel: i18n.T("chatCancel"),
 		OnConfirm: st.confirmDeleteSubagent,
 		OnCancel: func() {
 			st.mu.Lock()

@@ -17,6 +17,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 )
 
 var (
@@ -788,7 +789,7 @@ func renderSidebar(c *ui.Context, s *chatState) {
 				}
 
 				headerRow.ContextMenu(func(m *ui.Menu) {
-					if m.Item("新建会话").Chosen() {
+					if m.Item(i18n.T("menu.newThread")).Chosen() {
 						s.closeWorkspace()
 						s.createThread(pVal.ID)
 					}
@@ -1138,7 +1139,7 @@ func renderSidebar(c *ui.Context, s *chatState) {
 							}
 						}
 						if len(runningThs) > 0 {
-							renderSidebarStateGroupHeader(c, pVal.ID, pVal.Name, "运行中", len(runningThs), groupHeaderIndent)
+							renderSidebarStateGroupHeader(c, pVal.ID, pVal.Name, i18n.T("sidebarCannotArchiveRunning"), len(runningThs), groupHeaderIndent)
 							for _, th := range runningThs {
 								renderThreadItem(th, false, false)
 							}
@@ -1194,7 +1195,7 @@ func renderSidebar(c *ui.Context, s *chatState) {
 
 								// 还有没展示的会话：只给一个「加载更多」
 								if hiddenThs > 0 {
-									barButton("thread-more-"+pVal.ID, "加载更多", func() {
+									barButton("thread-more-"+pVal.ID, i18n.T("i18nLoadMore"), func() {
 										s.mu.Lock()
 										if s.visibleThreadsProj == nil {
 											s.visibleThreadsProj = make(map[string]int)
@@ -1207,7 +1208,7 @@ func renderSidebar(c *ui.Context, s *chatState) {
 
 								// 已展开过（展示条数超过默认值）时在「加载更多」右侧提供「收起」，全部显示完只剩它
 								if threadLimit > sidebarThreadPageInit {
-									barButton("thread-fold-"+pVal.ID, "收起", func() {
+									barButton("thread-fold-"+pVal.ID, i18n.T("sidebarShowLess"), func() {
 										s.mu.Lock()
 										delete(s.visibleThreadsProj, pVal.ID)
 										s.mu.Unlock()
@@ -1422,7 +1423,7 @@ func renderSidebarThreadRow(c *ui.Context, s *chatState, o sidebarThreadRowOptio
 		// 会话标题：紧凑模式单行展示，常规模式最多两行，已休眠/已归档使用次要灰度色（12pt），活跃选中时 500 Medium（13pt）
 		title := thVal.Title
 		if title == "" {
-			title = "新会话"
+			title = i18n.T("i18nNewSession")
 		}
 		// 紧凑模式单行：超长标题在悬停时跑马灯横向滚动。常规模式仍是两行截断，
 		// 换成单行滚动会让行高在悬停瞬间跳变。
@@ -1567,12 +1568,12 @@ func sidebarRunningLabel(th Thread, now time.Time) string {
 		start = th.UpdatedAt
 	}
 	if start.IsZero() {
-		return "运行中"
+		return i18n.T("sidebarCannotArchiveRunning")
 	}
 	diff := now.Sub(start)
 	switch {
 	case diff < time.Minute:
-		return "运行中"
+		return i18n.T("sidebarCannotArchiveRunning")
 	case diff < time.Hour:
 		return fmt.Sprintf("运行 %d 分钟", int(diff.Minutes()))
 	case diff < 24*time.Hour:
@@ -1612,7 +1613,7 @@ func renderSidebarStatusSlot(c *ui.Context, s *chatState, thVal Thread, secondar
 			SingleLine()
 	case sidebarStatusWaiting:
 		// 回合已结束但仍有后台任务在跑：强调色时钟加「后台 N」，与运行中的时长文案区分开。
-		label := "后台"
+		label := i18n.T("debugServerBackground")
 		if thVal.BackgroundTasks > 1 {
 			label = fmt.Sprintf("后台 %d", thVal.BackgroundTasks)
 		}
@@ -1669,9 +1670,12 @@ func (s *chatState) projectPathByID(projectID string) string {
 // 保证两条入口的菜单项完全一致。
 func threadContextMenu(c *ui.Context, s *chatState, projectID string, thVal Thread) func(*ui.Menu) {
 	return func(m *ui.Menu) {
-		// 第一组：主操作，最常用的转发与新窗口打开。
-		if m.Item("转发到新会话").Chosen() {
+		// 第一组：主操作，最常用的转发、压缩上下文与新窗口打开。
+		if m.Item(i18n.T("menu.forwardThread")).Chosen() {
 			s.forwardThread(projectID, thVal.ID)
+		}
+		if m.Item(i18n.T("chatCompactContext")).Chosen() {
+			s.compactThread(thVal.ID)
 		}
 		if s.openThreadWindow != nil {
 			if m.Item("在新窗口打开").Chosen() {
@@ -1680,12 +1684,12 @@ func threadContextMenu(c *ui.Context, s *chatState, projectID string, thVal Thre
 		}
 		m.Separator()
 		// 第二组：会话自身的属性变更（重命名、置顶、休眠、迁入 Worktree）。
-		if m.Item("重命名…").Chosen() {
+		if m.Item(i18n.T("sidebarRenameProject")).Chosen() {
 			s.openRenameModal(thVal.ID, thVal.Title)
 		}
-		pinLabel := "置顶"
+		pinLabel := i18n.T("sidebarPin")
 		if thVal.Pinned {
-			pinLabel = "取消置顶"
+			pinLabel = i18n.T("sidebarUnpin")
 		}
 		if m.Item(pinLabel).Chosen() {
 			s.setThreadPinned(thVal.ID, !thVal.Pinned)
@@ -1725,7 +1729,7 @@ func threadContextMenu(c *ui.Context, s *chatState, projectID string, thVal Thre
 		if threadDir == "" {
 			threadDir = s.projectPathByID(projectID)
 		}
-		if m.Item("复制会话 ID").Chosen() {
+		if m.Item(i18n.T("sessionCopyId")).Chosen() {
 			c.WriteClipboard(thVal.ID)
 			s.setToast("已复制会话 ID")
 		}
@@ -1740,7 +1744,7 @@ func threadContextMenu(c *ui.Context, s *chatState, projectID string, thVal Thre
 		}
 		m.Separator()
 		// 第四组：危险操作，放在最后。
-		if m.Item("归档").Chosen() {
+		if m.Item(i18n.T("sidebarArchive")).Chosen() {
 			// 单条归档也返回撤销令牌，可从撤销条撤销。
 			s.archiveThreadWithUndo(projectID, thVal.ID)
 		}
@@ -1763,8 +1767,8 @@ func renderThreadRowHoverActions(c *ui.Context, s *chatState, o sidebarThreadRow
 	hoverBg := ThemeHover(c)
 
 	moreBtn := ui.ButtonBase(c.Key("th-more-"+thVal.ID)).
-		Label("更多操作").
-		Tooltip("更多操作").
+		Label(i18n.T("sidebarMoreActions")).
+		Tooltip(i18n.T("sidebarMoreActions")).
 		Radius(RadiusSM).
 		Padding(Space0, Space1)
 	moreBtnScale := motionPressScale(c, moreBtn, "button-press-scale", moreBtn.Pressed())
@@ -1862,7 +1866,7 @@ func renderRenameThreadModal(c *ui.Context, s *chatState) {
 					Gap(Space3).
 					Children(func() {
 						Button(c.Key("modal-rename-cancel-btn"), ButtonOpts{
-							Text:    "取消",
+							Text:    i18n.T("sidebarCancel"),
 							Variant: ButtonSecondary,
 							OnClick: func() {
 								s.closeRenameModal()
@@ -1871,7 +1875,7 @@ func renderRenameThreadModal(c *ui.Context, s *chatState) {
 
 						canSave := strings.TrimSpace(title) != ""
 						Button(c.Key("modal-rename-confirm-btn"), ButtonOpts{
-							Text:     "确定",
+							Text:     i18n.T("commonOk"),
 							Variant:  ButtonPrimary,
 							Disabled: !canSave,
 							OnClick: func() {
@@ -1939,7 +1943,7 @@ func renderDeleteThreadModal(c *ui.Context, s *chatState) {
 		Tone:         ConfirmDanger,
 		Title:        "删除会话",
 		Body:         desc,
-		ConfirmLabel: "删除",
+		ConfirmLabel: i18n.T("sidebarDelete"),
 		// 确认与取消都沿用原有语义：confirmDelete 内部会先关闭弹窗再异步删除。
 		OnConfirm: func() { s.confirmDelete() },
 		OnCancel:  func() { s.closeDeleteModal() },
@@ -1962,7 +1966,7 @@ func renderRemoveProjectModal(c *ui.Context, s *chatState) {
 		Tone:         ConfirmDanger,
 		Title:        "移除项目",
 		Body:         desc,
-		ConfirmLabel: "移除",
+		ConfirmLabel: i18n.T("i18nRemove"),
 		OnConfirm:    func() { s.confirmRemoveProject() },
 		OnCancel:     func() { s.closeRemoveProjectModal() },
 	})
@@ -2389,7 +2393,7 @@ func renderWorktreeManageModal(c *ui.Context, s *chatState) {
 					Gap(Space3).
 					Children(func() {
 						Button(c.Key("modal-worktree-close-btn"), ButtonOpts{
-							Text:    "关闭",
+							Text:    i18n.T("sidebarDismiss"),
 							Variant: ButtonSecondary,
 							OnClick: func() {
 								closeManage()
@@ -2532,7 +2536,7 @@ func renderWorktreeMoveModal(c *ui.Context, s *chatState) {
 					Gap(Space3).
 					Children(func() {
 						Button(c.Key("modal-worktree-move-cancel-btn"), ButtonOpts{
-							Text:    "取消",
+							Text:    i18n.T("sidebarCancel"),
 							Variant: ButtonSecondary,
 							OnClick: func() {
 								s.closeWorktreeMove()
