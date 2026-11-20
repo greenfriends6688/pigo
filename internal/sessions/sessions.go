@@ -169,7 +169,11 @@ func gitInfo(cwd string) (branch string, worktree bool) {
 }
 
 // truncateRunes truncates s to at most n runes, never splitting a UTF-8 rune.
+// n <= 0 means no truncation.
 func truncateRunes(s string, n int) string {
+	if n <= 0 {
+		return s
+	}
 	r := []rune(s)
 	if len(r) <= n {
 		return s

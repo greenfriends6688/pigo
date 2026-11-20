@@ -174,6 +174,9 @@ const (
 	timelineItemBackgroundWait
 	// 总管会话里每个回合开头的日期时间分隔行。
 	timelineItemTurnTime
+	// timelineItemLoadEarlier 是时间线最顶部的「加载更早的消息」入口：
+	// 打开会话只拉了末尾一屏、还有更早历史时出现，点击向上翻一页。
+	timelineItemLoadEarlier
 	timelineItemStewardTask
 	timelineItemStewardAmend
 	timelineItemStewardTaskChips
