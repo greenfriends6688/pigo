@@ -337,7 +337,7 @@ func main() {
 			SwarmEnabled:      false,
 		}
 
-		welcomeText := "这是 MCode 内存后端的演示线程，发一条消息试试流式回复"
+		welcomeText := "这是 pigo 内存后端的演示线程，发一条消息试试流式回复"
 
 		welcomeMsg := wire.ThreadMessage{
 			ID:              messageID,

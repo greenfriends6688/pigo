@@ -151,7 +151,7 @@ func main() {
 	// 写入 crash.log。放在最前面注册，保证它最后执行，也能接住其他 defer 里的 panic。
 	defer func() {
 		if r := recover(); r != nil {
-			msg := fmt.Sprintf("MCode 崩溃：%v\n%s", r, debug.Stack())
+			msg := fmt.Sprintf("pigo 崩溃：%v\n%s", r, debug.Stack())
 			log.Print(msg)
 			showFatal(msg)
 			panic(r)
@@ -162,7 +162,7 @@ func main() {
 	// config.Load 与 app.Open 之前抢锁，否则第二个实例会去争同一个 sqlite 库。抢不到锁时
 	// mygo 已把命令行转交给已有实例，这里直接正常退出，不弹错误框。
 	if useSingleInstanceLock(runtime.GOOS) && !mygo.App.RequestSingleInstanceLock() {
-		log.Printf("MCode 已在运行，本次启动已把命令行交给已有实例，退出")
+		log.Printf("pigo 已在运行，本次启动已把命令行交给已有实例，退出")
 		return
 	}
 
@@ -376,7 +376,7 @@ func main() {
 		}
 	}()
 
-	title := fmt.Sprintf("MCode - %s", filepath.Base(absWorkDir))
+	title := fmt.Sprintf("pigo - %s", filepath.Base(absWorkDir))
 
 	// 在主线程、App.Run 之前应用主题；放进 UI 构造会在无事件循环的测试里死锁
 	if cfg.Appearance.Theme != "" {
@@ -517,13 +517,13 @@ func main() {
 			if err != nil {
 				absBackup = backupPath
 			}
-			log.Printf("数据库已损坏，已备份到 %s 并以空库启动；可退出 MCode 后用该备份恢复", absBackup)
+			log.Printf("数据库已损坏，已备份到 %s 并以空库启动；可退出 pigo 后用该备份恢复", absBackup)
 			go func(path string) {
 				if _, err := mygo.Dialog.Message(mygo.MessageOptions{
 					Type:    mygo.MessageWarning,
 					Title:   "数据库已损坏",
 					Message: "数据库已损坏，已备份到 " + path + " 并以空库启动",
-					Detail:  "可退出 MCode 后用该备份文件恢复。",
+					Detail:  "可退出 pigo 后用该备份文件恢复。",
 					Buttons: []string{"好"},
 				}); err != nil {
 					log.Printf("failed to show store recovery notice: %v", err)

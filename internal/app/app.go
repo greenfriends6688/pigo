@@ -1061,7 +1061,7 @@ func Open(opts Options) (*App, error) {
 			SwarmEnabled:      false,
 		}
 
-		welcomeText := "这是 MCode 内存后端的演示线程，发一条消息试试流式回复"
+		welcomeText := "这是 pigo 内存后端的演示线程，发一条消息试试流式回复"
 		if opts.Provider != "memory" {
 			welcomeText = fmt.Sprintf("这是 Pi 演示线程，消息会交给 Pi 在 %s 目录下执行（当前权限模式：%s）。", absWorkDir, permMode)
 		}
