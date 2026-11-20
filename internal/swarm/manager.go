@@ -355,7 +355,8 @@ type ResolvedTier struct {
 }
 
 // TierPreview 返回各档位在指定主会话里实际解析出的 provider/model/effort，
-// 解析顺序与真实派发一致（档位 → 会话子代理模型 → 配对 → 线程覆盖），最后按设置默认值补齐。
+// 解析顺序与真实派发一致（默认继承主会话模型 / 显式档位 → 会话子代理模型 → 配对 → 线程覆盖），
+// 最后按设置默认值补齐。默认档位在这一步同样显示继承来的主会话模型。
 // 只做解析：不派发、不写 Manager 状态、不占预算，解析失败的 notes 直接丢弃。
 func (m *Manager) TierPreview(leadThreadID string) map[string]ResolvedTier {
 	st := m.Settings()
@@ -369,9 +370,14 @@ func (m *Manager) TierPreview(leadThreadID string) map[string]ResolvedTier {
 	profiles, _ := LoadProfiles(m.profilesPath())
 	out := make(map[string]ResolvedTier, len(st.Tiers))
 	for _, t := range st.Tiers {
+		// 默认档位走「未显式选档位」的解析路径，预览才会和真实派发一样继承主会话模型。
+		delegation := Delegation{Tier: t.ID}
+		if t.ID == st.DefaultTier {
+			delegation = Delegation{}
+		}
 		cfg, _ := ResolveBeeConfig(ResolveInput{
 			NormalizeBee:       m.opts.NormalizeBee,
-			Delegation:         Delegation{Tier: t.ID},
+			Delegation:         delegation,
 			Profiles:           profiles,
 			Pairs:              st.Pairs,
 			Tiers:              st.Tiers,
@@ -382,6 +388,8 @@ func (m *Manager) TierPreview(leadThreadID string) map[string]ResolvedTier {
 			SessionBeeProvider: tc.BeeProvider,
 			SessionBeeModel:    tc.BeeModel,
 			SessionBeeEffort:   tc.BeeEffort,
+			LeadProvider:       tc.Provider,
+			LeadModel:          tc.Model,
 		})
 		provider, model, effort, _ := m.effectiveBeeRuntime(cfg.Provider, cfg.Model, cfg.Effort, st, tc)
 		out[t.ID] = ResolvedTier{Provider: provider, Model: model, Effort: effort}
@@ -1418,7 +1426,8 @@ func (m *Manager) startSingleBee(ctx context.Context, leadThreadID, beeProjectID
 		sessionWorkDir = beeWorkDir
 	}
 
-	// 解析 bee 实际使用的提供方与模型：派发指令没有指定时回退到设置里的默认值。
+	// 解析 bee 实际使用的提供方与模型：默认已继承主会话当前模型（见 planEntry），
+	// 只有解析结果仍为空时才回退到设置里的默认值。
 	// 推理强度：派发指令与配对/档位都没指定，且这次实际用的就是默认 provider 和 model 时，
 	// 回退到设置里的默认推理强度；配对与档位已有的优先级不变。规则与 TierPreview 共用。
 	sessionReq := kanban.SessionRequest{
@@ -1899,6 +1908,8 @@ func (m *Manager) planEntry(ctx context.Context, leadThreadID string, d Delegati
 	}
 
 	// 解析配对与 Profile：Provider/Model/Effort/Profile 由 ResolveBeeConfig 逐层覆盖得出。
+	// tc.Provider/tc.Model 是主会话当前的模型，由宿主（internal/app）从主会话记录里填入，
+	// 默认档位下子代理直接继承它们，不再使用档位自带的独立模型。
 	profiles, err := LoadProfiles(m.profilesPath())
 	if err != nil {
 		plan.notices = append(plan.notices, fmt.Sprintf("读取子代理 Profile 失败：%v", err))
@@ -1919,6 +1930,8 @@ func (m *Manager) planEntry(ctx context.Context, leadThreadID string, d Delegati
 		SessionBeeProvider: tc.BeeProvider,
 		SessionBeeModel:    tc.BeeModel,
 		SessionBeeEffort:   tc.BeeEffort,
+		LeadProvider:       tc.Provider,
+		LeadModel:          tc.Model,
 	})
 	plan.notices = append(plan.notices, resolveNotices...)
 
