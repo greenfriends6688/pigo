@@ -22,6 +22,7 @@ type onboardingStep int
 
 const (
 	onboardingWelcome onboardingStep = iota
+	onboardingPrerequisites
 	onboardingAgents
 	onboardingMagpie
 	onboardingFinish
@@ -202,6 +203,10 @@ func onboardingSetStep(s *chatState, step onboardingStep) {
 	u.mu.Lock()
 	u.step = step
 	u.mu.Unlock()
+	// 进入前置检查步骤时重新探测一次 Node.js 与 pi。
+	if step == onboardingPrerequisites {
+		prerequisitesRefresh(s)
+	}
 	s.invalidate()
 }
 
@@ -448,13 +453,13 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 							u.mu.Lock()
 							u.route = onboardingDirect
 							u.mu.Unlock()
-							onboardingSetStep(s, onboardingAgents)
+							onboardingSetStep(s, onboardingPrerequisites)
 						})
 						onboardingButton(c, "onboarding-recommended", "使用推荐配置", true, func() {
 							u.mu.Lock()
 							u.route = onboardingRecommended
 							u.mu.Unlock()
-							onboardingSetStep(s, onboardingAgents)
+							onboardingSetStep(s, onboardingPrerequisites)
 						})
 					case onboardingFinish:
 						onboardingButton(c, "onboarding-settings", "打开设置", false, func() { onboardingSuspend(s, "providers", false) })
@@ -464,7 +469,12 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 						if probing {
 							label = "检测中…"
 						}
-						Button(c, ButtonOpts{Key: "onboarding-refresh", Text: label, Variant: ButtonSecondary, Disabled: probing, OnClick: func() { refreshOnboarding(s) }})
+						Button(c, ButtonOpts{Key: "onboarding-refresh", Text: label, Variant: ButtonSecondary, Disabled: probing, OnClick: func() {
+							refreshOnboarding(s)
+							if step == onboardingPrerequisites {
+								prerequisitesRefresh(s)
+							}
+						}})
 						label = "继续"
 						if step == onboardingMagpie {
 							label = "跳过"
@@ -482,9 +492,11 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 
 // renderOnboardingStep 处理新手引导中的对应流程。
 func renderOnboardingStep(c *ui.Context, s *chatState, st *SettingsState, step onboardingStep, route onboardingRoute) {
-	titles := [...]string{"欢迎使用 mcode", "选择你的智能体", "连接 Magpie", "准备好了"}
+	titles := [...]string{"欢迎使用 mcode", "准备运行环境", "选择你的智能体", "连接 Magpie", "准备好了"}
 	ui.Text(c, titles[step]).FontSize(uiFont(TypePageTitle)).TextColor(ThemePrimaryText(c))
 	switch step {
+	case onboardingPrerequisites:
+		renderOnboardingPrerequisites(c, s)
 	case onboardingWelcome:
 		renderOnboardingHero(c)
 		ui.Row(c.Key("onboarding-hero")).FillWidth().Gap(Space3).Children(func() {
