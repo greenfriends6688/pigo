@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui/markdown"
+	"pigo/internal/i18n"
 )
 
 var (
@@ -564,14 +565,14 @@ var noticeClassifyRules = []struct {
 	kind     noticeKind
 	keywords []string
 }{
-	{noticeError, []string{"错误", "失败", "异常", "无法", "未能", "error", "failed"}},
+	{noticeError, []string{i18n.T("debugServerMcpError"), i18n.T("i18nFailed"), "异常", "无法", "未能", "error", "failed"}},
 	{noticeWarning, []string{
 		"重试", "重新发送", "超时", "额度", "中断", "警告", "过旧", "升级", "失效", "意外退出", "强制结束",
 		"retry", "timeout", "quota", "interrupt", "warning",
 	}},
-	{noticeCompact, []string{"压缩", "compact"}},
-	{noticeWorktree, []string{"工作树", "worktree", "分支", "branch", "checkout", "已检出"}},
-	{noticeModel, []string{"模型", "model", "供应商", "provider"}},
+	{noticeCompact, []string{i18n.T("chatCompact"), "compact"}},
+	{noticeWorktree, []string{"工作树", "worktree", i18n.T("i18nBranches"), "branch", "checkout", "已检出"}},
+	{noticeModel, []string{i18n.T("i18nModel"), "model", "供应商", "provider"}},
 }
 
 // requestSpeedStats 是一轮里多次模型请求的输出速度统计（t/s）：min/max 是各样本的极值，

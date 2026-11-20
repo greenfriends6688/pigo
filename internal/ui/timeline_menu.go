@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown/parser"
 	"github.com/egoist/mygo/ui/richtext"
+	"pigo/internal/i18n"
 )
 
 // messageContextMenu 返回时间线消息的右键菜单构建函数，由 timeline_rows.go 挂载到消息元素上。
@@ -23,24 +24,24 @@ func messageContextMenuWithSelection(c *ui.Context, s *chatState, m Message, sel
 		if sel != nil {
 			selected = selectedQuoteText(sel())
 		}
-		if menu.Item("复制").Chosen() {
+		if menu.Item(i18n.T("i18nCopy")).Chosen() {
 			text := selected
 			if text == "" {
 				text = markdownToPlain(m.Text)
 			}
 			c.WriteClipboard(text)
-			s.setToast("已复制")
+			s.setToast(i18n.T("i18nCopied"))
 		}
 		if menu.Item("复制 Markdown").Chosen() {
 			c.WriteClipboard(m.Text)
-			s.setToast("已复制")
+			s.setToast(i18n.T("i18nCopied"))
 		}
 		// 仅助手消息提供「复制最后一个代码块」，且只在正文确实含围栏代码块时出现
 		if m.Role == "assistant" {
 			if code, ok := lastCodeBlock(m.Text); ok {
 				if menu.Item("复制最后一个代码块").Chosen() {
 					c.WriteClipboard(code)
-					s.setToast("已复制")
+					s.setToast(i18n.T("i18nCopied"))
 				}
 			}
 		}
@@ -53,7 +54,7 @@ func messageContextMenuWithSelection(c *ui.Context, s *chatState, m Message, sel
 		}
 		if m.Role == "user" {
 			menu.Separator()
-			if menu.Item("从此处编辑").Chosen() {
+			if menu.Item(i18n.T("i18nEditFromHere")).Chosen() {
 				startInlineEdit(s, m)
 			}
 			if menu.Item("从此处另起分支").Chosen() {
@@ -664,7 +665,7 @@ func renderBranchActionButton(c *ui.Context, s *chatState, m Message) {
 	open := branchPopoverState(m.ID)
 
 	btn := ui.ButtonBase(c.Key("branch-btn-"+m.ID)).
-		Label("分支").
+		Label(i18n.T("i18nBranches")).
 		Tooltip("从这条回复分支新会话").
 		Padding(Space0, Space2).
 		Radius(RadiusXS).
@@ -678,7 +679,7 @@ func renderBranchActionButton(c *ui.Context, s *chatState, m Message) {
 	btn.Children(func() {
 		ui.Row(c.Key("branch-btn-row-" + m.ID)).Gap(Space1).AlignItems(ui.Center).Children(func() {
 			ui.Icon(c, IconGitBranch()).Size(inlineIconSize, inlineIconSize).TextColor(ThemeSecondaryText(c))
-			ui.Text(c, "分支").FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
+			ui.Text(c, i18n.T("i18nBranches")).FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
 		})
 	})
 
@@ -692,7 +693,7 @@ func renderBranchActionButton(c *ui.Context, s *chatState, m Message) {
 			ui.Row(c.Key("branch-popover-actions-" + m.ID)).Gap(Space3).Justify(ui.End).Children(func() {
 				Button(c, ButtonOpts{
 					Key:     "branch-cancel-" + m.ID,
-					Text:    "取消",
+					Text:    i18n.T("chatCancel"),
 					Label:   "取消分支",
 					Variant: ButtonSecondary,
 					OnClick: func() {
@@ -702,7 +703,7 @@ func renderBranchActionButton(c *ui.Context, s *chatState, m Message) {
 				})
 				Button(c, ButtonOpts{
 					Key:     "branch-confirm-" + m.ID,
-					Text:    "分支",
+					Text:    i18n.T("i18nBranches"),
 					Label:   "确认分支",
 					Variant: ButtonPrimary,
 					OnClick: func() {

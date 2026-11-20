@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 	"pigo/resources"
 )
 
@@ -170,7 +171,7 @@ func renderChat(c *ui.Context, s *chatState) {
 				appPopover(c.Key("chat-add-project-popover"), btn, &fs.chatAddProjectOpen, func() { fs.chatAddProjectOpen = false }, func() { renderAddProjectPopover(c, s) })
 			} else {
 				ui.Text(c, "选择或新建一个会话").TextColor(ThemeSecondaryText(c)).FontSize(TypePageTitle)
-				Button(c, ButtonOpts{Key: "chat-onboarding", Text: "新用户引导", Variant: ButtonSecondary, OnClick: func() { openOnboarding(s) }})
+				Button(c, ButtonOpts{Key: "chat-onboarding", Text: i18n.T("onboarding.cardLabel"), Variant: ButtonSecondary, OnClick: func() { openOnboarding(s) }})
 			}
 		})
 		return
@@ -585,7 +586,7 @@ func renderCompactSuggestionCard(c *ui.Context, s *chatState, threadID string, c
 					})
 					// 不压缩也可以直接转发到新会话（同样先记下忽略，切回本会话时不再弹压缩卡片）。
 					Button(c.Key("chat-compact-offer-forward-btn"), ButtonOpts{
-						Text:    "转发到新会话",
+						Text:    i18n.T("menu.forwardThread"),
 						Variant: ButtonSecondary,
 						Size:    ControlMD,
 						OnClick: func() {
@@ -594,7 +595,7 @@ func renderCompactSuggestionCard(c *ui.Context, s *chatState, threadID string, c
 						},
 					})
 					Button(c.Key("chat-compact-offer-accept-btn"), ButtonOpts{
-						Text:    "压缩",
+						Text:    i18n.T("chatCompact"),
 						Variant: ButtonPrimary,
 						Size:    ControlMD,
 						OnClick: func() {
@@ -663,7 +664,7 @@ func renderForwardSuggestionCard(c *ui.Context, s *chatState, threadID string, r
 						},
 					})
 					Button(c.Key("chat-forward-offer-accept-btn"), ButtonOpts{
-						Text:    "转发到新会话",
+						Text:    i18n.T("menu.forwardThread"),
 						Variant: ButtonPrimary,
 						Size:    ControlMD,
 						OnClick: func() {
@@ -889,7 +890,7 @@ func renderProjectChoicesPopover(c *ui.Context, s *chatState, currentProjectID s
 			searchList(c, searchListProps{
 				Key:         "chat-new-thread-project",
 				Label:       "搜索项目",
-				Placeholder: "选择项目…",
+				Placeholder: i18n.T("sidebarSelectProject"),
 				Empty:       "无匹配项目",
 				Items:       items,
 				State:       listState,
@@ -916,9 +917,9 @@ func renderProjectChoicesPopover(c *ui.Context, s *chatState, currentProjectID s
 
 			menuRow(c, menuRowProps{
 				Key:   "chat-new-thread-add-project-btn",
-				Label: "添加项目…",
+				Label: i18n.T("menu.addProject"),
 				Icon:  IconPlus(),
-				Title: "添加项目…",
+				Title: i18n.T("menu.addProject"),
 				OnClick: func() {
 					closeAppFlyoutPopover(host, "chat-new-thread-project-popover")
 					if us := getChatUIState(s); us != nil {
@@ -968,7 +969,7 @@ func renderProjectChoicesPopover(c *ui.Context, s *chatState, currentProjectID s
 func toolSummary(text string) string {
 	text = strings.TrimSpace(text)
 	if text == "" {
-		return "工具调用"
+		return i18n.T("codemodeCalls")
 	}
 	if idx := strings.IndexByte(text, '\n'); idx != -1 {
 		text = text[:idx]

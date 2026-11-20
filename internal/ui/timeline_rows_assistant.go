@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"pigo/internal/i18n"
 	"strings"
 	"time"
 )
@@ -70,7 +71,7 @@ func messageActionBarVisible(rowHovered, copied bool) bool {
 func renderCopyMessageButton(c *ui.Context, s *chatState, m Message, key string) {
 	copied := copyFeedbackActive(key, time.Now())
 	CopyButton(c, CopyButtonProps{
-		Key: key, Label: "复制", Tooltip: "复制正文", Text: "复制", Copied: copied,
+		Key: key, Label: i18n.T("i18nCopy"), Tooltip: "复制正文", Text: i18n.T("i18nCopy"), Copied: copied,
 		Value: func() string { return m.Text }, OnCopy: func() { markCopyFeedback(s, key) },
 	})
 }
@@ -208,11 +209,11 @@ func renderCodeBlockContainer(c *ui.Context, s *chatState, b *markdown.CodeBlock
 					copyKey := key + "-copy"
 					copied := copyFeedbackActive(copyKey, time.Now())
 					CopyButton(c, CopyButtonProps{
-						Key: copyKey, Label: "复制代码", Tooltip: "复制代码", Text: "复制",
+						Key: copyKey, Label: "复制代码", Tooltip: "复制代码", Text: i18n.T("i18nCopy"),
 						Copied: copied, Disabled: b.Open, Value: b.Code,
 						OnCopy: func() {
 							markCopyFeedback(s, copyKey)
-							s.setToast("已复制")
+							s.setToast(i18n.T("i18nCopied"))
 						},
 					})
 				})

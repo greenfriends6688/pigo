@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"pigo/internal/i18n"
 )
 
 // 时间线迷你地图：时间线右缘的一根窄轨道，
@@ -145,7 +146,7 @@ func minimapTitle(msg Message) string {
 			return name
 		}
 	}
-	return "消息"
+	return i18n.T("sessionMessages")
 }
 
 // minimapFirstWords 取文本前 limit 个空白分隔的词；词数超出时以省略号结尾。

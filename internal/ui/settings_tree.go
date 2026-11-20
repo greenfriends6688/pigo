@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 )
 
 const settingsRowTitleMinWidth float32 = 160
@@ -292,7 +293,7 @@ func renderSettingsTreeSheet(c *ui.Context, st *SettingsState, sh settingsSheet)
 					SingleLine()
 			}
 			IconButton(c, IconButtonProps{
-				Key: "settings-sheet-close-" + sh.ID, Icon: IconX(), Label: "关闭" + sh.Title,
+				Key: "settings-sheet-close-" + sh.ID, Icon: IconX(), Label: i18n.T("chatClose") + sh.Title,
 				Size: ControlSM, Variant: ButtonGhost, OnClick: func() { closeSettingsSheet(st) },
 			}).Shrink(0)
 		})

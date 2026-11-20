@@ -11,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 )
 
 // modelsPageLoadTimeout 是模型页单次加载的上限：超时后放弃等待并允许重试，
@@ -203,9 +204,9 @@ func (ps *modelsPageState) changePin(st *SettingsState, client Client, pin Model
 		}
 		return func() {
 			if err != nil {
-				action := "移除"
+				action := i18n.T("i18nRemove")
 				if adding {
-					action = "添加"
+					action = i18n.T("mcpAddButton")
 				}
 				ps.opErr = action + "模型失败：" + err.Error()
 				return
@@ -580,12 +581,12 @@ var pageModels = settingsPage{
 	ID: "models", Title: "模型与供应商", Icon: IconSlidersHorizontal(),
 	Sections: []settingsSection{
 		{ID: "sec-models-pinned", Title: "收藏模型", Rows: []setting{
-			{ID: "row-models-pinned", Aliases: []string{"收藏", "模型", "model", "pinned"}, Control: customFullWidth(renderPinnedModels)},
+			{ID: "row-models-pinned", Aliases: []string{"收藏", i18n.T("i18nModel"), "model", "pinned"}, Control: customFullWidth(renderPinnedModels)},
 			{ID: "row-models-add", Aliases: []string{"添加收藏", "添加模型", "add model"}, Control: custom(renderAddModelPin)},
 			{ID: "row-models-add-custom", Aliases: []string{"自定义模型", "添加自定义模型", "custom model"}, Control: custom(renderAddCustomModel)},
 		}},
 		{ID: "sec-providers", Title: "供应商", Rows: []setting{
-			{ID: "row-providers-list", Aliases: []string{"供应商", "provider", "模型"}, Control: customFullWidth(func(c *ui.Context, st *SettingsState) {
+			{ID: "row-providers-list", Aliases: []string{"供应商", "provider", i18n.T("i18nModel")}, Control: customFullWidth(func(c *ui.Context, st *SettingsState) {
 				renderProvidersCard(c, st, modelsPageLibrary(c, st))
 			})},
 		}},
@@ -854,7 +855,7 @@ func renderPinnedModelRow(c *ui.Context, st *SettingsState, ps *modelsPageState,
 						ui.Row(c.Key("pin-name-" + pinKey)).Gap(Space2).AlignItems(ui.Center).Children(func() {
 							ui.Text(c, modelName).Tooltip(pin.ModelID).FontSize(uiFont(TypeBody)).FontWeight(500).TextColor(ThemePrimaryText(c))
 							if pin.Custom {
-								ui.Text(c, "自定义").FontSize(uiFont(TypeCaption)).TextColor(ThemeAccent(c))
+								ui.Text(c, i18n.T("i18nCustom")).FontSize(uiFont(TypeCaption)).TextColor(ThemeAccent(c))
 							}
 							if _, ok := magpieModelSource(st, pin.Provider, pin.ModelID); ok {
 								ui.Text(c, "Magpie").FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
@@ -921,7 +922,7 @@ func renderPinnedModelRow(c *ui.Context, st *SettingsState, ps *modelsPageState,
 			probeRunning, _, _ := ps.probe.snapshot(pinKey)
 			Button(c, ButtonOpts{
 				Key:      "models-pin-probe-" + pinKey,
-				Text:     "测试",
+				Text:     i18n.T("i18nTest"),
 				Icon:     IconPlay(),
 				Size:     ControlXS,
 				Variant:  ButtonGhost,
@@ -1264,7 +1265,7 @@ func renderProviderModelRowExt(c *ui.Context, st *SettingsState, ps *modelsPageS
 						ui.Icon(c, iconMinusCircle).
 							Size(IconSM, IconSM).
 							TextColor(ThemeDanger(c))
-						ui.Text(c, "移除").
+						ui.Text(c, i18n.T("i18nRemove")).
 							FontSize(uiFont(TypeFootnote)).
 							TextColor(ThemeDanger(c))
 						return

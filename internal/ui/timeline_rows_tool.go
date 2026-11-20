@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"pigo/internal/config"
 	"pigo/internal/git"
+	"pigo/internal/i18n"
 	"strings"
 	"time"
 	"unicode"
@@ -41,7 +42,7 @@ func toolBackgroundBadge(c *ui.Context, m Message) (text string, ok bool) {
 	}
 	duration, okStart := toolBackgroundRunDuration(c, m)
 	if !okStart {
-		return "后台", true
+		return i18n.T("debugServerBackground"), true
 	}
 	return "后台 · " + duration, true
 }
@@ -197,7 +198,7 @@ func (s *chatState) runningCommandBadge(c *ui.Context, m Message) (text string, 
 func toolCallRowLabel(verb, target, detail string) string {
 	label := strings.TrimSpace(strings.Join([]string{verb, target, detail}, " "))
 	if label == "" {
-		return "工具调用"
+		return i18n.T("codemodeCalls")
 	}
 	return label
 }

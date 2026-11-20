@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/egoist/mygo/ui"
 	"path/filepath"
+	"pigo/internal/i18n"
 	"strings"
 	"time"
 	"unicode"
@@ -242,7 +243,7 @@ func renderUserMessageImagePlaceholder(c *ui.Context, s *chatState, m Message, i
 				Gap(Space0).
 				Children(func() {
 					ui.Icon(c, IconAlertTriangle()).Size(18, 18).TextColor(ThemeDanger(c))
-					ui.Text(c, "图片加载失败").
+					ui.Text(c, i18n.T("filesImageLoadFailed")).
 						FontSize(scaledFont(TypeCaption)).
 						TextColor(ThemeDanger(c))
 					ui.Text(c, "点击重试").
@@ -460,7 +461,7 @@ func renderUserMessageToggle(c *ui.Context, s *chatState, m Message, expanded bo
 	label := "展开全文"
 	var chevron float32 // 0 表示 chevron 向下，180 表示向上
 	if expanded {
-		label = "收起"
+		label = i18n.T("i18nCollapse")
 		chevron = 180
 	} else if hiddenLines > 0 {
 		label = fmt.Sprintf("展开 · 还有 %d 行", hiddenLines)
@@ -492,7 +493,7 @@ func renderUserMessageToggle(c *ui.Context, s *chatState, m Message, expanded bo
 // renderUserMessageCollapseButton 渲染用户消息操作栏里的「收起」按钮，样式与 renderEditMessageButton 一致。
 func renderUserMessageCollapseButton(c *ui.Context, s *chatState, m Message) {
 	ui.ButtonBase(c.Key("msg-user-collapse-"+m.ID)).
-		Label("收起").
+		Label(i18n.T("i18nCollapse")).
 		Tooltip("收起这条提问").
 		Padding(Space0, Space2).
 		Radius(RadiusXS).
@@ -503,7 +504,7 @@ func renderUserMessageCollapseButton(c *ui.Context, s *chatState, m Message) {
 		Children(func() {
 			ui.Row(c.Key("msg-user-collapse-row-" + m.ID)).Gap(Space1).AlignItems(ui.Center).Children(func() {
 				ui.Icon(c, IconChevronDown()).Size(11, 11).TextColor(ThemeSecondaryText(c)).Rotate(180)
-				ui.Text(c, "收起").FontSize(scaledFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
+				ui.Text(c, i18n.T("i18nCollapse")).FontSize(scaledFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
 			})
 		})
 }
@@ -547,7 +548,7 @@ func renderUserMessageInlineEdit(c *ui.Context, s *chatState, m Message, st *inl
 				ui.Spacer(c)
 				Button(c, ButtonOpts{
 					Key:     "msg-user-edit-cancel-" + m.ID,
-					Text:    "取消",
+					Text:    i18n.T("chatCancel"),
 					Label:   "取消编辑",
 					Variant: ButtonSecondary,
 					Size:    ControlMD,
@@ -557,7 +558,7 @@ func renderUserMessageInlineEdit(c *ui.Context, s *chatState, m Message, st *inl
 				})
 				Button(c, ButtonOpts{
 					Key:     "msg-user-edit-send-" + m.ID,
-					Text:    "发送",
+					Text:    i18n.T("chatSend"),
 					Label:   "发送编辑",
 					Variant: ButtonPrimary,
 					Size:    ControlMD,

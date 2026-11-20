@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"path/filepath"
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 	"regexp"
 	"slices"
 	"strconv"
@@ -93,10 +94,10 @@ func toolGroupSummary(items []Message) string {
 func toolGroupCategoryNames(counts toolGroupCounts) string {
 	var names []string
 	if counts.thoughts > 0 {
-		names = append(names, "思考")
+		names = append(names, i18n.T("i18nThinking"))
 	}
 	if counts.commands > 0 {
-		names = append(names, "命令")
+		names = append(names, i18n.T("mcpDetailCommand"))
 	}
 	if counts.edits > 0 {
 		names = append(names, "编辑")
@@ -105,13 +106,13 @@ func toolGroupCategoryNames(counts toolGroupCounts) string {
 		names = append(names, "读取")
 	}
 	if counts.searches > 0 {
-		names = append(names, "搜索")
+		names = append(names, i18n.T("i18nSearch"))
 	}
 	if counts.others > 0 {
-		names = append(names, "工具")
+		names = append(names, i18n.T("toolsLabel"))
 	}
 	if len(names) == 0 {
-		return "工具"
+		return i18n.T("toolsLabel")
 	}
 	return strings.Join(names, " · ")
 }
@@ -298,7 +299,7 @@ func toolCallEditPaths(m Message) []string {
 // toolCallEditVerb 区分「新建」与「编辑」：写入类工具返回「新建」，其余修改类工具返回「编辑」。
 func toolCallEditVerb(name string) string {
 	if createToolNames[toolNameKey(name)] {
-		return "新建"
+		return i18n.T("sidebarNew")
 	}
 	return "编辑"
 }
@@ -355,7 +356,7 @@ func toolCallTitle(m Message) (verb, target, detail string) {
 	case toolCategorySearch:
 		if pattern, ok := toolFieldString(fields, toolCallPatternKeys...); ok {
 			path, _ := toolFieldString(fields, toolCallSearchPathKeys...)
-			return "搜索", `"` + truncateCommandLine(pattern, 60) + `"`, path
+			return i18n.T("i18nSearch"), `"` + truncateCommandLine(pattern, 60) + `"`, path
 		}
 	case toolCategoryCommand:
 		if info := parseCommandToolInfo(m); info.Command != "" {
@@ -481,10 +482,10 @@ func renderToolGroupItem(c *ui.Context, s *chatState, tools []Message, groupID s
 		}
 		summaryTools = filtered
 	}
-	btnLabel := "展开"
+	btnLabel := i18n.T("i18nExpand")
 	angle := float32(0)
 	if open {
-		btnLabel = "收起"
+		btnLabel = i18n.T("i18nCollapse")
 		angle = 90
 	}
 	running := toolGroupLive(s, tools, liveID)

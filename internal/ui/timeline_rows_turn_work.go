@@ -4,6 +4,7 @@ package pigoui
 import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"pigo/internal/i18n"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -388,7 +389,7 @@ func renderToolBeatReasoning(c *ui.Context, s *chatState, m Message, liveID stri
 					TextColor(ThemeSecondaryText(c)).
 					MaxLines(2).
 					Ellipsis("…")
-				renderToolBeatReasoningToggle(c, s, m, "展开")
+				renderToolBeatReasoningToggle(c, s, m, i18n.T("i18nExpand"))
 				return
 			}
 
@@ -400,14 +401,14 @@ func renderToolBeatReasoning(c *ui.Context, s *chatState, m Message, liveID stri
 				}
 			})
 			if long && !isLive && autoCollapse {
-				renderToolBeatReasoningToggle(c, s, m, "收起")
+				renderToolBeatReasoningToggle(c, s, m, i18n.T("i18nCollapse"))
 			}
 		})
 }
 
 // renderToolBeatReasoningToggle 渲染思考叙事末尾的小号「展开」/「收起」文字按钮。
 func renderToolBeatReasoningToggle(c *ui.Context, s *chatState, m Message, text string) {
-	label := text + "思考"
+	label := text + i18n.T("i18nThinking")
 	ui.ButtonBase(c.Key("tool-beat-think-toggle-"+m.ID)).
 		Label(label).
 		Tooltip(label).

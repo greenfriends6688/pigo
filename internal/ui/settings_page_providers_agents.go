@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 )
 
 // providerRowsState 保存智能体区的运行时状态：最近一次检测到的安装状态、版本、登录态与额度。
@@ -213,14 +214,14 @@ func renderProvidersCard(c *ui.Context, st *SettingsState, lib *modelsLibraryVie
 	renderSettingsTreeSetting(c, st, setting{
 		ID:      "row-pi-enabled",
 		Title:   "Pi",
-		Aliases: []string{"pi", "智能体", "启用"},
+		Aliases: []string{"pi", "智能体", i18n.T("agentsCodemodeOn")},
 		Control: toggle(val(func(cfg *config.Config) *bool { return &cfg.Providers.Pi.Enabled }, true)),
 	})
 	renderSettingsDivider(c, "div-provider-pi-bin")
 	renderSettingsTreeSetting(c, st, setting{
 		ID:      "row-pi-bin",
 		Title:   "可执行文件路径",
-		Aliases: []string{"bin", "路径", "pi 路径"},
+		Aliases: []string{"bin", i18n.T("skillsScopePath"), "pi 路径"},
 		Control: text(val(func(cfg *config.Config) *string { return &cfg.Providers.Pi.Bin }, ""), "pi"),
 	})
 	renderSettingsDivider(c, "div-provider-pi-status")
@@ -263,9 +264,9 @@ func renderPiStatusRow(c *ui.Context, st *SettingsState) {
 			} else if available && version.Installed != "" {
 				settingStatus(c, "pi-status-version", "已安装 · "+version.Installed)
 			} else if available {
-				settingStatus(c, "pi-status-installed", "已安装")
+				settingStatus(c, "pi-status-installed", i18n.T("i18nInstalled"))
 			} else {
-				settingStatus(c, "pi-status-missing", "未安装")
+				settingStatus(c, "pi-status-missing", i18n.T("onboarding.notInstalled"))
 			}
 			if version.ExecutablePath != "" {
 				settingStatus(c, "pi-status-path", version.ExecutablePath)
@@ -290,11 +291,11 @@ func renderPiLoginRow(c *ui.Context, st *SettingsState) {
 			case loading && login == "":
 				settingStatus(c, "pi-login-loading", "检测中")
 			case login == "":
-				settingStatus(c, "pi-login-unknown", "未知")
+				settingStatus(c, "pi-login-unknown", i18n.T("i18nUnknown"))
 			default:
 				settingStatus(c, "pi-login-state", login)
 			}
-			renderPiRecheckButton(c, st, "btn-pi-login-recheck", "重新检测")
+			renderPiRecheckButton(c, st, "btn-pi-login-recheck", i18n.T("onboarding.redetect"))
 		})
 	})
 }
@@ -329,13 +330,13 @@ func providerStatusFor(st *SettingsState, id string) providerListEntry {
 	ready := false
 	if !loading {
 		if available {
-			status = "已安装"
+			status = i18n.T("i18nInstalled")
 			ready = true
 			if version.Installed != "" {
 				status += " · " + version.Installed
 			}
 		} else {
-			status = "未安装"
+			status = i18n.T("onboarding.notInstalled")
 		}
 	}
 	return providerListEntry{Kind: "cli", ID: id, Name: providerDisplayName(id), Status: status, Enabled: available, Locked: false, CanToggle: false, ready: ready}

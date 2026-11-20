@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"pigo/internal/agentconf"
+	"pigo/internal/i18n"
 )
 
 type completionKind int
@@ -415,7 +416,7 @@ func completionThreadUnavailableLocked(s *chatState, item completionItem) string
 			return ""
 		}
 	}
-	return "该会话已不存在"
+	return i18n.T("sidebarForkNotFound")
 }
 
 // completionThreadUnavailable 是渲染路径用的版本：自行加锁。
@@ -1082,7 +1083,7 @@ func completionEmptyLabel(kind completionKind, scope string) string {
 		if scope == "thread" {
 			return "没有匹配的会话"
 		}
-		return "没有匹配的文件"
+		return i18n.T("sidebarNoMatchingFiles")
 	default:
 		return "没有匹配的指令"
 	}
@@ -1106,13 +1107,13 @@ func completionItemIcon(kind completionKind, item completionItem) *ui.SVG {
 func completionSourceLabel(scope string) string {
 	switch strings.ToLower(strings.TrimSpace(scope)) {
 	case "project":
-		return "项目"
+		return i18n.T("workspaceProject")
 	case "global":
-		return "全局"
+		return i18n.T("agentsScopeGlobal")
 	case "external":
 		return "外部"
 	case "builtin", "internal", "system":
-		return "内置"
+		return i18n.T("chatBuiltIn")
 	}
 	return ""
 }
@@ -1138,8 +1139,8 @@ func renderCompletionFooter(c *ui.Context) {
 			Children(func() {
 				renderCompletionFooterHint(c, "composer-complete-footer-nav", "↑↓", "选择")
 				renderCompletionFooterHint(c, "composer-complete-footer-tab", "Tab", "补全")
-				renderCompletionFooterHint(c, "composer-complete-footer-enter", "↵", "确认")
-				renderCompletionFooterHint(c, "composer-complete-footer-esc", "esc", "关闭")
+				renderCompletionFooterHint(c, "composer-complete-footer-enter", "↵", i18n.T("chatConfirm"))
+				renderCompletionFooterHint(c, "composer-complete-footer-esc", "esc", i18n.T("chatClose"))
 			})
 	})
 }
@@ -1437,7 +1438,7 @@ func renderCompletionMenu(c *ui.Context, s *chatState, card ui.Element) {
 						ui.Row(c.Key("composer-complete-loading")).
 							Padding(Space1, Space3).
 							Children(func() {
-								ui.Text(c, "正在加载…").
+								ui.Text(c, i18n.T("sessionpanelLoading")).
 									FontSize(uiFont(TypeFootnote)).
 									TextColor(ThemeSecondaryText(c))
 							})

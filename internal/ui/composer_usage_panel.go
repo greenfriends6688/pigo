@@ -15,6 +15,7 @@ import (
 	"unicode"
 
 	"github.com/egoist/mygo/ui"
+	"pigo/internal/i18n"
 )
 
 var usagePanelNow = time.Now
@@ -1176,7 +1177,7 @@ func renderComposerQuotaStrip(c *ui.Context, s *chatState, th *Thread, tiers ...
 								return
 							}
 							renderRunningGlyph(c, "quota-loading", usageStripSmallSize, ThemeSecondaryText(c))
-							ui.Text(c, "加载中…").
+							ui.Text(c, i18n.T("chatLoadingFullOutput")).
 								FontSize(uiFont(FontSizeProjectName)).
 								FontWeight(500).
 								TextColor(ThemeSecondaryText(c))
@@ -2081,9 +2082,9 @@ func quotaWindowScopeRank(label string) int {
 // composerQuotaRefreshLabel 返回刷新按钮的文字：刷新进行中显示「刷新中…」并提示进度。
 func composerQuotaRefreshLabel(s *chatState, provider string) string {
 	if composerQuotaRefreshing(s, provider) {
-		return "刷新中…"
+		return i18n.T("modelsRefreshingCatalog")
 	}
-	return "刷新"
+	return i18n.T("i18nRefresh")
 }
 
 // composerQuotaPopoverMaxHeight 返回额度弹层的最大高度：弹层在额度条上方展开，优先用
@@ -2232,7 +2233,7 @@ func renderComposerQuotaPopover(c *ui.Context, s *chatState, th *Thread, provide
 							Children(func() {
 								menuRow(c, menuRowProps{
 									Key:      "composer-quota-account-auto",
-									Title:    "自动",
+									Title:    i18n.T("mcpCodemodeAutomatic"),
 									Checked:  currentAccountID == "",
 									Disabled: locked,
 									OnClick: func() {

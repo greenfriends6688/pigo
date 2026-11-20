@@ -6,14 +6,15 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 )
 
 // permissionModeChoices 返回默认权限档位的选项，包含只读档位。
 func permissionModeChoices() []choiceOption {
 	return []choiceOption{
-		{Value: config.ModeReadOnly, Label: "只读"},
+		{Value: config.ModeReadOnly, Label: i18n.T("mcpTestReadOnly")},
 		{Value: config.ModeSupervised, Label: "监督"},
-		{Value: config.ModeAuto, Label: "自动"},
+		{Value: config.ModeAuto, Label: i18n.T("mcpCodemodeAutomatic")},
 		{Value: config.ModeFullAccess, Label: "完全访问"},
 	}
 }
@@ -44,7 +45,7 @@ var pageGeneral = settingsPage{
 	ID:       "general",
 	Title:    "通用",
 	Icon:     IconSettings(),
-	Keywords: []string{"权限", "通知", "提示音", "启动", "托盘", "快捷键", "唤醒"},
+	Keywords: []string{"权限", "通知", "提示音", i18n.T("debugServerStarted"), "托盘", "快捷键", "唤醒"},
 	Sections: []settingsSection{
 		{
 			ID:    "general.permissions",
@@ -53,8 +54,8 @@ var pageGeneral = settingsPage{
 				ID:    "row-mode",
 				Title: "默认权限",
 				Aliases: []string{
-					"新会话默认权限档位", "权限档位", "权限模式", "重启", "只读", "监督",
-					"自动", "完全访问", "审批",
+					"新会话默认权限档位", "权限档位", "权限模式", "重启", i18n.T("mcpTestReadOnly"), "监督",
+					i18n.T("mcpCodemodeAutomatic"), "完全访问", "审批",
 				},
 				Lock: "mode",
 				// 被启动参数锁定时选中项跟着真正生效的档位走：Open() 会重新从磁盘 Load，
@@ -94,7 +95,7 @@ var pageGeneral = settingsPage{
 				{
 					ID:      "row-notify",
 					Title:   "完成后通知",
-					Aliases: []string{"完成", "轮次结束", "系统通知"},
+					Aliases: []string{i18n.T("modelsFinishEditingCosts"), "轮次结束", "系统通知"},
 					Control: toggle(val(func(c *config.Config) *bool { return &c.Notifications.NotifyWhenFinished }, true)),
 				},
 				{
@@ -124,7 +125,7 @@ var pageGeneral = settingsPage{
 				{
 					ID:      "row-dormant-sound",
 					Title:   "会话休眠提示音",
-					Aliases: []string{"提示音", "声音", "休眠"},
+					Aliases: []string{"提示音", "声音", i18n.T("chatDormant")},
 					Control: toggle(ptr(func(c *config.Config) **bool { return &c.Notifications.DormantSound }, true)),
 				},
 				{
@@ -136,7 +137,7 @@ var pageGeneral = settingsPage{
 				{
 					ID:      "row-stalled-minutes",
 					Title:   "多久算卡住",
-					Aliases: []string{"无进展多久算卡住", "卡住判定", "分钟", "默认", "阈值"},
+					Aliases: []string{"无进展多久算卡住", "卡住判定", "分钟", i18n.T("i18nDefault"), "阈值"},
 					// 提醒关掉时这一行跟着禁用；0 表示没设置过，按默认 10 分钟显示。
 					Enabled: func(st *SettingsState) bool { return st.cfg.Notifications.StalledAlertEnabled() },
 					Control: number(val(func(c *config.Config) *int { return &c.Notifications.StalledAlertMinutes }, config.DefaultStalledAlertMinutes), "分钟", 1, 120),
@@ -164,7 +165,7 @@ var pageGeneral = settingsPage{
 				{
 					ID:      "row-quit-action",
 					Title:   "关闭窗口时",
-					Aliases: []string{"关闭窗口", "退出", "托盘", "最小化"},
+					Aliases: []string{"关闭窗口", i18n.T("menu.quit"), "托盘", "最小化"},
 					Enabled: func(st *SettingsState) bool { return st.cfg.Startup.ShowTrayIcon },
 					Control: choice(
 						val(func(c *config.Config) *string { return &c.Startup.QuitAction }, config.QuitActionQuit),
@@ -186,7 +187,7 @@ var pageGeneral = settingsPage{
 				{
 					ID:      "row-automation-prevent-sleep",
 					Title:   "保持唤醒",
-					Aliases: []string{"定时任务前保持唤醒", "防休眠", "自动化", "休眠"},
+					Aliases: []string{"定时任务前保持唤醒", "防休眠", "自动化", i18n.T("chatDormant")},
 					Control: toggle(ptr(func(c *config.Config) **bool { return &c.Automation.PreventSleep }, true)),
 				},
 			},
@@ -196,7 +197,7 @@ var pageGeneral = settingsPage{
 			Title: "备份与恢复",
 			Rows: []setting{
 				{ID: "row-general-backup", Title: "备份", Control: custom(renderBackupControl)},
-				{ID: "row-general-restore", Title: "恢复", Control: custom(renderRestoreControl)},
+				{ID: "row-general-restore", Title: i18n.T("sidebarRestore"), Control: custom(renderRestoreControl)},
 			},
 		},
 		{

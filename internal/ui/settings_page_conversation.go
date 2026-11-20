@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"pigo/internal/config"
+	"pigo/internal/i18n"
 )
 
 // advancedConversation 是会话页的高级设置。
@@ -15,13 +16,13 @@ var advancedConversation = settingsSection{
 		{
 			ID:      "row-ask-compact-before-resume",
 			Title:   "恢复旧会话前询问压缩",
-			Aliases: []string{"压缩", "上下文", "旧会话", "继续", "恢复", "长时间未活动"},
+			Aliases: []string{i18n.T("chatCompact"), i18n.T("sessionContext"), "旧会话", i18n.T("onboarding.next"), i18n.T("sidebarRestore"), "长时间未活动"},
 			Control: toggle(ptr(func(c *config.Config) **bool { return &c.Session.AskCompactBeforeResume }, true)),
 		},
 		{
 			ID:      "row-bee-message-retention",
 			Title:   "压缩 30 天前的子代理消息",
-			Aliases: []string{"保留", "压缩", "子代理", "bee", "30 天", "工具输出", "思考", "不可恢复", "主会话"},
+			Aliases: []string{"保留", i18n.T("chatCompact"), i18n.T("commonAgents"), "bee", "30 天", "工具输出", i18n.T("i18nThinking"), "不可恢复", "主会话"},
 			Control: toggle(ptr(func(c *config.Config) **bool { return &c.Retention.BeeMessages }, true)),
 		},
 	},
@@ -30,13 +31,13 @@ var advancedConversation = settingsSection{
 // pageConversation 是「会话」页：回复与思考、消息与排队、保留与归档。
 var pageConversation = settingsPage{
 	ID:    "conversation",
-	Title: "会话",
+	Title: i18n.T("menu.thread"),
 	Icon:  IconMessageSquarePlus(),
 	Keywords: []string{
 		"conversation", "session", "chat", "thread", "reasoning", "thinking",
 		"compact", "concise", "concise-replies", "verbose", "comments", "replies",
 		"queue", "insert", "finish", "finished", "done", "dormant",
-		"confirm", "会话", "对话", "思考", "排队", "压缩", "限额", "完成", "删除",
+		"confirm", i18n.T("menu.thread"), i18n.T("settingsChat"), i18n.T("i18nThinking"), "排队", i18n.T("chatCompact"), "限额", i18n.T("modelsFinishEditingCosts"), i18n.T("i18nDelete"),
 	},
 	Sections: []settingsSection{
 		{
@@ -46,20 +47,20 @@ var pageConversation = settingsPage{
 				{
 					ID:      "row-show-reasoning",
 					Title:   "显示思考过程",
-					Aliases: []string{"思考", "思考过程", "步骤", "展开", "推理", "thinking"},
+					Aliases: []string{i18n.T("i18nThinking"), "思考过程", "步骤", i18n.T("i18nExpand"), "推理", "thinking"},
 					Control: toggle(ptr(func(c *config.Config) **bool { return &c.Session.ShowReasoning }, true)),
 				},
 				{
 					ID:      "row-auto-collapse-reasoning",
 					Title:   "自动折叠思考过程",
-					Aliases: []string{"折叠", "思考", "收起", "展开", "自动", "thinking"},
+					Aliases: []string{"折叠", i18n.T("i18nThinking"), i18n.T("i18nCollapse"), i18n.T("i18nExpand"), i18n.T("mcpCodemodeAutomatic"), "thinking"},
 					// 字段是 *bool，choice 只绑定字符串；不新增控件能力前保留开关。
 					Control: toggle(ptr(func(c *config.Config) **bool { return &c.Session.AutoCollapseReasoning }, true)),
 				},
 				{
 					ID:      "row-concise-replies",
 					Title:   "简洁 AI 回复",
-					Aliases: []string{"简洁", "精简", "回复", "提示词", "注释", "concise", "verbose"},
+					Aliases: []string{"简洁", "精简", "回复", i18n.T("chatPrompts"), "注释", "concise", "verbose"},
 					Control: toggle(ptr(func(c *config.Config) **bool { return &c.Session.ConciseRepliesEnabled }, false)),
 				},
 			},
@@ -91,7 +92,7 @@ var pageConversation = settingsPage{
 				{
 					ID:      "row-composer-send-key",
 					Title:   "发送消息快捷键",
-					Aliases: []string{"回车", "换行", "快捷键", "Shift", "Enter", "发送"},
+					Aliases: []string{"回车", "换行", "快捷键", "Shift", "Enter", i18n.T("chatSend")},
 					Control: choice(
 						val(func(c *config.Config) *string { return &c.Session.ComposerSendKey }, config.ComposerSendKeyEnter),
 						[]choiceOption{
@@ -103,19 +104,19 @@ var pageConversation = settingsPage{
 				{
 					ID:      "row-composer-attachment-limit",
 					Title:   "附件数量上限",
-					Aliases: []string{"附件", "图片", "文件", "数量", "上限", "attachment"},
+					Aliases: []string{"附件", "图片", i18n.T("menu.file"), "数量", "上限", "attachment"},
 					Control: number(val(func(c *config.Config) *int { return &c.Session.ComposerAttachmentLimit }, config.DefaultComposerAttachmentLimit), "个", 1, config.MaxComposerAttachmentLimit),
 				},
 				{
 					ID:      "row-pin-sent-message",
 					Title:   "发送后置顶消息",
-					Aliases: []string{"置顶", "滚动", "发送", "时间线", "跟随", "pin"},
+					Aliases: []string{i18n.T("sidebarPin"), "滚动", i18n.T("chatSend"), "时间线", "跟随", "pin"},
 					Control: toggle(ptr(func(c *config.Config) **bool { return &c.Session.PinSentMessage }, false)),
 				},
 				{
 					ID:      "row-auto-continue-after-limit",
 					Title:   "用尽限额后自动继续",
-					Aliases: []string{"额度", "限额", "配额", "续跑", "自动", "limit"},
+					Aliases: []string{"额度", "限额", "配额", "续跑", i18n.T("mcpCodemodeAutomatic"), "limit"},
 					Control: toggle(val(func(c *config.Config) *bool { return &c.Session.AutoContinueAfterLimit }, false)),
 				},
 			},
@@ -127,19 +128,19 @@ var pageConversation = settingsPage{
 				{
 					ID:      "row-auto-dormant-days",
 					Title:   "无消息多少天后自动休眠",
-					Aliases: []string{"自动休眠", "天数", "归档"},
+					Aliases: []string{"自动休眠", "天数", i18n.T("sidebarArchive")},
 					Control: autoDormantControl{},
 				},
 				{
 					ID:      "row-archive",
 					Title:   "已归档会话",
-					Aliases: []string{"归档", "恢复", "删除"},
+					Aliases: []string{i18n.T("sidebarArchive"), i18n.T("sidebarRestore"), i18n.T("i18nDelete")},
 					Control: link(archiveCountLabel, "archive"),
 				},
 				{
 					ID:      "row-confirm-delete",
 					Title:   "删除会话前确认",
-					Aliases: []string{"删除", "确认", "弹窗", "删除会话"},
+					Aliases: []string{i18n.T("i18nDelete"), i18n.T("chatConfirm"), "弹窗", "删除会话"},
 					Control: toggle(val(func(c *config.Config) *bool { return &c.Archive.ConfirmBeforeDeleting }, true)),
 				},
 			},

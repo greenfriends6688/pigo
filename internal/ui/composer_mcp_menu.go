@@ -9,6 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"pigo/internal/agentconf"
+	"pigo/internal/i18n"
 	"pigo/internal/mcp"
 )
 
@@ -276,8 +277,8 @@ func renderMCPSelectionPanel(c *ui.Context, s *chatState, threadID string, onBac
 			Gap(Space2).
 			Children(func() {
 				pressButton0 := ui.ButtonBase(c.Key("composer-mcp-back")).
-					Label("返回").
-					Tooltip("返回").
+					Label(i18n.T("skillsDocumentBack")).
+					Tooltip(i18n.T("skillsDocumentBack")).
 					Height(ControlXS).
 					Radius(RadiusPill).
 					Padding(0, Space3).
@@ -401,7 +402,7 @@ func renderMCPSelectionRow(c *ui.Context, s *chatState, srv agentconf.MCPServer)
 func mcpServerLockReason(srv agentconf.MCPServer) (bool, string) {
 	switch {
 	case srv.ReadOnly:
-		return true, "只读"
+		return true, i18n.T("mcpTestReadOnly")
 	case srv.Untrusted:
 		return true, "待信任"
 	case srv.Disabled:

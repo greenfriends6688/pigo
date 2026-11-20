@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"pigo/internal/i18n"
 )
 
 var (
@@ -214,7 +215,7 @@ func renderChatHeaderTitle(c *ui.Context, s *chatState, th Thread) {
 			}
 			s.selectThread(th.ID)
 		}
-		if m.Item("重命名").Chosen() {
+		if m.Item(i18n.T("i18nRename")).Chosen() {
 			startEditing()
 		}
 	})
@@ -658,7 +659,7 @@ func renderGitBranchCapsule(c *ui.Context, s *chatState, hs *chatHeaderState, th
 		label = name
 	}
 
-	trigger := ui.ButtonBase(c.Key("chat-header-git-branch-btn")).Label("Git 分支").Height(ControlSM).Padding(0, Space3).Radius(RadiusSM).Gap(Space2).AlignItems(ui.Center).Border(Hairline, ThemeBorder(c)).Background(ThemeOverlay(c, OverlaySubtle)).Transition(motionFeedback(c)).OnClick(func() {
+	trigger := ui.ButtonBase(c.Key("chat-header-git-branch-btn")).Label(i18n.T("sessionGitBranch")).Height(ControlSM).Padding(0, Space3).Radius(RadiusSM).Gap(Space2).AlignItems(ui.Center).Border(Hairline, ThemeBorder(c)).Background(ThemeOverlay(c, OverlaySubtle)).Transition(motionFeedback(c)).OnClick(func() {
 		hs.branchMenuOpen = !hs.branchMenuOpen
 		hs.titleMenuOpen = false
 		hs.commitMenuOpen = false
@@ -1028,7 +1029,7 @@ func renderGitPushPRConfirm(c *ui.Context, s *chatState, st GitState) {
 						Variant: ButtonPrimary,
 					})
 					Button(c.Key("chat-header-push-pr-confirm-cancel"), ButtonOpts{
-						Text:     "取消",
+						Text:     i18n.T("chatCancel"),
 						Disabled: pushBusy,
 						OnClick: func() {
 							s.cancelPushPRConfirm()
@@ -1762,7 +1763,7 @@ func renderChatHeader(c *ui.Context, s *chatState, selectedID string, _ ThreadUs
 			if stewardSelected(s, selectedID) {
 				nickname, _ := s.stewardIdentity()
 				IconButton(c, IconButtonProps{Key: "chat-header-steward-settings", Icon: IconSettings(), Size: ControlMD, Variant: ButtonGhost,
-					Label: stewardName(nickname) + "设置", OnClick: func() { openSettingsWindow(s, "steward") }})
+					Label: stewardName(nickname) + i18n.T("settingsTitle"), OnClick: func() { openSettingsWindow(s, "steward") }})
 			}
 		})
 	})
@@ -1890,7 +1891,7 @@ func renderChatHeaderAuxGroup(c *ui.Context, s *chatState) {
 	// 与动作胶囊组同一套容器：内边距 2、固定高度 28，相邻按钮之间插发丝分隔线。
 	groups := []headerGroup{
 		{true, func() {
-			IconButton(c, IconButtonProps{Key: "chat-header-terminal-btn", Icon: IconTerminal(), Size: headerCapsuleButtonSize, Variant: ButtonGhost, Label: "终端", Tooltip: shortcutTitleWithKey("toggle-terminal", "终端"), Active: terminalOpen, OnClick: s.headerToggleTerminal})
+			IconButton(c, IconButtonProps{Key: "chat-header-terminal-btn", Icon: IconTerminal(), Size: headerCapsuleButtonSize, Variant: ButtonGhost, Label: i18n.T("terminalTitle"), Tooltip: shortcutTitleWithKey("toggle-terminal", i18n.T("terminalTitle")), Active: terminalOpen, OnClick: s.headerToggleTerminal})
 		}},
 		{true, func() {
 			IconButton(c, IconButtonProps{Key: "chat-header-inspector-btn", Icon: IconPanelRight(), Size: headerCapsuleButtonSize, Variant: ButtonGhost, Label: "右栏", Tooltip: shortcutTitleWithKey("toggle-inspector", "右栏"), Active: inspectorOpen, OnClick: func() { toggleInspector(s) }})
@@ -1911,7 +1912,7 @@ func renderChatHeaderAuxGroup(c *ui.Context, s *chatState) {
 								OnClick:  func() { hs.auxMenuOpen = false; action() },
 							})
 						}
-						item("chat-header-context-btn", "项目文档", "", s.headerToggleContextPanel)
+						item("chat-header-context-btn", i18n.T("menu.projectDocs"), "", s.headerToggleContextPanel)
 						detail := ""
 						if pendingProposals > 0 {
 							detail = strconv.Itoa(pendingProposals)

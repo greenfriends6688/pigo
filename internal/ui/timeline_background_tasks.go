@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"pigo/internal/i18n"
 )
 
 const (
@@ -519,7 +520,7 @@ func renderBackgroundTaskRow(c *ui.Context, s *chatState, key, threadID string, 
 				arrow.Rotate(arrow.AnimateTo("rotation", angle, ui.Animation{Duration: animateDuration(c, DurFast), Ease: ui.EaseOut}))
 			})
 			if canStop {
-				stop := ui.ButtonBase(c.Key(rowKey+"/stop")).Size(18, 18).Label("停止").Tooltip("停止").Cursor(ui.CursorPointer)
+				stop := ui.ButtonBase(c.Key(rowKey+"/stop")).Size(18, 18).Label(i18n.T("chatStop")).Tooltip(i18n.T("chatStop")).Cursor(ui.CursorPointer)
 				scale := motionPressScale(c, stop, "button-press-scale", !stopping && stop.Pressed())
 				stop.Scale(scale, scale)
 				if stopping {
@@ -566,7 +567,7 @@ func renderBackgroundBeeRow(c *ui.Context, s *chatState, key string, index int, 
 	name := backgroundBeeDisplayTitle(h)
 	status := strings.TrimSpace(h.Activity)
 	if status == "" {
-		status = "运行中"
+		status = i18n.T("debugOverlayRunning")
 	}
 	status = truncateRunes(status, 40)
 

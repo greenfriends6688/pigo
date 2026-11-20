@@ -16,6 +16,7 @@ import (
 	"pigo/internal/agentconf"
 	"pigo/internal/config"
 	"pigo/internal/fsutil"
+	"pigo/internal/i18n"
 	"pigo/internal/mcp"
 )
 
@@ -877,18 +878,18 @@ func settingsPages() []settingsNavDef {
 			icon:  IconSettings(),
 			keywords: []string{
 				"permissions", "notifications", "startup", "tray", "quit",
-				"sound", "chime", "icon", "icons", "权限", "通知", "提示音", "托盘", "启动", "退出",
+				"sound", "chime", "icon", "icons", "权限", "通知", "提示音", "托盘", i18n.T("debugServerStarted"), i18n.T("menu.quit"),
 				"keyboard", "keys", "快捷键", "按键",
 			},
 		},
 		{
 			id:    "appearance",
-			title: "外观",
+			title: i18n.T("settingsAppearance"),
 			group: "应用",
 			icon:  IconPalette(),
 			keywords: []string{
 				"appearance", "theme", "dark", "light", "text", "size", "font", "zoom", "sidebar",
-				"主题", "深色", "浅色", "文字大小", "字号",
+				i18n.T("i18nThemes"), i18n.T("settingsThemeDark"), i18n.T("settingsThemeLight"), "文字大小", "字号",
 			},
 		},
 		{
@@ -901,7 +902,7 @@ func settingsPages() []settingsNavDef {
 				"device", "devices", "rename", "revoke", "restart", "port", "access",
 				"tls", "https", "cert", "certificate", "domain", "cloudflare", "token",
 				"远程", "手机", "看板", "移动端", "配对", "二维码", "局域网",
-				"设备", "重命名", "撤销", "重启", "端口", "入口", "证书", "域名", "令牌", "安全",
+				"设备", i18n.T("i18nRename"), i18n.T("mcpUndo"), "重启", "端口", "入口", "证书", "域名", "令牌", "安全",
 			},
 		},
 		{
@@ -912,21 +913,21 @@ func settingsPages() []settingsNavDef {
 			keywords: []string{
 				"model", "effort", "reasoning", "fast", "slider", "picker", "providers", "provider",
 				"pi", "binary", "path", "sign in", "login", "version", "installed",
-				"供应商", "模型", "智能体", "路径", "版本", "登录",
+				"供应商", i18n.T("i18nModel"), "智能体", i18n.T("skillsScopePath"), i18n.T("i18nVersion"), i18n.T("authLogIn"),
 			},
 		},
 		{
 			id:    "conversation",
-			title: "会话",
+			title: i18n.T("menu.thread"),
 			group: "代理",
 			icon:  IconMessageSquarePlus(),
 			keywords: []string{
 				"conversation", "session", "chat", "thread", "reasoning", "thinking",
 				"compact", "concise", "concise-replies", "verbose", "comments", "replies",
 				"queue", "insert", "finish", "finished", "done", "dormant",
-				"confirm", "会话", "对话", "思考", "排队", "压缩", "限额", "完成", "删除",
+				"confirm", i18n.T("menu.thread"), i18n.T("settingsChat"), i18n.T("i18nThinking"), "排队", i18n.T("chatCompact"), "限额", i18n.T("modelsFinishEditingCosts"), i18n.T("i18nDelete"),
 				"quick", "reply", "replies", "canned", "snippet", "template", "快捷回复", "常用语", "短语",
-				"archived", "restore", "归档", "恢复",
+				"archived", "restore", i18n.T("sidebarArchive"), i18n.T("sidebarRestore"),
 			},
 		},
 		{
@@ -938,36 +939,36 @@ func settingsPages() []settingsNavDef {
 				"swarm", "hydra", "bees", "heads", "subagents", "sub-agents", "agents", "team",
 				"orchestrator", "worker", "pair", "pairs", "parallel", "delegate", "queue",
 				"stalled", "pending",
-				"规划", "并行", "编排", "主代理", "子代理",
+				"规划", "并行", "编排", "主代理", i18n.T("commonAgents"),
 			},
 		},
 		{
 			id:    "agents",
-			title: "子代理",
+			title: i18n.T("commonAgents"),
 			group: "代理",
 			icon:  IconBot(),
 			keywords: []string{
 				"subagent", "subagents", "sub-agents", "agents", "agent", "builtin", "concurrency",
 				"maxConcurrent", "builtInEnabled", "disabledBuiltIns", "settings.json", "pi",
-				"子代理", "内置子代理", "并发", "新建 Agent", "子代理会话",
+				i18n.T("commonAgents"), "内置子代理", "并发", "新建 Agent", "子代理会话",
 			},
 		},
 		{
 			id:    "extensions",
-			title: "扩展",
+			title: i18n.T("chatExtensions"),
 			group: "代理",
 			icon:  IconSparkles(),
 			keywords: []string{
-				"skills", "skill.md", "prompts", "rules", "instructions", "custom skills", "workflows", "技能",
+				"skills", "skill.md", "prompts", "rules", "instructions", "custom skills", "workflows", i18n.T("chatSkills"),
 				"mcp", "model context protocol", "servers", "tools", "connect", "integrations",
-				"github", "playwright", "slack", "context7", "postgres", "browser", "上下文",
+				"github", "playwright", "slack", "context7", "postgres", "browser", i18n.T("sessionContext"),
 			},
 		},
-		{id: "nowledge", title: "记忆", group: "代理", icon: pageNowledge.Icon, keywords: pageNowledge.Keywords},
+		{id: "nowledge", title: i18n.T("menu.memory"), group: "代理", icon: pageNowledge.Icon, keywords: pageNowledge.Keywords},
 		{
 			id:    "workbench",
 			title: "工作台",
-			group: "工作区",
+			group: i18n.T("agentsScopeWorkspace"),
 			icon:  IconLayoutDashboard(),
 			keywords: []string{
 				"workbench", "kanban", "board", "task", "tasks", "editor", "browser",
@@ -978,8 +979,8 @@ func settingsPages() []settingsNavDef {
 				"文件树",
 			},
 		},
-		{id: "sourceControl", title: "版本控制", group: "工作区", icon: pageSourceControl.Icon, keywords: pageSourceControl.Keywords},
-		{id: "about", title: "关于", icon: IconInfo(), keywords: []string{"version", "license", "关于", "版本", "update", "changelog", "更新", "更新日志", "检查更新", "诊断", "数据目录"}},
+		{id: "sourceControl", title: "版本控制", group: i18n.T("agentsScopeWorkspace"), icon: pageSourceControl.Icon, keywords: pageSourceControl.Keywords},
+		{id: "about", title: i18n.T("about.title"), icon: IconInfo(), keywords: []string{"version", "license", i18n.T("about.title"), i18n.T("i18nVersion"), "update", "changelog", i18n.T("i18nUpdate"), i18n.T("about.sectionChangelog"), i18n.T("i18nCheckUpdates"), "诊断", i18n.T("about.dataDir")}},
 	}
 }
 
@@ -1409,7 +1410,7 @@ func renderSettingsNav(c *ui.Context, st *SettingsState) {
 					Key:         "settings-nav-search-input",
 					Value:       &st.navSearch,
 					Label:       "搜索设置",
-					Placeholder: "搜索",
+					Placeholder: i18n.T("i18nSearch"),
 					Grow:        true,
 					OnChange: func(string) {
 						st.invalidate()
@@ -1439,7 +1440,7 @@ func renderSettingsNav(c *ui.Context, st *SettingsState) {
 			}
 		})
 		if st.chat != nil {
-			Button(c, ButtonOpts{Key: "settings-onboarding", Text: "新用户引导", Variant: ButtonGhost, OnClick: func() {
+			Button(c, ButtonOpts{Key: "settings-onboarding", Text: i18n.T("onboarding.cardLabel"), Variant: ButtonGhost, OnClick: func() {
 				if closeSettingsWindowForOwner(st.chat) {
 					openOnboarding(st.chat)
 				}
@@ -1508,7 +1509,7 @@ func renderSettingsNavItem(c *ui.Context, st *SettingsState, item settingsNavDef
 			tElem.TextColor(ThemeSecondaryText(c))
 		}
 		if connected {
-			ui.Box(c.Key("settings-nav-magpie-dot")).Size(Space2, Space2).Radius(RadiusPill).Background(ThemeSuccess(c)).Label("已连接").Shrink(0)
+			ui.Box(c.Key("settings-nav-magpie-dot")).Size(Space2, Space2).Radius(RadiusPill).Background(ThemeSuccess(c)).Label(i18n.T("i18nConnected")).Shrink(0)
 		}
 		if item.id == "about" {
 			available := updateAvailable(archiveClient(st))
@@ -1601,9 +1602,9 @@ func renderSettingsDetail(c *ui.Context, st *SettingsState) {
 									st.mu.Lock()
 									refreshing := (st.currentPage == "models" && st.modelsRefreshing) || (st.currentPage == "extensions" && st.agentConfLoading)
 									st.mu.Unlock()
-									refreshLabel := "刷新"
+									refreshLabel := i18n.T("i18nRefresh")
 									if refreshing {
-										refreshLabel = "刷新中…"
+										refreshLabel = i18n.T("modelsRefreshingCatalog")
 									}
 									refreshBtn := ui.ButtonBase(c.Key("settings-refresh-btn")).
 										Label(refreshLabel).
@@ -1670,7 +1671,7 @@ func renderSettingsWindow(c *ui.Context, st *SettingsState) {
 		closeSettingsWindowForOwner(st.chat)
 	}
 	width, _ := c.Size()
-	ui.Column(c.Key("settings-window-root")).Label("设置").Fill().Background(ThemeWindowBg(c)).Children(func() {
+	ui.Column(c.Key("settings-window-root")).Label(i18n.T("settingsTitle")).Fill().Background(ThemeWindowBg(c)).Children(func() {
 		ui.Row(c.Key("settings-window-titlebar")).FillWidth().Height(HeaderHeight).DragWindow().AlignItems(ui.Center).
 			Padding(settingsVerticalPadding, titleBarTrailingInset(c), settingsVerticalPadding, titleBarLeadingInset(c)).Children(func() {
 			ui.Spacer(c)
@@ -1678,7 +1679,7 @@ func renderSettingsWindow(c *ui.Context, st *SettingsState) {
 				ui.Row(c.Key("settings-saved-badge-wrap")).Transition(motionTransition(c, ui.ElementTransition{
 					Duration: DurSnap, ExitDuration: DurSnap, Enter: &ui.Motion{Opacity: 0}, Exit: &ui.Motion{Opacity: 0},
 				})).Children(func() {
-					Capsule(c, CapsuleProps{Key: "settings-saved-badge", Text: "已保存", Icon: IconCheck(), Tone: ToneSuccess, Size: ControlXS})
+					Capsule(c, CapsuleProps{Key: "settings-saved-badge", Text: i18n.T("i18nSaved"), Icon: IconCheck(), Tone: ToneSuccess, Size: ControlXS})
 				})
 			}
 		})
