@@ -23,21 +23,6 @@ func NormalizeBeeModel(cfg config.Config, secrets config.SecretStore, provider, 
 			}
 			return provider, model, false
 		}
-		kind, matches := "", 0
-		for _, target := range MagpieTargets(cfg, secrets) {
-			if target.ProviderID != head {
-				continue
-			}
-			for _, ep := range cfg.Providers.Custom {
-				if ep.ID == target.Endpoint && ep.Enabled && ep.Magpie {
-					kind = config.CustomEndpointProviderKind(ep)
-					matches++
-				}
-			}
-		}
-		if matches == 1 {
-			return kind, rest, true
-		}
 	} else if provider == "" {
 		matches := 0
 		for _, source := range Resolve(cfg, secrets) {

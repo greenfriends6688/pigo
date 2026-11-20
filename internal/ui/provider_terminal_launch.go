@@ -1,7 +1,9 @@
 package pigoui
 
+// 本文件提供「在终端里执行一段命令」的通用能力：把命令写成临时脚本再交给系统终端打开。
+// 供应商的安装/登录/更新引导已随多智能体支持一起移除，这里只保留 Git 安装等通用入口。
+
 import (
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,11 +11,14 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo"
+
 	"pigo/internal/procattr"
 )
 
 var providerTerminalGOOS = runtime.GOOS
 
+// providerInstallScript 生成终端脚本内容：macOS/Linux 用登录 zsh，
+// Windows 下 npm 命令前补 Node.js 的检查与安装。
 func providerInstallScript(goos, cmd string) string {
 	if goos != "windows" {
 		return "#!/bin/zsh -l\n" + cmd + "\n"
@@ -32,34 +37,7 @@ func providerInstallScript(goos, cmd string) string {
 	return cmd + "\n"
 }
 
-func launchProviderTerminalAction(st *SettingsState, id, action string) {
-	cmd, ok := providerTerminalCommand(st, id, action)
-	if !ok {
-		return
-	}
-
-	// 失败写回行的更新提示：否则点「在终端登录/安装/更新」没反应也没有任何解释。
-	fail := func(err error) {
-		st.mu.Lock()
-		if st.providerRows.updateMsg == nil {
-			st.providerRows.updateMsg = make(map[string]string)
-		}
-		st.providerRows.updateMsg[id] = "打开终端失败：" + err.Error()
-		st.mu.Unlock()
-		st.invalidate()
-	}
-
-	go func() {
-		if err := openTerminalScript(fmt.Sprintf("%s-%s", action, id), cmd); err != nil {
-			fail(err)
-			return
-		}
-		st.mu.Lock()
-		st.providerRows.recheckOnFocus = true
-		st.mu.Unlock()
-	}()
-}
-
+// openTerminalScript 把命令写成临时脚本并在系统终端里打开执行。
 func openTerminalScript(name, cmd string) error {
 	dir := filepath.Join(os.TempDir(), "mcode-login")
 	if err := os.MkdirAll(dir, 0o755); err != nil {

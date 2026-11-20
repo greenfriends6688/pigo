@@ -54,39 +54,15 @@ func openSettingsAt(owner *chatState, itemID string) {
 	openSettingsWindow(owner, itemID)
 }
 
-// openProviderSettings 打开模型与供应商页面，并在指定供应商时打开其面板。
+// openProviderSettings 打开模型与供应商页面；产品只支持 pi，不再按供应商打开面板。
 func openProviderSettings(owner *chatState, providerID string) {
 	if owner == nil || getChatSettings(owner) == nil {
 		return
 	}
 	openSettingsWindow(owner, "models")
-	st := currentSettingsWindowState()
-	if st == nil {
-		st = getChatSettings(owner)
-	}
-	if st == nil {
-		return
-	}
-	if providerID == "" {
+	if st := currentSettingsWindowState(); st != nil {
 		closeSettingsSheet(st)
-		return
 	}
-	kind := "cli"
-	st.mu.Lock()
-	for _, preset := range st.presets.items {
-		if preset.ID == providerID && preset.Kind == "api" {
-			kind = "preset"
-			break
-		}
-	}
-	for _, endpoint := range st.endpoints.endpoints {
-		if endpoint.ID == providerID && !endpoint.Magpie {
-			kind = "custom"
-			break
-		}
-	}
-	st.mu.Unlock()
-	openProviderSheet(st, kind, providerID)
 }
 
 // openSettingsWindowHeadless 供没有主事件循环的测试使用。

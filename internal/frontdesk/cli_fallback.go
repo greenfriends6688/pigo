@@ -7,8 +7,6 @@ import (
 	"log"
 	"strings"
 
-	"pigo/internal/providers/claude"
-	"pigo/internal/providers/codex"
 	"pigo/internal/remote"
 	"pigo/internal/textgen"
 )
@@ -35,23 +33,11 @@ func cliModel(model string, known []string) string {
 func (d *Desk) cliFallback(ctx context.Context, in Inbound, snap Snapshot, opts textgen.Options) (bool, error) {
 	provider := strings.ToLower(strings.TrimSpace(opts.Provider))
 	if provider == "" {
-		provider = "claude"
+		provider = "pi"
 	}
-	var known []string
-	switch provider {
-	case "claude":
-		known = []string{"default", "opus", "sonnet", "haiku"}
-		for _, model := range claude.CachedModels() {
-			known = append(known, model.ID, model.ResolvedModel)
-		}
-	case "codex":
-		for _, model := range codex.CachedModels() {
-			known = append(known, model.ID)
-		}
-	case "pi", "memory", "pigo":
-		for _, model := range remote.ProviderModels(provider) {
-			known = append(known, model.ID)
-		}
+	known := make([]string, 0, 8)
+	for _, model := range remote.ProviderModels(provider) {
+		known = append(known, model.ID)
 	}
 	known = append(known, textgen.CheapestModel(provider))
 	originalModel := opts.Model

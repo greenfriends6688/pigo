@@ -15,7 +15,6 @@ import (
 	"pigo/internal/git"
 	"pigo/internal/harness"
 	"pigo/internal/nmem"
-	"pigo/internal/providers/agy/accounts"
 	"pigo/internal/remote/wire"
 	"pigo/internal/store"
 	"pigo/internal/swarm"
@@ -322,7 +321,6 @@ type MemoryBackend struct {
 	dataDir     string
 	attachments *attachmentStore
 	thumbCache  *thumbCache
-	agyAccounts *accounts.Manager
 
 	// 使用原子指针是为了让 generalSettings 可以在持有 b.mu 时安全调用。
 	generalSettingsFunc   atomic.Pointer[func() config.Config]

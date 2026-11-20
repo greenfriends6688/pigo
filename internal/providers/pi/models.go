@@ -199,18 +199,8 @@ func ParseModels(raw []byte, fetched map[string]json.RawMessage, settings map[st
 // ListModels 用一次性的 `pi --mode rpc` 进程取模型目录：
 // 写入 get_state 与 get_available_models 两条请求，读到对应响应后结束进程。
 // binary 是 pi 可执行文件（必填，解析交给调用方）；env 为 nil 时用进程环境。
-// 不注入 Magpie 端点，等价于 ListModelsWith 的 bridge 与 magpieEnv 都为空。
+// 保留 piModelArgs 里的 --no-extensions：它只关掉扩展发现与内置扩展。
 func ListModels(ctx context.Context, binary string, env map[string]string, home string) ([]Model, error) {
-	return ListModelsWith(ctx, binary, env, home, "", "")
-}
-
-// ListModelsWith 在 ListModels 的基础上按需加载 Magpie 账号桥：bridge 与 magpieEnv 都非空时
-// 在 piModelArgs 之后追加 `-e bridge` 并在子进程环境里设置 PIGO_PI_MAGPIE，
-// 这样取到的目录里会包含 mcode 设置里配置的 Magpie 端点模型。
-//
-// 保留 piModelArgs 里的 --no-extensions：它只关掉扩展发现与内置扩展，
-// 显式 -e 路径仍然会加载（pi 的 --help 原文与 resource-loader 的 noExtensions 分支）。
-func ListModelsWith(ctx context.Context, binary string, env map[string]string, home string, bridge, magpieEnv string) ([]Model, error) {
 	if strings.TrimSpace(binary) == "" {
 		return nil, fmt.Errorf("pi: 未指定 pi 可执行文件")
 	}
@@ -218,19 +208,10 @@ func ListModelsWith(ctx context.Context, binary string, env map[string]string, h
 	defer cancel()
 
 	args := piModelArgs
-	magpieEnabled := strings.TrimSpace(bridge) != "" && strings.TrimSpace(magpieEnv) != ""
-	if magpieEnabled {
-		args = make([]string, 0, len(piModelArgs)+2)
-		args = append(args, piModelArgs...)
-		args = append(args, "-e", bridge)
-	}
 
 	cmd := procattr.HideWindow(execCommand(runCtx, binary, args...))
 	cmd.Dir = piHome(env, home)
 	cmd.Env = piLaunchEnv(env)
-	if magpieEnabled {
-		cmd.Env = piSetEnv(cmd.Env, MagpieEnvVar, magpieEnv)
-	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, fmt.Errorf("pi: 打开 stdin 管道: %w", err)

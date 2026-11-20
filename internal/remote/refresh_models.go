@@ -8,13 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"pigo/internal/providers/acp"
-	"pigo/internal/providers/claude"
-	"pigo/internal/providers/cline"
-	"pigo/internal/providers/codex"
-	"pigo/internal/providers/commandcode"
 	"pigo/internal/remote/wire"
-	"pigo/internal/startuptrace"
 )
 
 // RefreshProviderModels 强制更新所有可用供应商支持动态读取的模型目录。
@@ -43,61 +37,11 @@ func (b *MemoryBackend) RefreshProviderModels(ctx context.Context) error {
 		switch id {
 		case "pigo":
 			refresh = func(context.Context) error { return nil }
-		case "claude":
-			refresh = func(ctx context.Context) error { return claude.RefreshModels(ctx, binary) }
-		case "codex":
-			refresh = func(ctx context.Context) error { return codex.RefreshModels(ctx, binary) }
-		case "commandcode":
-			refresh = func(ctx context.Context) error { return commandcode.RefreshModels(ctx, binary) }
-		case "cline":
-			refresh = func(ctx context.Context) error { return cline.RefreshModels(ctx, binary) }
 		case "pi":
 			refresh = func(ctx context.Context) error {
 				return piCatalog.reload(ctx, func(ctx context.Context) ([]wire.ProviderModel, error) {
 					return fetchPiModelsWithBinary(ctx, binary)
 				})
-			}
-		case "omp":
-			refresh = func(ctx context.Context) error {
-				return ompCatalog.reload(ctx, func(ctx context.Context) ([]wire.ProviderModel, error) {
-					return fetchOmpModelsWithBinary(ctx, binary)
-				})
-			}
-		case "copilot":
-			refresh = func(ctx context.Context) error {
-				return copilotCatalog.reload(ctx, func(ctx context.Context) ([]wire.ProviderModel, error) {
-					return fetchCopilotModelsWithBinary(ctx, binary)
-				})
-			}
-		case "droid":
-			refresh = func(ctx context.Context) error {
-				return droidCatalog.reload(ctx, func(ctx context.Context) ([]wire.ProviderModel, error) {
-					return fetchDroidModelsWithBinary(ctx, binary)
-				})
-			}
-		case "cursor", "opencode", "grok", "devin":
-			if probe, ok := h.(interface {
-				ProbeModels(context.Context) ([]acp.ProbedModel, error)
-			}); ok {
-				catalog := otherACPCatalogs[id]
-				refresh = func(ctx context.Context) error {
-					return catalog.reload(ctx, func(ctx context.Context) ([]wire.ProviderModel, error) {
-						models, err := probe.ProbeModels(ctx)
-						if err != nil || len(models) == 0 {
-							return nil, err
-						}
-						rows := make([]wire.ProviderModel, 0, len(models))
-						for _, m := range models {
-							name := m.Name
-							if name == "" {
-								name = m.ID
-							}
-							rows = append(rows, wire.ProviderModel{ID: m.ID, Name: name, Detail: optionalString(m.Description), IsDefault: m.Current})
-						}
-						startuptrace.Mark("providers: " + id + " models ready")
-						return withDefaultRow(rows), nil
-					})
-				}
 			}
 		default:
 			if r, ok := h.(interface{ RefreshModels(context.Context) error }); ok {

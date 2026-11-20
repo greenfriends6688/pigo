@@ -21,26 +21,13 @@ func (b *MemoryBackend) CreateThread(ctx context.Context, params wire.ThreadCrea
 	return b.createThread(ctx, params, true, threadInit{})
 }
 
+// validateExplicitAccountLocked 校验会话指定的账号：产品只支持 pi，pi 的账号由 CLI 自己管理，
+// 不再支持按账号锁定会话，任何账号参数都直接拒绝。
 func (b *MemoryBackend) validateExplicitAccountLocked(provider, accountID string) *wire.RPCError {
-	if provider != "agy" {
-		return &wire.RPCError{
-			Code:    wire.InvalidParams,
-			Message: fmt.Sprintf("account can only be set for agy provider, got %q", provider),
-		}
+	return &wire.RPCError{
+		Code:    wire.InvalidParams,
+		Message: fmt.Sprintf("account selection is not supported, got provider %q", provider),
 	}
-	if b.agyAccounts == nil {
-		return &wire.RPCError{
-			Code:    wire.InvalidParams,
-			Message: "agy accounts manager is not configured",
-		}
-	}
-	if _, exists := b.agyAccounts.Get(accountID); !exists {
-		return &wire.RPCError{
-			Code:    wire.InvalidParams,
-			Message: fmt.Sprintf("unknown agy account %q", accountID),
-		}
-	}
-	return nil
 }
 
 type threadInit struct {

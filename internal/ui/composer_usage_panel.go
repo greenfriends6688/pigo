@@ -15,7 +15,6 @@ import (
 	"unicode"
 
 	"github.com/egoist/mygo/ui"
-	"pigo/internal/providers/agy/quota"
 )
 
 var usagePanelNow = time.Now
@@ -1796,9 +1795,9 @@ func agyQuotaStripWindowKey(label string) (string, bool) {
 	}
 	group = strings.TrimSpace(group)
 	switch group {
-	case quota.GroupGemini:
+	case "Gemini":
 		return "5h", true
-	case quota.GroupGemini + " 7d":
+	case "Gemini 7d":
 		return "周", true
 	default:
 		return "", false

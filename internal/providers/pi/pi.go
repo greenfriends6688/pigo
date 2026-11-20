@@ -57,17 +57,6 @@ type Options struct {
 	Extension string
 	// GatePath 是运行模式注入文件路径，经 GateEnvVar 传给门禁扩展。为空时 Run 启动前会写一份临时文件并在当轮结束时删除。
 	GatePath string
-	// MagpieBridge 是 Magpie 账号桥扩展（magpie_bridge.ts）的文件路径，作为末尾的 `-e`
-	// 加载；为空时既不加载桥，也不用 pi 之外的端点配置。
-	MagpieBridge string
-	// MagpieEnv 返回 PIGO_PI_MAGPIE 的 JSON（mcode 设置里的 Magpie 端点），返回空串表示
-	// 本轮不注入、pi 用它自己的配置。apiKey 只随这个环境变量走，不进命令行参数。
-	MagpieEnv func() string
-	// InjectedModel 判断模型 ID 是否属于 mcode 注入的 Magpie provider，且 pi 自己的 models.json
-	// 里没有该 provider（未被 global 接管）。这类模型 pi 不认识，Run 会改用 pi 的默认模型。
-	InjectedModel func(model string) bool
-	// OnMagpieMember 在 Magpie 桥回传实际路由到的上游账号时被调用。
-	OnMagpieMember func(endpoint, provider, model string)
 	// Env 追加到子进程环境，排在最前，turn.Env 里的同名变量优先级更高。
 	Env []string
 	// Sandbox 是默认沙箱；turn.Sandbox 为空时使用。
@@ -280,21 +269,17 @@ func splitModelRef(model string) (provider, modelID string, qualified bool) {
 }
 
 // buildArgs 组装调用 pi RPC 模式所需的命令行参数。
-// mcpExtension 与 magpieExtension 非空时分别作为第二、第三个 -e 加载 MCP 桥接扩展与
-// Magpie 账号桥（-e 可重复），顺序保持在门禁扩展之后。
+// mcpExtension 非空时作为第二个 -e 加载 MCP 桥接扩展，顺序保持在门禁扩展之后。
 // skills 包含需要显式加载的技能路径列表，每个路径以一组成对的 --skill 追加在 --no-approve 之后。
 // fullSkills 为 true 时先在 --no-approve 之后加 --no-skills：关掉 pi 自己的技能发现（含
 // settings.json 的 skills 条目与 packages 带来的技能），由 mcode 给出的清单决定加载哪些。
-func buildArgs(opts Options, turn harness.Turn, mcpExtension, magpieExtension string, skills []string, fullSkills bool) []string {
+func buildArgs(opts Options, turn harness.Turn, mcpExtension string, skills []string, fullSkills bool) []string {
 	args := []string{"--mode", "rpc"}
 	if opts.Extension != "" {
 		args = append(args, "-e", opts.Extension)
 	}
 	if mcpExtension != "" {
 		args = append(args, "-e", mcpExtension)
-	}
-	if magpieExtension != "" {
-		args = append(args, "-e", magpieExtension)
 	}
 	args = append(args, "--no-approve")
 	// pi 默认只开 read / bash / edit / write，计划模式下就只剩 read，模型只能猜路径。用 +name

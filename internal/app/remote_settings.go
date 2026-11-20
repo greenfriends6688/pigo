@@ -35,7 +35,7 @@ const (
 )
 
 // settingsTrayQuotaProviders 是菜单栏额度面板能隐藏的直连供应商，与桌面设置页的勾选项一致。
-var settingsTrayQuotaProviders = []string{"claude", "agy", "zai", "cline", "droid"}
+var settingsTrayQuotaProviders = []string{"pi"}
 
 // settingsPermissionModes 是 permissions.mode 允许的档位，与桌面权限选择器一致。
 var settingsPermissionModes = []string{

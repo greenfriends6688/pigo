@@ -9,10 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"pigo/internal/providers/acp"
-	"pigo/internal/providers/copilot"
 	"pigo/internal/providers/loginenv"
-	"pigo/internal/providers/omp"
 	"pigo/internal/providers/pi"
 	"pigo/internal/remote/wire"
 	"pigo/internal/startuptrace"
@@ -64,8 +61,7 @@ func (c *cliCatalog) refresh(fetch func(context.Context) ([]wire.ProviderModel, 
 	models, err := safeCatalogFetch(context.Background(), fetch)
 	c.mu.Lock()
 	if c.gen != gen {
-		// 拉取期间目录被作废（例如注入的 Magpie 模型变了）：这批结果来自旧配置，
-		// 直接作废并立刻按当前代数重拉一次。
+		// 拉取期间目录被作废：这批结果来自旧配置，直接作废并立刻按当前代数重拉一次。
 		start := c.fetchGen != c.gen
 		if start {
 			c.fetching, c.fetchGen = true, c.gen
@@ -152,108 +148,18 @@ func (c *cliCatalog) reload(ctx context.Context, fetch func(context.Context) ([]
 	return err
 }
 
-var (
-	piCatalog        cliCatalog
-	ompCatalog       cliCatalog
-	copilotCatalog   cliCatalog
-	droidCatalog     cliCatalog
-	otherACPCatalogs = map[string]*cliCatalog{
-		"cursor": {}, "opencode": {}, "grok": {}, "devin": {},
-	}
-)
+var piCatalog cliCatalog
 
-// piMagpieInjection 是取 pi 模型目录时的 Magpie 注入源，由 app 层在启动时设置：
-// 返回 Magpie 桥扩展路径与 PIGO_PI_MAGPIE 取值，任一为空表示按 pi 自己的配置取目录。
-// 写入只在启动时发生一次，读取发生在后台拉取协程里，用读写锁隔开。
-var (
-	piMagpieHookMu    sync.RWMutex
-	piMagpieInjection func() (bridge, env string)
-)
-
-// piStaleModel 判断 pi 线程保存的模型是否已因直连失效：模型属于 mcode 注入的 Magpie provider，
-// 但本轮没有注入，pi 不认识它。由 app 层在启动时设置，读写锁隔开。
-var (
-	piStaleModelMu sync.RWMutex
-	piStaleModel   func(model string) bool
-)
-
-// SetPiStaleModel 设置 pi 直连时失效模型的判定函数（由 app 层在启动时调用）。
-func SetPiStaleModel(fn func(model string) bool) {
-	piStaleModelMu.Lock()
-	piStaleModel = fn
-	piStaleModelMu.Unlock()
-}
-
-func isPiStaleModel(model string) bool {
-	piStaleModelMu.RLock()
-	hook := piStaleModel
-	piStaleModelMu.RUnlock()
-	return hook != nil && hook(model)
-}
-
-var (
-	magpieCatalogMu  sync.RWMutex
-	magpieCatalog    func(string) ([]wire.ProviderModel, bool)
-	piInjectedRowsMu sync.RWMutex
-	piInjectedRows   []wire.ProviderModel
-)
-
-// SetMagpieCatalog 设置按 agent 提供 Magpie 目录的钩子。
-func SetMagpieCatalog(fn func(string) ([]wire.ProviderModel, bool)) {
-	magpieCatalogMu.Lock()
-	magpieCatalog = fn
-	magpieCatalogMu.Unlock()
-}
-
-func magpieCatalogRows(agent string) ([]wire.ProviderModel, bool) {
-	magpieCatalogMu.RLock()
-	hook := magpieCatalog
-	magpieCatalogMu.RUnlock()
-	if hook == nil {
-		return nil, false
-	}
-	return hook(agent)
-}
-
-// SetPiMagpieInjection 设置 pi 模型目录要用的 Magpie 注入源（由 app 层在启动时调用）。
-// 注入源就绪前可能已经按 pi 自己的配置拉过目录（启动早期的读取会触发后台拉取），
-// 因此这里同时作废一次 pi 目录，保证目录按注入后的配置重新读取。
-func SetPiMagpieInjection(fn func() (bridge, env string)) {
-	piMagpieHookMu.Lock()
-	piMagpieInjection = fn
-	piMagpieHookMu.Unlock()
-	InvalidatePiCatalog()
-}
-
-// InvalidatePiCatalog 作废 pi 模型目录并立即后台重拉（用户在设置里改了注入 pi 的模型后调用，
-// 注入源变更时也调用）：下一次读取就能拿注入后的目录，不用再等一次冷启动。
+// InvalidatePiCatalog 作废 pi 模型目录并立即后台重拉（用户在设置里改了 pi 的配置后调用）：
+// 下一次读取就能拿到新目录，不用再等一次冷启动。
 func InvalidatePiCatalog() {
 	piCatalog.invalidate(fetchPiModels)
 }
 
-// piMagpieCatalogInjection 返回本次取 pi 模型目录要用的桥路径与端点清单，都做过去空白。
-func piMagpieCatalogInjection() (bridge, env string) {
-	piMagpieHookMu.RLock()
-	hook := piMagpieInjection
-	piMagpieHookMu.RUnlock()
-	if hook == nil {
-		return "", ""
-	}
-	bridge, env = hook()
-	return strings.TrimSpace(bridge), strings.TrimSpace(env)
-}
-
-// cliCatalogModels 返回 pi / omp / copilot / droid 的账号模型目录；尚未取到时返回 nil。
+// cliCatalogModels 返回 pi 的账号模型目录；尚未取到时返回 nil。
 func cliCatalogModels(provider string) []wire.ProviderModel {
-	switch provider {
-	case "pi":
+	if provider == "pi" {
 		return piCatalog.get(fetchPiModels)
-	case "omp":
-		return ompCatalog.get(fetchOmpModels)
-	case "copilot":
-		return copilotCatalog.get(fetchCopilotModels)
-	case "droid":
-		return droidCatalog.get(fetchDroidModels)
 	}
 	return nil
 }
@@ -276,17 +182,7 @@ func fetchPiModelsWithBinary(ctx context.Context, binary string) ([]wire.Provide
 			env[k] = v
 		}
 	}
-	// 原生目录单独缓存，避免切换到 off 时沿用旧的注入模型。
 	models, err := pi.ListModels(ctx, bin, env, loginenv.HomeDirectory())
-	bridge, magpieEnv := piMagpieCatalogInjection()
-	if bridge != "" && magpieEnv != "" {
-		injected, injectErr := pi.ListModelsWith(ctx, bin, env, loginenv.HomeDirectory(), bridge, magpieEnv)
-		if injectErr == nil {
-			piInjectedRowsMu.Lock()
-			piInjectedRows = piModelRows(injected)
-			piInjectedRowsMu.Unlock()
-		}
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -311,94 +207,6 @@ func piModelRows(models []pi.Model) []wire.ProviderModel {
 		out = append(out, row)
 	}
 	return out
-}
-
-func fetchOmpModels(ctx context.Context) ([]wire.ProviderModel, error) {
-	return fetchOmpModelsWithBinary(ctx, "")
-}
-
-func fetchOmpModelsWithBinary(ctx context.Context, binary string) ([]wire.ProviderModel, error) {
-	if binary == "" {
-		binary = omp.DefaultBinary
-	}
-	bin, err := loginenv.LookPath(binary)
-	if err != nil {
-		return nil, err
-	}
-	models, err := omp.ListModels(ctx, bin)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]wire.ProviderModel, 0, len(models))
-	for _, m := range models {
-		row := wire.ProviderModel{ID: m.ID, Name: m.Name, Detail: optionalString(m.Provider), Efforts: m.Efforts}
-		if m.DefaultEffort != "" {
-			row.DefaultEffort = stringPtr(m.DefaultEffort)
-		}
-		// omp 目录自带真实上下文窗口（如 1M），带进目录后静态兜底表不再覆盖它。
-		if m.ContextWindow > 0 {
-			row.ContextLimit = m.ContextWindow
-		}
-		out = append(out, row)
-	}
-	startuptrace.Mark("providers: omp models ready")
-	return withDefaultRow(out), nil
-}
-
-func fetchCopilotModels(ctx context.Context) ([]wire.ProviderModel, error) {
-	return fetchCopilotModelsWithBinary(ctx, "")
-}
-
-func fetchCopilotModelsWithBinary(ctx context.Context, binary string) ([]wire.ProviderModel, error) {
-	if binary == "" {
-		binary = copilot.DefaultBinary()
-	}
-	bin, err := loginenv.LookPath(binary)
-	if err != nil {
-		return nil, err
-	}
-	models, err := copilot.ListModels(ctx, bin, loginenv.Environ())
-	if err != nil {
-		return nil, err
-	}
-	out := make([]wire.ProviderModel, 0, len(models))
-	for _, m := range models {
-		row := wire.ProviderModel{ID: m.ID, Name: m.Name, Detail: optionalString(m.Detail), Efforts: m.Efforts, IsDefault: m.ID == copilot.AutoModelID}
-		if m.DefaultEffort != "" {
-			row.DefaultEffort = stringPtr(m.DefaultEffort)
-		}
-		out = append(out, row)
-	}
-	startuptrace.Mark("providers: copilot models ready")
-	return out, nil
-}
-
-func fetchDroidModels(ctx context.Context) ([]wire.ProviderModel, error) {
-	return fetchDroidModelsWithBinary(ctx, "")
-}
-
-func fetchDroidModelsWithBinary(ctx context.Context, binary string) ([]wire.ProviderModel, error) {
-	if binary == "" {
-		binary = acp.DefaultBinary(acp.AgentDroid)
-	}
-	bin, err := loginenv.LookPath(binary)
-	if err != nil {
-		return nil, err
-	}
-	models, err := acp.ListDroidModels(ctx, bin)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]wire.ProviderModel, 0, len(models))
-	for _, m := range models {
-		row := wire.ProviderModel{ID: m.ID, Name: m.Name, Detail: optionalString(m.Provider), Efforts: m.Efforts, IsDefault: m.Default}
-		if m.DefaultEffort != "" {
-			row.DefaultEffort = stringPtr(m.DefaultEffort)
-		}
-		out = append(out, row)
-	}
-	startuptrace.Mark("providers: droid models ready")
-	return withDefaultRow(out), nil
 }
 
 // withDefaultRow 保证目录里有且只有一行默认：CLI 没标出当前模型时，在最前面补“默认”占位行

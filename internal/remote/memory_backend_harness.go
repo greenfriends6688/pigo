@@ -263,12 +263,6 @@ func (b *MemoryBackend) runHarness(runCtx context.Context, threadID string, turn
 		}
 	}
 
-	// pi 直连后线程里残留的注入模型已失效：回写为默认，界面标签与实际使用的模型一致。
-	if personaProvider == "pi" && model != "" && model != "default" && isPiStaleModel(model) {
-		model = "default"
-		b.resetThreadModel(threadID, model)
-	}
-
 	// 会话换新钩子在主锁之外执行。
 
 	// 钩子会读设置，必须在锁外调用；超时或 panic 一律视为不换新。

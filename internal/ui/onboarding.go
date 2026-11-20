@@ -1,29 +1,21 @@
 package pigoui
 
+// 本文件是新用户引导：产品只支持 pi 一个智能体，引导只有「欢迎 → 安装 Pi → 准备好了」三步。
+
 import (
 	"fmt"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 )
 
-// onboardingRoute 保存新手引导所需的状态。
-type onboardingRoute int
-
-const (
-	onboardingRecommended onboardingRoute = iota
-	onboardingDirect
-)
-
-// onboardingStep 保存新手引导所需的状态。
+// onboardingStep 保存新手引导的当前步骤。
 type onboardingStep int
 
 const (
 	onboardingWelcome onboardingStep = iota
 	onboardingAgents
-	onboardingMagpie
 	onboardingFinish
 )
 
@@ -32,7 +24,6 @@ type onboardingUI struct {
 	mu                     sync.Mutex
 	open                   bool
 	step                   onboardingStep
-	route                  onboardingRoute
 	suspendedForSettings   bool
 	nodeOK, npmOK, probing bool
 	lastRefresh            time.Time
@@ -47,9 +38,10 @@ var onboardingStates = struct {
 	sync.Mutex
 	states map[*chatState]*onboardingUI
 }{states: make(map[*chatState]*onboardingUI)}
+
 var onboardingComplete = CompleteOnboarding
 
-// onboardingState 处理新手引导中的对应流程。
+// onboardingState 返回（必要时创建）某个会话的引导状态。
 func onboardingState(s *chatState) *onboardingUI {
 	onboardingStates.Lock()
 	defer onboardingStates.Unlock()
@@ -59,43 +51,37 @@ func onboardingState(s *chatState) *onboardingUI {
 	return onboardingStates.states[s]
 }
 
-// onboardingNextStep 处理新手引导中的对应流程。
-func onboardingNextStep(route onboardingRoute, step onboardingStep) onboardingStep {
+// onboardingNextStep 返回下一步。
+func onboardingNextStep(step onboardingStep) onboardingStep {
 	if step >= onboardingFinish {
-		return onboardingFinish
-	}
-	if route == onboardingDirect && step == onboardingAgents {
 		return onboardingFinish
 	}
 	return step + 1
 }
 
-// onboardingPrevStep 处理新手引导中的对应流程。
-func onboardingPrevStep(route onboardingRoute, step onboardingStep) onboardingStep {
+// onboardingPrevStep 返回上一步。
+func onboardingPrevStep(step onboardingStep) onboardingStep {
 	if step <= onboardingWelcome {
 		return onboardingWelcome
-	}
-	if route == onboardingDirect && step == onboardingFinish {
-		return onboardingAgents
 	}
 	return step - 1
 }
 
-// openOnboarding 处理新手引导中的对应流程。
+// openOnboarding 打开引导。
 func openOnboarding(s *chatState) {
 	if s == nil {
 		return
 	}
 	u := onboardingState(s)
 	u.mu.Lock()
-	u.open, u.step, u.route = true, onboardingWelcome, onboardingRecommended
+	u.open, u.step = true, onboardingWelcome
 	u.suspendedForSettings, u.saveError, u.animateOpen = false, "", true
 	u.animatedStep, u.direction = onboardingWelcome, 1
 	u.mu.Unlock()
 	refreshOnboarding(s)
 }
 
-// closeOnboarding 处理新手引导中的对应流程。
+// closeOnboarding 关闭引导；complete 表示这是正常完成，需要落盘。
 func closeOnboarding(s *chatState, complete bool) {
 	if s == nil {
 		return
@@ -120,14 +106,10 @@ func closeOnboarding(s *chatState, complete bool) {
 	s.invalidate()
 }
 
-// refreshOnboarding 处理新手引导中的对应流程。
+// refreshOnboarding 重新检测 pi 的安装状态与 Node.js 前置条件。
 func refreshOnboarding(s *chatState) {
-	st := getChatSettings(s)
-	if st != nil {
-		st.loadProviderRows()
-		st.loadAgy(false)
-		loadCustomEndpoints(st)
-		magpieLoadFor(st, "pi")()
+	if st := getChatSettings(s); st != nil {
+		st.recheckProvider()
 	}
 	u := onboardingState(s)
 	u.mu.Lock()
@@ -148,7 +130,7 @@ func refreshOnboarding(s *chatState) {
 	s.invalidate()
 }
 
-// onboardingSuspend 处理新手引导中的对应流程。
+// onboardingSuspend 在打开设置页时暂时隐藏引导。
 func onboardingSuspend(s *chatState, page string, gateway bool) {
 	st := getChatSettings(s)
 	if st == nil {
@@ -159,22 +141,9 @@ func onboardingSuspend(s *chatState, page string, gateway bool) {
 	u.suspendedForSettings = true
 	u.mu.Unlock()
 	openSettingsWindow(s, page)
-	st = currentSettingsWindowState()
-	if st == nil {
-		u.mu.Lock()
-		u.suspendedForSettings = false
-		u.mu.Unlock()
-		return
-	}
-	if gateway && st != nil {
-		gateways, _ := magpieGateways(st)
-		if len(gateways) > 0 {
-			openMagpieGatewaySheet(st, gateways[0].ID)
-		}
-	}
 }
 
-// onboardingResume 处理新手引导中的对应流程。
+// onboardingResume 在设置页关闭后恢复引导；返回当前是否应显示引导。
 func onboardingResume(s *chatState, st *SettingsState) bool {
 	onboardingStates.Lock()
 	u := onboardingStates.states[s]
@@ -196,7 +165,7 @@ func onboardingResume(s *chatState, st *SettingsState) bool {
 	return visible && !settingsOpen
 }
 
-// onboardingSetStep 处理新手引导中的对应流程。
+// onboardingSetStep 切换步骤。
 func onboardingSetStep(s *chatState, step onboardingStep) {
 	u := onboardingState(s)
 	u.mu.Lock()
@@ -205,99 +174,36 @@ func onboardingSetStep(s *chatState, step onboardingStep) {
 	s.invalidate()
 }
 
-// onboardingInstallDisabled 处理新手引导中的对应流程。
-func onboardingInstallDisabled(id string, node, npm, probing bool) bool {
-	return onboardingNeedsNode(id) && (probing || !node || !npm)
+// onboardingInstallDisabled 判断安装入口是否被前置条件挡住。
+func onboardingInstallDisabled(node, npm, probing bool) bool {
+	return onboardingNeedsNode("pi") && (probing || !node || !npm)
 }
 
-// onboardingMagpieStatus 处理新手引导中的对应流程。
-func onboardingMagpieStatus(st *SettingsState) (string, bool) {
+// onboardingProviderStatus 返回 pi 的引导状态摘要。
+func onboardingProviderStatus(st *SettingsState, id string) providerListEntry {
 	if st == nil {
-		return "检查中", false
-	}
-	st.mu.Lock()
-	endpointsLoading := st.endpoints.loading
-	endpointsErr := st.endpoints.err
-	piLoading := st.piMagpie.loading
-	piErr := st.piMagpie.err
-	st.mu.Unlock()
-	if (!endpointsLoading && endpointsErr != "") || (!piLoading && piErr != "") {
-		return "连接失败", false
-	}
-	connected, known := magpieConnected(st)
-	if connected {
-		return "已连接", true
-	}
-	if !known {
-		return "检查中", false
-	}
-	gateways, _ := magpieGateways(st)
-	for _, gateway := range gateways {
-		if gateway.Enabled && !gateway.HasAPIKey {
-			return "缺少 API Key", false
-		}
-	}
-	return "未连接", false
-}
-
-// onboardingProviderStatus 处理新手引导中的对应流程。
-func onboardingProviderStatus(st *SettingsState, id string) providerRowStatus {
-	if st == nil {
-		return providerRowStatus{Summary: "检查中"}
+		return providerListEntry{Status: "检查中"}
 	}
 	st.mu.Lock()
 	loaded := st.providerRows.loaded
 	loading := st.providerRows.loading
 	loadErr := st.providerRows.loadErr
 	st.mu.Unlock()
-	if loading {
-		return providerRowStatus{Summary: "检查中"}
+	if loading || !loaded {
+		return providerListEntry{Status: "检查中"}
 	}
 	if loadErr != "" {
-		return providerRowStatus{Summary: "检测失败"}
+		return providerListEntry{Status: "检测失败"}
 	}
-	if !loaded {
-		return providerRowStatus{Summary: "检查中"}
-	}
-	status := providerStatusFor(st, id)
-	if id == "codex" && !providerRowNotInstalled(st, id) && !strings.Contains(status.Summary, "登录") {
-		status.Summary = "已安装，登录状态未知"
-		status.Ready = false
-	}
-	return status
+	return providerStatusFor(st, id)
 }
 
-// onboardingSummaryRoute 把推荐路径的 Magpie 状态合入摘要；直连路径记为跳过。
-func onboardingSummaryRoute(route onboardingRoute, magpie string) string {
-	if route == onboardingDirect {
-		return "已跳过"
-	}
-	return magpie
-}
-
-// onboardingFinishReady 判断完成页是否显示就绪：推荐路径只需 Magpie 已连接，
-// 直连路径看任一 CLI 是否可用。
-func onboardingFinishReady(route onboardingRoute, st *SettingsState, connected bool) bool {
-	if st == nil {
-		return false
-	}
-	if route == onboardingRecommended {
-		return connected
-	}
-	for _, id := range []string{"claude", "codex", "agy"} {
-		if onboardingProviderStatus(st, id).Ready {
-			return true
-		}
-	}
-	return false
-}
-
-// onboardingStatusTone 处理新手引导中的对应流程。
-func onboardingStatusTone(status providerRowStatus, missing bool) Tone {
-	if status.Ready {
+// onboardingStatusTone 按状态取徽标色调。
+func onboardingStatusTone(status providerListEntry, missing bool) Tone {
+	if status.ready {
 		return ToneSuccess
 	}
-	if status.Summary == "检测失败" {
+	if status.Status == "检测失败" {
 		return ToneDanger
 	}
 	if missing {
@@ -306,10 +212,10 @@ func onboardingStatusTone(status providerRowStatus, missing bool) Tone {
 	return ToneNeutral
 }
 
-// onboardingProviderRow 处理新手引导中的对应流程。
+// onboardingProviderRow 渲染单项智能体状态卡。
 func onboardingProviderRow(c *ui.Context, s *chatState, st *SettingsState, id string, index int) {
 	status := onboardingProviderStatus(st, id)
-	missing := status.Summary != "检查中" && status.Summary != "检测失败" && st != nil && providerRowNotInstalled(st, id)
+	missing := status.Status != "检查中" && status.Status != "检测失败" && status.Status == "未安装"
 	u := onboardingState(s)
 	u.mu.Lock()
 	node, npm, probing := u.nodeOK, u.npmOK, u.probing
@@ -326,19 +232,9 @@ func onboardingProviderRow(c *ui.Context, s *chatState, st *SettingsState, id st
 		ui.Row(c).FillWidth().Gap(Space3).AlignItems(ui.Center).Children(func() {
 			renderProviderRowIcon(c, id, IconMD)
 			ui.Text(c, providerDisplayName(id)).FontSize(uiFont(TypeBody)).Grow(1)
-			onboardingBadge(c, "onboarding-status-"+id, status.Summary, onboardingStatusTone(status, missing))
-			action, label := "settings", "设置"
-			if missing {
-				action, label = "install", "安装"
-			} else if id == "agy" && !status.Ready && status.Summary != "检查中" && status.Summary != "检测失败" {
-				action, label = "login", "登录"
-			}
-			Button(c, ButtonOpts{Key: "onboarding-action-" + id, Text: label, Variant: ButtonSecondary, Size: ControlSM, Disabled: st == nil || (action == "install" && onboardingInstallDisabled(id, node, npm, probing)), OnClick: func() {
-				if action == "settings" {
-					onboardingSuspend(s, "providers", false)
-				} else {
-					launchProviderTerminalAction(st, id, action)
-				}
+			onboardingBadge(c, "onboarding-status-"+id, status.Status, onboardingStatusTone(status, missing))
+			Button(c, ButtonOpts{Key: "onboarding-action-" + id, Text: "设置", Variant: ButtonSecondary, Size: ControlSM, Disabled: st == nil, OnClick: func() {
+				onboardingSuspend(s, "models", false)
 			}})
 		})
 		if msg != "" {
@@ -350,7 +246,7 @@ func onboardingProviderRow(c *ui.Context, s *chatState, st *SettingsState, id st
 	})
 }
 
-// onboardingButton 处理新手引导中的对应流程。
+// onboardingButton 渲染引导底部按钮。
 func onboardingButton(c *ui.Context, key, text string, primary bool, fn func()) {
 	variant := ButtonSecondary
 	if primary {
@@ -359,7 +255,7 @@ func onboardingButton(c *ui.Context, key, text string, primary bool, fn func()) 
 	Button(c, ButtonOpts{Key: key, Text: text, Variant: variant, OnClick: fn})
 }
 
-// renderOnboardingDialog 处理新手引导中的对应流程。
+// renderOnboardingDialog 渲染引导弹窗。
 func renderOnboardingDialog(c *ui.Context, s *chatState) {
 	if s == nil {
 		return
@@ -370,7 +266,7 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 	}
 	u := onboardingState(s)
 	u.mu.Lock()
-	step, route, saveError, probing := u.step, u.route, u.saveError, u.probing
+	step, saveError, probing := u.step, u.saveError, u.probing
 	u.mu.Unlock()
 	open := true
 	width, height := c.Size()
@@ -432,32 +328,21 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 					} else {
 						progress = body.AnimateTo("step", 1, springGentle)
 					}
-					body.Translate(dir*(1-progress)*24, 0).Opacity(progress).Children(func() { renderOnboardingStep(c, s, st, step, route) })
+					body.Translate(dir*(1-progress)*24, 0).Opacity(progress).Children(func() { renderOnboardingStep(c, s, st, step) })
 				})
 				if saveError != "" {
 					ui.Text(c, saveError).Padding(0, Space5, Space2, Space5).FontSize(uiFont(TypeFootnote)).TextColor(ThemeDanger(c))
 				}
 				ui.Row(c.Key("onboarding-footer")).FillWidth().Gap(Space2).Padding(Space3, Space5, Space5, Space5).AlignItems(ui.Center).Children(func() {
 					if step > onboardingWelcome {
-						onboardingButton(c, "onboarding-back", "上一步", false, func() { onboardingSetStep(s, onboardingPrevStep(route, step)) })
+						onboardingButton(c, "onboarding-back", "上一步", false, func() { onboardingSetStep(s, onboardingPrevStep(step)) })
 					}
 					ui.Box(c).Grow(1)
 					switch step {
 					case onboardingWelcome:
-						onboardingButton(c, "onboarding-direct", "只用直连", false, func() {
-							u.mu.Lock()
-							u.route = onboardingDirect
-							u.mu.Unlock()
-							onboardingSetStep(s, onboardingAgents)
-						})
-						onboardingButton(c, "onboarding-recommended", "使用推荐配置", true, func() {
-							u.mu.Lock()
-							u.route = onboardingRecommended
-							u.mu.Unlock()
-							onboardingSetStep(s, onboardingAgents)
-						})
+						onboardingButton(c, "onboarding-start-setup", "开始", true, func() { onboardingSetStep(s, onboardingAgents) })
 					case onboardingFinish:
-						onboardingButton(c, "onboarding-settings", "打开设置", false, func() { onboardingSuspend(s, "providers", false) })
+						onboardingButton(c, "onboarding-settings", "打开设置", false, func() { onboardingSuspend(s, "models", false) })
 						onboardingButton(c, "onboarding-start", "开始使用", true, func() { closeOnboarding(s, true) })
 					default:
 						label := "重新检测"
@@ -465,11 +350,7 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 							label = "检测中…"
 						}
 						Button(c, ButtonOpts{Key: "onboarding-refresh", Text: label, Variant: ButtonSecondary, Disabled: probing, OnClick: func() { refreshOnboarding(s) }})
-						label = "继续"
-						if step == onboardingMagpie {
-							label = "跳过"
-						}
-						onboardingButton(c, "onboarding-next", label, true, func() { onboardingSetStep(s, onboardingNextStep(route, step)) })
+						onboardingButton(c, "onboarding-next", "继续", true, func() { onboardingSetStep(s, onboardingNextStep(step)) })
 					}
 				})
 			})
@@ -480,53 +361,21 @@ func renderOnboardingDialog(c *ui.Context, s *chatState) {
 	}
 }
 
-// renderOnboardingStep 处理新手引导中的对应流程。
-func renderOnboardingStep(c *ui.Context, s *chatState, st *SettingsState, step onboardingStep, route onboardingRoute) {
-	titles := [...]string{"欢迎使用 mcode", "选择你的智能体", "连接 Magpie", "准备好了"}
+// renderOnboardingStep 渲染当前步骤内容。
+func renderOnboardingStep(c *ui.Context, s *chatState, st *SettingsState, step onboardingStep) {
+	titles := [...]string{"欢迎使用 pigo", "安装 Pi", "准备好了"}
 	ui.Text(c, titles[step]).FontSize(uiFont(TypePageTitle)).TextColor(ThemePrimaryText(c))
 	switch step {
 	case onboardingWelcome:
 		renderOnboardingHero(c)
-		ui.Row(c.Key("onboarding-hero")).FillWidth().Gap(Space3).Children(func() {
-			cards := []struct {
-				title, description string
-				icon               *ui.SVG
-			}{
-				{"统一路由", "一个网关接入多家模型", IconNetwork()},
-				{"额度与人设", "菜单栏看额度，随时切人设", IconChartBar()},
-				{"子代理", "编排子代理由内置引擎运行", IconSwarm()},
-			}
-			for i, card := range cards {
-				el := ui.Column(c.Key(card.title)).Grow(1).Padding(Space3).Gap(Space2).Radius(RadiusMD).Background(ThemeSurfaceCard(c))
-				onboardingEntry(c, el, i)
-				el.Children(func() {
-					ui.Icon(c, card.icon).Size(IconMD, IconMD).TextColor(ThemeAccent(c))
-					ui.Text(c, card.title).FontSize(uiFont(TypeFootnote))
-					ui.Text(c, card.description).FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
-				})
-			}
-		})
+		ui.Text(c, "pigo 只运行 Pi 一个智能体，先确认本机已经装好 pi。").
+			FontSize(uiFont(TypeBody)).
+			TextColor(ThemeSecondaryText(c))
 	case onboardingAgents:
-		for i, id := range []string{"claude", "codex", "agy"} {
-			onboardingProviderRow(c, s, st, id, i)
-		}
-	case onboardingMagpie:
-		status, connected := onboardingMagpieStatus(st)
-		tone := ToneNeutral
-		if connected {
-			tone = ToneSuccess
-		} else if status == "连接失败" {
-			tone = ToneDanger
-		}
-		ui.Row(c).FillWidth().Gap(Space3).AlignItems(ui.Center).Children(func() {
-			onboardingBadge(c, "onboarding-magpie-status", status, tone)
-			ui.Box(c).Grow(1)
-			onboardingButton(c, "onboarding-magpie-settings", "打开 Magpie 设置", false, func() { onboardingSuspend(s, "magpie", true) })
-		})
+		onboardingProviderRow(c, s, st, "pi", 0)
 	case onboardingFinish:
-		magpie, connected := onboardingMagpieStatus(st)
-		ready := onboardingFinishReady(route, st, connected)
-		if ready {
+		status := onboardingProviderStatus(st, "pi")
+		if status.ready {
 			ui.Box(c.Key("onboarding-celebration-wrap")).Width(onboardingCelebrationSize).Height(onboardingCelebrationSize).Children(func() {
 				if !reduceMotion(c) {
 					ring := ui.Box(c.Key("onboarding-celebration-ring")).Absolute().Width(onboardingNodeSize).Height(onboardingNodeSize).Radius(RadiusPill).Border(Hairline, ThemeAccent(c))
@@ -543,11 +392,7 @@ func renderOnboardingStep(c *ui.Context, s *chatState, st *SettingsState, step o
 				check.Scale(pop, pop).Opacity(pop).Children(func() { ui.Icon(c, IconCheck()).Size(IconLG, IconLG).TextColor(ThemeAccent(c)) })
 			})
 		}
-		for i, id := range []string{"claude", "codex", "agy"} {
-			status := onboardingProviderStatus(st, id)
-			onboardingSummaryRow(c, i, providerDisplayName(id), status.Summary, status.Ready)
-		}
-		onboardingSummaryRow(c, 3, "Magpie", onboardingSummaryRoute(route, magpie), connected)
+		onboardingSummaryRow(c, 0, providerDisplayName("pi"), status.Status, status.ready)
 	}
 }
 
@@ -556,10 +401,8 @@ func onboardingSummaryRow(c *ui.Context, index int, name, status string, ready b
 	row := ui.Row(c.Key("onboarding-summary-" + name)).Gap(Space2).AlignItems(ui.Center)
 	onboardingEntry(c, row, index)
 	row.Children(func() {
-		if ready && status != "已跳过" {
+		if ready {
 			ui.Icon(c, IconCheck()).Size(IconMD, IconMD).TextColor(ThemeAccent(c))
-		} else if status == "已跳过" {
-			ui.Text(c, "−").TextColor(ThemeSecondaryText(c))
 		} else {
 			ui.Box(c).Width(Space2).Height(Space2).Radius(RadiusPill).Background(ThemeWarning(c))
 		}

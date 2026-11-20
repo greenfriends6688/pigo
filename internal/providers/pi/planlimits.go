@@ -66,7 +66,7 @@ func (o PlanLimitsOptions) anthropicURL() string {
 	return piAnthropicUsageURL
 }
 
-func (o PlanLimitsOptions) codexURL() string {
+func (o PlanLimitsOptions) openaiUsageURL() string {
 	if url := strings.TrimSpace(o.CodexURL); url != "" {
 		return url
 	}
@@ -158,7 +158,7 @@ func readAnthropicLimits(ctx context.Context, token string, opts PlanLimitsOptio
 
 // readCodexLimits 请求 ChatGPT 配额展示背后的用量载荷，含主次两个窗口。
 func readCodexLimits(ctx context.Context, token string, opts PlanLimitsOptions) ([]credits.Window, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, opts.codexURL(), nil)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, opts.openaiUsageURL(), nil)
 	if err != nil {
 		return nil, fmt.Errorf("pi: 构造 Codex 用量请求: %w", err)
 	}

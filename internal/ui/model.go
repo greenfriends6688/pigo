@@ -3,7 +3,6 @@ package pigoui
 import (
 	"context"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -1817,15 +1816,11 @@ func (s *chatState) onWatchUpdate(update ThreadUpdate) {
 		// 回合结束后本会话的 magpie 额度已变化（pi、claude、codex）：先让网关只重读
 		// 本会话实际应答的账号，再绕过一分钟节流重新取面板数据。刷新在后台进行，失败只记日志。
 		if turnEndQuotaKey(endedQuotaKey) && s.client != nil {
-			go func(threadID, provider string) {
-				ctx, cancel := context.WithTimeout(context.Background(), turnQuotaRefreshTimeout)
-				defer cancel()
-				if err := s.client.RefreshThreadQuota(ctx, threadID, provider); err != nil {
-					log.Printf("刷新会话额度失败: %v", err)
-				}
+			// 额度已不再从网关读取，只在后台重取面板数据。
+			go func(provider string) {
 				s.loadComposerQuotaForProvider(provider, "", "", true)
 				s.invalidate()
-			}(update.ThreadID, endedQuotaKey)
+			}(endedQuotaKey)
 		}
 		s.fetchUsage(update.ThreadID)
 		s.loadGitState(update.ThreadID)

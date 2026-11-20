@@ -10,55 +10,35 @@ import (
 )
 
 type flagValues struct {
-	Provider  string
-	Mode      string
-	ClaudeBin string
-	CodexBin  string
-	Listen    string
-	Port      int
+	Provider string
+	Mode     string
+	PiBin    string
+	Listen   string
+	Port     int
 }
 
 type settings struct {
 	Provider   string
 	Mode       string
-	ClaudeBin  string
-	CodexBin   string
-	ACP        map[string]config.ProviderConfig
-	ACPBins    map[string]string
-	OpenAI     config.OpenAIConfig
+	PiBin      string
 	ListenAddr string
 	ExtraHosts []string
 }
 
+// validateProvider 校验启动用的智能体：服务端只支持 pi，memory 仅供测试与回显。
 func validateProvider(provider string, cfg config.Config, secrets config.SecretStore) error {
 	switch provider {
-	case "memory", "claude", "codex":
+	case "memory", "pi", "":
 		return nil
 	}
-	for _, source := range serverAPISources(cfg, secrets) {
-		if source.Kind == provider {
-			return nil
-		}
-	}
-	return fmt.Errorf("unsupported or disabled provider %q", provider)
+	return fmt.Errorf("unsupported provider %q: 服务端只支持 pi", provider)
 }
 
 func resolveSettings(cfg config.Config, setFlags map[string]bool, flags flagValues) settings {
-	acpBins := make(map[string]string)
-	for k, v := range cfg.Providers.ACP {
-		if v.Bin != "" {
-			acpBins[k] = v.Bin
-		}
-	}
-
 	s := settings{
 		Provider:   cfg.Models.Provider,
 		Mode:       cfg.Permissions.Mode,
-		ClaudeBin:  cfg.Providers.Claude.Bin,
-		CodexBin:   cfg.Providers.Codex.Bin,
-		ACP:        cfg.Providers.ACP,
-		ACPBins:    acpBins,
-		OpenAI:     cfg.Providers.OpenAI,
+		PiBin:      cfg.Providers.Pi.Bin,
 		ListenAddr: cfg.Remote.Listen,
 		ExtraHosts: cfg.Remote.ExtraHosts,
 	}
@@ -70,15 +50,17 @@ func resolveSettings(cfg config.Config, setFlags map[string]bool, flags flagValu
 		if setFlags["mode"] {
 			s.Mode = flags.Mode
 		}
-		if setFlags["claude-bin"] {
-			s.ClaudeBin = flags.ClaudeBin
-		}
-		if setFlags["codex-bin"] {
-			s.CodexBin = flags.CodexBin
+		if setFlags["pi-bin"] {
+			s.PiBin = flags.PiBin
 		}
 		if setFlags["listen"] {
 			s.ListenAddr = flags.Listen
 		}
+	}
+
+	// 产品只支持 pi：配置里遗留的其他智能体一律按 pi 启动。
+	if s.Provider != "memory" {
+		s.Provider = "pi"
 	}
 
 	if s.ListenAddr == "" {
@@ -94,11 +76,8 @@ func resolveSettings(cfg config.Config, setFlags map[string]bool, flags flagValu
 		s.ListenAddr = net.JoinHostPort(host, strconv.Itoa(flags.Port))
 	}
 
-	if s.ClaudeBin == "" {
-		s.ClaudeBin = "claude"
-	}
-	if s.CodexBin == "" {
-		s.CodexBin = "codex"
+	if s.PiBin == "" {
+		s.PiBin = "pi"
 	}
 
 	return s

@@ -96,9 +96,7 @@ type SettingsState struct {
 	updateDotVisible bool
 	// modelsPage 在各模型页面节之间共享状态。
 	modelsPage *modelsPageState
-	// magpieMatrixSearch 是 Magpie 页模型矩阵的搜索词，切换页面时保留。
-	magpieMatrixSearch string
-	mu                 sync.Mutex
+	mu         sync.Mutex
 	// cfgMu 单独保护 cfg / base：渲染路径大量无锁直读 st.cfg，save 也可能被后台 goroutine
 	// 调用（如 loadProjects → rememberUsedProvider），两边的快照与回写都靠它排序；
 	// 不复用 mu，是因为设置页多处「改完就地保存」是在 mu 里调 save 的，重入会自锁。
@@ -201,15 +199,8 @@ type SettingsState struct {
 	// 这些服务不需要 OAuth 授权，设置页不显示登录按钮。
 	mcpStaticAuth map[string]bool
 
-	agy          agyPageState
 	remote       remotePageState
-	endpoints    customEndpointsPageState
-	presets      presetProvidersState
 	providerRows providerRowsState
-	piMagpie     piMagpieState
-	magpieHub    magpieHubState
-	// agentMagpie 按 agent id 保存各自的 Magpie 小节状态，claude 与 codex 互不覆盖。
-	agentMagpie map[string]*agentMagpieState
 	// catalogStale 表示供应商目录刚被作废（pi 的 Magpie 模型勾选变了），
 	// 模型库页下次渲染时丢弃自己的供应商快照重新拉取，与其它选择器看到同一份目录。
 	catalogStale bool
@@ -464,7 +455,6 @@ func (s *SettingsState) saveGlobalInstructions() error {
 func (s *SettingsState) Open() {
 	s.mu.Lock()
 	s.open = true
-	s.endpoints.failedAt = time.Time{}
 	s.currentPage = normalizeSettingsPageID(s.currentPage)
 	s.navSearch = ""
 	s.jumpToItemID = ""
@@ -879,14 +869,6 @@ type settingsNavDef struct {
 func settingsPages() []settingsNavDef {
 	return []settingsNavDef{
 		{
-			id:    "magpie",
-			title: "Magpie",
-			icon:  pageMagpie.Icon,
-			keywords: []string{
-				"magpie", "gateway", "网关", "persona", "人设", "route", "路由", "inject", "注入", "经 Magpie", "直连",
-			},
-		},
-		{
 			id:    "general",
 			title: "通用",
 			group: "应用",
@@ -927,12 +909,8 @@ func settingsPages() []settingsNavDef {
 			icon:  IconSlidersHorizontal(),
 			keywords: []string{
 				"model", "effort", "reasoning", "fast", "slider", "picker", "providers", "provider",
-				"codex", "claude", "cursor", "opencode", "opencode zen", "opencode go", "zen",
-				"grok", "deepseek", "meta", "muse", "spark", "zai", "z.ai", "glm",
-				"coding plan", "devin", "cognition", "antigravity", "agy", "google", "gemini",
-				"copilot", "github", "command code", "commandcode", "cmd", "pi", "omp", "oh-my-pi",
-				"binary", "path", "sign in", "login", "api key", "usage", "limits", "limit",
-				"plan", "quota", "credits", "balance", "供应商", "模型",
+				"pi", "binary", "path", "sign in", "login", "version", "installed",
+				"供应商", "模型", "智能体", "路径", "版本", "登录",
 			},
 		},
 		{
@@ -1101,7 +1079,6 @@ func (s *SettingsState) switchSettingsPageLocked(id string) (bool, func()) {
 	}
 	if s.currentPage != target {
 		s.noteError("")
-		s.endpoints.failedAt = time.Time{}
 	}
 	loadProviders := false
 	if s.currentPage != target && target == "remote" {
@@ -1109,10 +1086,6 @@ func (s *SettingsState) switchSettingsPageLocked(id string) (bool, func()) {
 		s.remote.devicesLoaded = false
 	}
 	if s.currentPage != target && target == "models" {
-		s.endpoints.loaded = false
-		loadProviders = true
-	}
-	if s.currentPage != target && target == "magpie" {
 		loadProviders = true
 	}
 	if s.currentPage != target {
@@ -1132,7 +1105,6 @@ func (s *SettingsState) loadSettingsPageData(loadProviders bool) {
 	if !loadProviders {
 		return
 	}
-	s.loadAgy(true)
 	s.loadProviderRows()
 }
 
@@ -1212,7 +1184,7 @@ resolved:
 	if !settingsItemVisible(s, hit.Item) {
 		return
 	}
-	providerID := settingsItemProviderSheet(hit.Item.ID)
+	providerID := ""
 	if hit.Item.Sheet == "provider" && providerID == "" {
 		closeSettingsSheet(s)
 		hit.Item = settingsItem{ID: "row-providers-list", Page: "models"}
@@ -1225,42 +1197,15 @@ resolved:
 	}
 	s.mu.Lock()
 	loadProviders, disposeEditor := s.switchSettingsPageLocked(hit.Item.Page)
-	if hit.Item.Sheet == "provider-add" {
-		switch {
-		case strings.HasPrefix(hit.Item.ID, "row-provider-add-cli-"):
-			s.presets.addType = 0
-		case strings.HasPrefix(hit.Item.ID, "row-provider-add-preset-"), hit.Item.ID == "row-provider-add-custom":
-			s.presets.addType = 1
-		case hit.Item.ID != "row-provider-add-type":
-			s.presets.addType = 2
-		}
-	}
 	s.jumpToItemID = hit.Item.ID
 	s.highlightItemID = hit.Item.ID
 	s.highlightStartedAt = time.Now()
-	if providerID != "" {
-		s.providerRows.currentProvider = providerID
-		s.providerRows.currentProviderKind = "cli"
-		// 命中高级节时先展开，避免目标行尚未渲染就消费滚动标记。
-		switch providerSheetSectionForRow("cli", providerID, hit.Item.ID) {
-		case "sec-provider-cli", "sec-agy-routing", "sec-agy-advanced-login":
-			setProviderSheetAdvancedOpenLocked(s, "cli", providerID, true)
-		}
-	}
 	s.mu.Unlock()
 	if disposeEditor != nil {
 		disposeEditor()
 	}
 	s.loadSettingsPageData(loadProviders)
-	// 命中项在面板里时先打开面板，滚动与高亮才能落在面板的行上。
-	if providerID != "" {
-		openSettingsSheet(s, "provider", hit.Item.ID)
-	} else {
-		s.focusSettingsItemSheet(hit.Item)
-	}
-	if providerID == "agy" && !loadProviders {
-		s.loadAgy(true)
-	}
+	s.focusSettingsItemSheet(hit.Item)
 	// 同一行再次命中也要重播描边脉冲：换一个新 key 让 Keyframes 从 0 重新开始。
 	settingsRowFocus.pulseSeq++
 	time.AfterFunc(settingsItemHighlightDuration, s.invalidate)
@@ -1275,10 +1220,6 @@ func (s *SettingsState) focusSettingsItemSheet(item settingsItem) {
 		}
 	}
 	if sheet != "" {
-		if sheet == "magpie-gateway" {
-			openMagpieGatewaySheet(s, "")
-			return
-		}
 		openSettingsSheet(s, sheet, item.ID)
 	}
 }
@@ -1548,14 +1489,6 @@ func renderSettingsNavItem(c *ui.Context, st *SettingsState, item settingsNavDef
 
 		title := item.title
 		connected := false
-		if item.id == "magpie" {
-			st.mu.Lock()
-			loadFailed := st.endpoints.loaded && st.endpoints.err != ""
-			st.mu.Unlock()
-			if !loadFailed {
-				title, connected = magpieNavStatus(st)
-			}
-		}
 		tElem := ui.Text(c, title).
 			FontSize(uiFont(settingsNavTitleFontSize)).
 			SingleLine().
@@ -1675,12 +1608,9 @@ func renderSettingsDetail(c *ui.Context, st *SettingsState) {
 									}
 									if refreshBtn.Clicked() {
 										if st.currentPage == "models" {
-											// 合并页同时刷新模型库与供应商目录。
+											// 合页刷新模型库与 pi 的安装状态。
 											st.refreshModels()
-											st.loadAgy(true)
-											st.loadProviderRows()
-											loadCustomEndpoints(st)
-											st.loadPiMagpieEndpoints()
+											st.recheckProvider()
 										} else {
 											st.loadAgentConf(st.currentProjectDir())
 										}

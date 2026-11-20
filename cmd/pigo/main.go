@@ -184,11 +184,10 @@ func main() {
 	defaults := config.Defaults()
 
 	dataFlag := flag.String("data", defaultDataDir, "mcode data directory")
-	providerFlag := flag.String("provider", defaults.Models.Provider, "agent provider (memory, claude, codex)")
+	providerFlag := flag.String("provider", defaults.Models.Provider, "agent provider (memory, pi)")
 	workdirFlag := flag.String("workdir", defaultWorkDir, "working directory for agent harness")
 	modeFlag := flag.String("mode", defaults.Permissions.Mode, "permission mode (readonly, supervised, autoAcceptEdits, auto, fullAccess; agent, full_access still accepted)")
-	claudeBinFlag := flag.String("claude-bin", "claude", "path to claude executable")
-	codexBinFlag := flag.String("codex-bin", "codex", "path to codex executable")
+	piBinFlag := flag.String("pi-bin", "pi", "path to pi executable")
 	flag.Parse()
 	setFlags := make(map[string]bool)
 	flag.Visit(func(f *flag.Flag) {
@@ -242,11 +241,8 @@ func main() {
 	if setFlags["mode"] {
 		lockedKeys["mode"] = true
 	}
-	if setFlags["claude-bin"] {
-		lockedKeys["claude-bin"] = true
-	}
-	if setFlags["codex-bin"] {
-		lockedKeys["codex-bin"] = true
+	if setFlags["pi-bin"] {
+		lockedKeys["pi-bin"] = true
 	}
 
 	if _, ok := os.LookupEnv("PIGO_PROVIDER"); ok {
@@ -255,18 +251,14 @@ func main() {
 	if _, ok := os.LookupEnv("PIGO_MODE"); ok {
 		lockedKeys["mode"] = true
 	}
-	if _, ok := os.LookupEnv("PIGO_CLAUDE_BIN"); ok {
-		lockedKeys["claude-bin"] = true
-	}
-	if _, ok := os.LookupEnv("PIGO_CODEX_BIN"); ok {
-		lockedKeys["codex-bin"] = true
+	if _, ok := os.LookupEnv("PIGO_PI_BIN"); ok {
+		lockedKeys["pi-bin"] = true
 	}
 
 	settings := resolveSettings(cfg, setFlags, flagValues{
-		Provider:  *providerFlag,
-		Mode:      *modeFlag,
-		ClaudeBin: *claudeBinFlag,
-		CodexBin:  *codexBinFlag,
+		Provider: *providerFlag,
+		Mode:     *modeFlag,
+		PiBin:    *piBinFlag,
 	})
 
 	permMode, err := harness.ParseMode(settings.Mode)
@@ -275,40 +267,7 @@ func main() {
 	}
 
 	provider := settings.Provider
-	switch provider {
-	case "claude":
-		if !providerBinaryAvailable(settings.ClaudeBin, "claude") {
-			if providerBinaryAvailable(settings.CodexBin, "codex") {
-				log.Printf("warning: claude binary %q not found; falling back to codex provider", settings.ClaudeBin)
-				provider = "codex"
-			} else {
-				log.Printf("warning: claude binary %q not found; keeping claude provider", settings.ClaudeBin)
-			}
-		}
-	case "codex":
-		if !providerBinaryAvailable(settings.CodexBin, "codex") {
-			if providerBinaryAvailable(settings.ClaudeBin, "claude") {
-				log.Printf("warning: codex binary %q not found; falling back to claude provider", settings.CodexBin)
-				provider = "claude"
-			} else {
-				log.Printf("warning: codex binary %q not found; keeping codex provider", settings.CodexBin)
-			}
-		}
-	case "memory":
-		// memory 是内置的假 provider：只有命令行或环境变量显式指定时才保留；
-		// config.json 里的遗留值改为优先使用本机可用的真实 provider。
-		if !lockedKeys["provider"] {
-			if providerBinaryAvailable(settings.ClaudeBin, "claude") {
-				log.Printf("warning: provider %q is the built-in test provider; using claude instead", provider)
-				provider = "claude"
-			} else if providerBinaryAvailable(settings.CodexBin, "codex") {
-				log.Printf("warning: provider %q is the built-in test provider; using codex instead", provider)
-				provider = "codex"
-			} else {
-				log.Printf("warning: provider %q is the built-in test provider and no claude/codex binary was found; keeping it", provider)
-			}
-		}
-	}
+
 	startuptrace.Mark("provider binary detected")
 
 	absWorkDir, err := filepath.Abs(*workdirFlag)
@@ -369,8 +328,7 @@ func main() {
 			Provider:          provider,
 			WorkDir:           absWorkDir,
 			Mode:              string(permMode),
-			ClaudeBin:         settings.ClaudeBin,
-			CodexBin:          settings.CodexBin,
+			PiBin:             settings.PiBin,
 			OnStartupProgress: onStartupProgress,
 		})
 		if openErr == nil {

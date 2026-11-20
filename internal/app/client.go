@@ -26,14 +26,8 @@ import (
 	"pigo/internal/nmem"
 	"pigo/internal/procattr"
 	"pigo/internal/projctx"
-	"pigo/internal/providers/agy/accounts"
-	"pigo/internal/providers/claude"
-	"pigo/internal/providers/codex"
-	"pigo/internal/providers/copilot"
 	"pigo/internal/providers/credits"
 	"pigo/internal/providers/loginenv"
-	"pigo/internal/providers/magpie"
-	"pigo/internal/providers/multiaccount"
 	"pigo/internal/remote"
 	"pigo/internal/remote/wire"
 	"pigo/internal/store"
@@ -47,9 +41,6 @@ type Client struct {
 	backend        *remote.MemoryBackend
 	git            *git.Runner
 	oauth          *mcp.OAuthManager
-	agy            *accounts.Manager
-	agyLoginMu     sync.Mutex
-	agyLogin       *accounts.LoginSession
 	contextWriteMu sync.Mutex
 	// commandShellMu 串行化配置重读与应用，避免并发保存让旧快照覆盖新偏好。
 	commandShellMu sync.Mutex
@@ -59,17 +50,6 @@ type Client struct {
 	memoryMu    sync.Mutex
 	memoryStore *store.Store
 	memoryNmem  *nmem.Client
-
-	// agySessionForThread 把界面会话 ID 解析成 agy 的 provider 会话 ID（路由绑定的键），
-	// 由装配层注入；未注入时额度弹窗退回「新会话目标账号」。
-	agySessionForThread func(ctx context.Context, threadID string) string
-	// agyAccountForThread 读取会话显式指定的 agy 账号 ID，优先于 SessionID 查找。
-	agyAccountForThread func(ctx context.Context, threadID string) string
-
-	// quotaTracker 是「会话 → 实际应答账号」的进程内映射，懒创建；监听只对本机
-	// Magpie 端点启动，测试里可替换 tracker 的 readTrace。
-	quotaTrackerOnce sync.Once
-	quotaTracker     *sessionAccountTracker
 
 	kanban             *kanban.Service
 	automation         *automation.Service
@@ -149,17 +129,10 @@ var _ pigoui.FileOpsClient = (*Client)(nil)
 var (
 	readProviderCredits     = credits.Read
 	readProviderPlanWindows = credits.ReadPlanWindows
-	// readCopilotAccount 读取 Copilot CLI 当前登录的账户，测试中替换为桩，避免启动真实 CLI。
-	readCopilotAccount = copilot.ReadAccountFromCLI
-	// readCodexQuotaLimits 与路由读取函数可替换，避免额度测试启动真实 Codex。
-	readCodexQuotaLimits = func(c *Client, ctx context.Context, threadID string) (codex.RateLimits, error) {
-		return c.codexQuotaLimits(ctx, threadID)
-	}
-	codexMagpieRoutesForQuota = codexMagpieRoutes
-	readCodexThreadModel      = readThreadModel
+	readThreadModel         = readThreadModelImpl
 )
 
-func readThreadModel(ctx context.Context, backend *remote.MemoryBackend, threadID string) (string, error) {
+func readThreadModelImpl(ctx context.Context, backend *remote.MemoryBackend, threadID string) (string, error) {
 	if backend == nil || strings.TrimSpace(threadID) == "" {
 		return "", nil
 	}
@@ -375,205 +348,6 @@ func (c *Client) MCPIsSignedIn(serverID string) bool {
 		return false
 	}
 	return c.oauth.IsSignedIn(serverID)
-}
-
-// SetAgyAccounts 设置 agy 多账号管理器。
-func (c *Client) SetAgyAccounts(m *accounts.Manager) {
-	c.agy = m
-}
-
-// SetAgySessionLookup 注入「界面会话 ID → agy 会话 ID」解析函数：
-// 额度弹窗靠它把「在用」标在当前会话实际绑定的账号上。
-func (c *Client) SetAgySessionLookup(fn func(ctx context.Context, threadID string) string) {
-	c.agySessionForThread = fn
-}
-
-// SetAgyAccountLookup 注入「界面会话 ID → 显式指定 agy 账号 ID」查询函数：
-// 额度弹窗优先据此标出用户锁定的账号，首轮前 SessionID 为空时同样生效。
-func (c *Client) SetAgyAccountLookup(fn func(ctx context.Context, threadID string) string) {
-	c.agyAccountForThread = fn
-}
-
-// sessionTracker 返回进程内共享的会话账号跟踪器，首次调用时创建。
-func (c *Client) sessionTracker() *sessionAccountTracker {
-	c.quotaTrackerOnce.Do(func() {
-		c.quotaTracker = newSessionAccountTracker(context.Background(), magpie.ReadTrace)
-	})
-	return c.quotaTracker
-}
-
-// AgyAccounts 返回已配置的全部 agy 账号列表。
-func (c *Client) AgyAccounts() ([]accounts.Account, error) {
-	if c.agy == nil {
-		return nil, errors.New("agy accounts are not configured")
-	}
-	return c.agy.List(), nil
-}
-
-// AgyLoginStart 开启新的 OAuth 登录会话，如有旧会话先取消，并返回授权 URL；targetID 非空时将结果绑定回指定账号。
-func (c *Client) AgyLoginStart(ctx context.Context, targetID string) (string, error) {
-	if c.agy == nil {
-		return "", errors.New("agy accounts are not configured")
-	}
-	c.agyLoginMu.Lock()
-	defer c.agyLoginMu.Unlock()
-
-	if c.agyLogin != nil {
-		c.agyLogin.Cancel()
-		c.agyLogin = nil
-	}
-
-	sess, err := c.agy.LoginStartFor(ctx, targetID)
-	if err != nil {
-		return "", err
-	}
-	c.agyLogin = sess
-	return sess.URL(), nil
-}
-
-// AgyLoginSubmit 提交手动复制的回调 URL 或授权码。
-func (c *Client) AgyLoginSubmit(input string) error {
-	if c.agy == nil {
-		return errors.New("agy accounts are not configured")
-	}
-	c.agyLoginMu.Lock()
-	sess := c.agyLogin
-	c.agyLoginMu.Unlock()
-
-	if sess == nil {
-		return errors.New("no active agy login session")
-	}
-	return sess.Submit(input)
-}
-
-// AgyLoginWait 等待当前登录会话完成并返回新增/更新的账号实体。
-func (c *Client) AgyLoginWait(ctx context.Context) (accounts.Account, error) {
-	if c.agy == nil {
-		return accounts.Account{}, errors.New("agy accounts are not configured")
-	}
-	c.agyLoginMu.Lock()
-	sess := c.agyLogin
-	c.agyLoginMu.Unlock()
-
-	if sess == nil {
-		return accounts.Account{}, errors.New("no active agy login session")
-	}
-	return sess.Wait(ctx)
-}
-
-// AgyLoginCancel 取消当前登录会话。
-func (c *Client) AgyLoginCancel() {
-	c.agyLoginMu.Lock()
-	defer c.agyLoginMu.Unlock()
-
-	if c.agyLogin != nil {
-		c.agyLogin.Cancel()
-		c.agyLogin = nil
-	}
-}
-
-// AgyTerminalLogin 预建隔离账号目录并返回启动子进程所需的环境变量与参数。
-func (c *Client) AgyTerminalLogin() (id string, env []string, args []string, err error) {
-	if c.agy == nil {
-		return "", nil, nil, errors.New("agy accounts are not configured")
-	}
-	return c.agy.TerminalLogin()
-}
-
-// AgyAdoptTerminalLogin 采纳终端登录生成的凭证并合并落盘。
-func (c *Client) AgyAdoptTerminalLogin(ctx context.Context, id string) (accounts.Account, error) {
-	if c.agy == nil {
-		return accounts.Account{}, errors.New("agy accounts are not configured")
-	}
-	return c.agy.AdoptTerminalLogin(ctx, id)
-}
-
-// AgyRemove 删除指定的隔离账号。
-func (c *Client) AgyRemove(id string) error {
-	if c.agy == nil {
-		return errors.New("agy accounts are not configured")
-	}
-	return c.agy.Remove(id)
-}
-
-// AgyBoundConversations 查询绑定在该账号上的活跃会话 ID 列表。
-func (c *Client) AgyBoundConversations(id string) []string {
-	if c.agy == nil {
-		return nil
-	}
-	return c.agy.BoundConversations(id)
-}
-
-// AgySetDefault 将指定账号设为默认账号。
-func (c *Client) AgySetDefault(id string) error {
-	if c.agy == nil {
-		return errors.New("agy accounts are not configured")
-	}
-	return c.agy.SetDefault(id)
-}
-
-// AgyUpdate 更新指定账号的路由参数与配置。
-func (c *Client) AgyUpdate(id string, p accounts.UpdatePatch) error {
-	if c.agy == nil {
-		return errors.New("agy accounts are not configured")
-	}
-	return c.agy.Update(id, p)
-}
-
-// AgyRouting 获取全局路由调度配置。
-func (c *Client) AgyRouting() (multiaccount.Config, error) {
-	if c.agy == nil {
-		return multiaccount.Config{}, errors.New("agy accounts are not configured")
-	}
-	return c.agy.Routing(), nil
-}
-
-// AgySetRouting 更新全局路由调度配置。
-func (c *Client) AgySetRouting(cfg multiaccount.Config) error {
-	if c.agy == nil {
-		return errors.New("agy accounts are not configured")
-	}
-	return c.agy.SetRouting(cfg)
-}
-
-// AgyRefreshQuota 刷新指定账号或所有有效账号的额度。
-func (c *Client) AgyRefreshQuota(ctx context.Context, id string) error {
-	if c.agy == nil {
-		return errors.New("agy accounts are not configured")
-	}
-	return c.agy.RefreshQuota(ctx, id)
-}
-
-// AgyWarmup 对指定账号（或全部有效账号）执行 Gemini 预热。
-func (c *Client) AgyWarmup(ctx context.Context, id string) error {
-	if c.agy == nil {
-		return errors.New("agy accounts are not configured")
-	}
-	return c.agy.Warmup(ctx, id)
-}
-
-// AgyAutoWarmup 获取 AGY 自动预热开关状态。
-func (c *Client) AgyAutoWarmup() (bool, error) {
-	if c.agy == nil {
-		return true, errors.New("agy accounts are not configured")
-	}
-	return c.agy.AutoWarmup(), nil
-}
-
-// AgySetAutoWarmup 设置 AGY 自动预热开关状态。
-func (c *Client) AgySetAutoWarmup(enabled bool) error {
-	if c.agy == nil {
-		return errors.New("agy accounts are not configured")
-	}
-	return c.agy.SetAutoWarmup(enabled)
-}
-
-// AgyDefaultAccountID 获取当前默认生效账号 ID，未配置 agy 时返回空串。
-func (c *Client) AgyDefaultAccountID() string {
-	if c.agy == nil {
-		return ""
-	}
-	return c.agy.DefaultAccountID()
 }
 
 // SetKanban 设置看板核心服务。
@@ -1050,127 +824,9 @@ func providerFallbackDirs(provider string) []string {
 	}
 
 	switch provider {
-	case "copilot":
-		// gh copilot 把 CLI 下载到 gh 自己的数据目录。
-		dir := strings.TrimSpace(os.Getenv("GH_DATA_DIR"))
-		if dir == "" {
-			if xdg := strings.TrimSpace(os.Getenv("XDG_DATA_HOME")); xdg != "" {
-				dir = filepath.Join(xdg, "gh")
-			} else if home != "" {
-				dir = filepath.Join(home, ".local/share/gh")
-			}
-		}
-		if dir == "" {
-			return nil
-		}
-		return []string{filepath.Join(dir, "copilot")}
-	case "pi", "omp", "commandcode", "cline":
+	case "pi":
 		return nodeDirs()
 	default:
 		return nil
 	}
-}
-
-// errProviderAccountUnsupported 表示该提供方不提供账户信息。
-var errProviderAccountUnsupported = errors.New("该提供方不提供账户信息")
-
-// codexAccountHome 返回当前生效的 Codex home：优先环境变量 CODEX_HOME（多账号切换时由它指定），
-// 未设置时用 ~/.codex；解析用户主目录失败时返回空串，由调用方按未登录处理。
-func codexAccountHome() string {
-	if home := strings.TrimSpace(os.Getenv("CODEX_HOME")); home != "" {
-		return home
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(home, ".codex")
-}
-
-// codexQuotaWindows 把直连 Codex 的额度结果转成 UI 窗口。
-func codexQuotaWindows(limits codex.RateLimits) []pigoui.ProviderQuotaWindow {
-	var windows []pigoui.ProviderQuotaWindow
-	add := func(account, plan, source string, readAt time.Time, list []codex.RateLimitWindow) int {
-		start := len(windows)
-		for _, w := range list {
-			var resetsAt time.Time
-			if w.ResetsAt != nil {
-				resetsAt = *w.ResetsAt
-			}
-			windows = append(windows, pigoui.ProviderQuotaWindow{
-				ID: w.ID, Period: w.Period, Label: w.Title, UsedPercent: w.UsedPercent, ResetsAt: resetsAt,
-				Account: account, Plan: plan, Source: source, ReadAt: readAt,
-			})
-		}
-		return start
-	}
-	add("", limits.PlanType, codex.QuotaSourceOpenAI, limits.ReadAt, limits.Windows)
-	return windows
-}
-
-// claudeQuotaWindows 把 Claude 的额度窗口映射成 UI 窗口：经 Magpie 网关时带上来源与
-// 卡片元数据，直连时保持原来的字段（没有 Source、没有账号级路由信息）；路由命中时
-// 只给本会话实际应答的账号标在用。
-func claudeQuotaWindows(limits claude.PlanLimits, route sessionRoute, hasRoute bool) []pigoui.ProviderQuotaWindow {
-	windows := make([]pigoui.ProviderQuotaWindow, 0, len(limits.Windows))
-	magpieSource := limits.Source == codex.QuotaSourceMagpie
-	for _, w := range limits.Windows {
-		var resetsAt time.Time
-		if w.ResetsAt != nil {
-			resetsAt = *w.ResetsAt
-		}
-		source := ""
-		if magpieSource {
-			source = codex.QuotaSourceMagpie
-		}
-		windows = append(windows, pigoui.ProviderQuotaWindow{
-			ID: w.ID, Period: claudeQuotaPeriod(w.ID), Label: w.Label, UsedPercent: w.UsedPercent, ResetsAt: resetsAt, Account: w.Account,
-			Source: source, Provider: w.Provider, User: w.User, Kind: w.Kind, Last: w.Last,
-			LastServedAt: w.LastServedAt, ReadAt: w.ReadAt,
-		})
-	}
-	markRouteActive(windows, route, hasRoute && magpieSource)
-	return windows
-}
-
-// looksLikeUUID 判断 s 是否是 8-4-4-4-12 的十六进制 UUID（隔离账号默认以 UUID 当标题）。
-func looksLikeUUID(s string) bool {
-	s = strings.TrimSpace(s)
-	if len(s) != 36 {
-		return false
-	}
-	for i, r := range s {
-		switch i {
-		case 8, 13, 18, 23:
-			if r != '-' {
-				return false
-			}
-		default:
-			if !strings.ContainsRune("0123456789abcdefABCDEF", r) {
-				return false
-			}
-		}
-	}
-	return true
-}
-
-// claudeQuotaPeriod 把 Claude 窗口 ID 映射成周期标记：session/five_hour 是 5 小时窗口，
-// weekly_all/seven_day 是周窗口；其余（按模型限定的窗口、extra-usage）不给周期，
-// 留给 UI 从标题推断，避免凭猜测贴周期标签。
-func claudeQuotaPeriod(id string) string {
-	switch strings.ToLower(strings.TrimSpace(id)) {
-	case "session", "five_hour", "five-hour", "fivehour":
-		return "5h"
-	case "weekly_all", "weekly", "seven_day", "seven-day", "sevenday":
-		return "7d"
-	}
-	return ""
-}
-
-// agyQuotaGroupPeriod 把 agy 分组名映射成周期标记：带「 7d」后缀的分组是周窗口，其余是 5 小时窗口。
-func agyQuotaGroupPeriod(group string) string {
-	if strings.HasSuffix(strings.TrimSpace(group), " 7d") {
-		return "7d"
-	}
-	return "5h"
 }

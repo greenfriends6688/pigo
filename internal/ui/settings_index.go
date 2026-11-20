@@ -96,62 +96,13 @@ func settingsLegacyItems() []settingsItem {
 		// ---- 编排：存储 ----
 		// ---- 编排：档位（列表区） ----
 
-		// ---- Magpie：网关面板 ----
-		{ID: "sheet-magpie-gateway", Page: "magpie", Sheet: "magpie-gateway", Title: "Magpie 网关", Aliases: []string{"magpie", "网关"}, Block: true},
-		{ID: "row-magpie-gateway-enabled", Page: "magpie", Sheet: "magpie-gateway", Section: "网关", Title: "启用", Aliases: []string{"magpie", "网关"}},
-		{ID: "row-magpie-gateway-operations", Page: "magpie", Sheet: "magpie-gateway", Section: "网关", Title: "操作", Aliases: []string{"magpie", "网关"}},
-		{ID: "row-magpie-gateway-name", Page: "magpie", Sheet: "magpie-gateway", Section: "网关", Title: "名称", Aliases: []string{"magpie", "网关"}},
-		{ID: "row-magpie-gateway-baseurl", Page: "magpie", Sheet: "magpie-gateway", Section: "网关", Title: "接口地址（BaseURL）", Aliases: []string{"magpie", "网关", "地址"}},
-		{ID: "row-magpie-gateway-model", Page: "magpie", Sheet: "magpie-gateway", Section: "网关", Title: "默认模型", Aliases: []string{"magpie", "网关", "模型"}},
-		{ID: "row-magpie-gateway-apikey", Page: "magpie", Sheet: "magpie-gateway", Section: "网关", Title: "密钥（API Key）", Aliases: []string{"magpie", "网关", "密钥"}},
-		{ID: "row-magpie-gateway-quota", Page: "magpie", Sheet: "magpie-gateway", Section: "网关", Title: "菜单栏额度", Aliases: []string{"magpie", "网关", "额度"}},
-		// ---- Magpie：人设面板 ----
-		{ID: "row-magpie-persona-weburl", Page: "magpie", Sheet: "magpie-personas", Section: "人设", Title: "人设管理地址", Aliases: []string{"magpie", "人设", "地址"}},
-		{ID: "row-magpie-persona-webkey", Page: "magpie", Sheet: "magpie-personas", Section: "人设", Title: "人设管理密钥", Aliases: []string{"magpie", "人设", "密钥"}},
-		{ID: "row-magpie-persona-json", Page: "magpie", Sheet: "magpie-personas", Section: "人设", Title: "手动人设列表", Aliases: []string{"magpie", "人设", "json"}},
-		{ID: "row-magpie-persona-rules", Page: "magpie", Sheet: "magpie-personas", Section: "人设", Title: "人设规则", Aliases: []string{"magpie", "人设", "规则"}},
-		{ID: "row-magpie-persona-test", Page: "magpie", Sheet: "magpie-personas", Section: "人设", Title: "测试人设", Aliases: []string{"magpie", "人设", "测试"}},
-
-		// ---- 模型与供应商：供应商面板 ----
-		{ID: "row-provider-balance", Page: "models", Sheet: "provider", Section: "供应商", Title: "余额", Aliases: []string{"供应商", "额度"}},
-		{ID: "row-provider-tray-quota", Page: "models", Sheet: "provider", Section: "供应商", Title: "菜单栏额度", Aliases: []string{"供应商", "额度", "菜单栏", "托盘", "quota"}},
-		{ID: "row-provider-bin", Page: "models", Sheet: "provider", Section: "供应商", Title: "可执行文件路径", Aliases: []string{"供应商", "路径"}},
-		{ID: "row-agy-channel", Page: "models", Sheet: "provider", Section: "供应商", Title: "通道", Aliases: []string{"agy", "ACP", "PrintMode"}},
-		{ID: "row-agy-channel-update", Page: "models", Sheet: "provider", Section: "供应商", Title: "需要 1.5.8 以上", Aliases: []string{"agy", "更新"}},
-		{ID: "row-provider-pi-cache", Page: "models", Sheet: "provider", Section: "供应商", Title: "长缓存", Aliases: []string{"pi", "缓存", "PI_CACHE_RETENTION"}},
-		{ID: "row-provider-pi-vision", Page: "models", Sheet: "provider", Section: "供应商", Title: "视觉模型", Aliases: []string{"pi", "图片"}},
-		{ID: "row-provider-version", Page: "models", Sheet: "provider", Section: "供应商", Title: "版本信息", Aliases: []string{"供应商", "版本"}},
-		{ID: "row-provider-auth", Page: "models", Sheet: "provider", Section: "供应商", Title: "认证方式", Aliases: []string{"供应商", "登录"}},
-		{ID: "row-provider-magpie", Page: "models", Sheet: "provider", Section: "模型", Title: "Magpie 接入", Aliases: []string{"供应商", "Magpie", "路由"}},
-		{ID: "row-provider-balance-breakdown", Page: "models", Sheet: "provider", Section: "供应商", Title: "明细", Aliases: []string{"供应商", "余额", "额度"}},
-		{ID: "provider-model-", Page: "models", Sheet: "provider", Section: "供应商", Title: "供应商模型", Aliases: []string{"供应商", "模型"}, Dynamic: true},
-		{ID: "provider-models-empty", Page: "models", Sheet: "provider", Section: "模型", Title: "暂无模型"},
-		// ---- 模型与供应商：添加供应商面板 ----
-		{ID: "row-provider-add-type", Page: "models", Sheet: "provider-add", Section: "添加供应商", Title: "类型", Aliases: []string{"供应商", "类型"}},
-		{ID: "row-provider-add-apikey", Page: "models", Sheet: "provider-add", Section: "添加供应商", Title: "密钥（API Key）", Aliases: []string{"供应商", "密钥"}},
-		{ID: "row-provider-add-actions", Page: "models", Sheet: "provider-add", Section: "添加供应商", Title: "供应商操作", Aliases: []string{"供应商", "操作"}},
-		{ID: "row-provider-add-name", Page: "models", Sheet: "provider-add", Section: "添加供应商", Title: "名称", Aliases: []string{"供应商", "名称"}},
-		{ID: "row-provider-add-baseurl", Page: "models", Sheet: "provider-add", Section: "添加供应商", Title: "接口地址（BaseURL）", Aliases: []string{"供应商", "地址"}},
-		{ID: "row-provider-add-model", Page: "models", Sheet: "provider-add", Section: "添加供应商", Title: "默认模型", Aliases: []string{"供应商", "模型"}},
-		{ID: "row-provider-add-cli-", Page: "models", Sheet: "provider-add", Section: "添加供应商", Title: "命令行供应商", Aliases: []string{"供应商", "cli"}, Dynamic: true},
-		{ID: "row-provider-add-preset-", Page: "models", Sheet: "provider-add", Section: "添加供应商", Title: "预设供应商", Aliases: []string{"供应商", "预设"}, Dynamic: true},
-		{ID: "row-provider-add-custom", Page: "models", Sheet: "provider-add", Section: "添加供应商", Title: "自定义端点", Aliases: []string{"供应商", "自定义", "端点"}},
-
-		// ---- 模型与供应商：供应商账号（按供应商循环的模板行） ----
-		{ID: "row-provider-copilot-account", Page: "models", Section: "供应商账号", Title: "GitHub Copilot 登录", Aliases: []string{"供应商", "登录"}},
-		{ID: "row-provider-copilot-login", Page: "models", Section: "供应商账号", Title: "GitHub Copilot 登录", Aliases: []string{"供应商", "登录"}},
-		// ---- 模型与供应商：供应商账号（其他登录方式） ----
-		{ID: "row-claude-bin", Page: "models", Sheet: "provider", Section: "命令行", Title: "Claude 可执行文件路径", Aliases: []string{"可执行文件路径", "供应商"}},
-		{ID: "row-codex-bin", Page: "models", Sheet: "provider", Section: "命令行", Title: "Codex 可执行文件路径", Aliases: []string{"可执行文件路径", "供应商"}},
-		// ---- 模型与供应商：自定义 Endpoints / 本地网关 ----
-		{ID: "row-ep-form-name", Page: "models", Sheet: "provider-add", Section: "自定义 Endpoints / 本地网关", Title: "名称", Aliases: []string{"网关", "endpoint", "名字"}},
-		{ID: "row-ep-form-baseurl", Page: "models", Sheet: "provider-add", Section: "自定义 Endpoints / 本地网关", Title: "接口地址（BaseURL）", Aliases: []string{"网关", "endpoint", "host"}},
-		{ID: "row-ep-form-model", Page: "models", Sheet: "provider-add", Section: "自定义 Endpoints / 本地网关", Title: "默认模型", Aliases: []string{"网关", "透传", "model"}},
-		{ID: "row-ep-form-apikey", Page: "models", Sheet: "provider-add", Section: "自定义 Endpoints / 本地网关", Title: "密钥（API Key）", Aliases: []string{"网关", "密钥"}},
-		// ---- 模型与供应商：API 供应商 ----
-		{ID: "row-preset-form-baseurl", Page: "models", Sheet: "provider", Section: "API 供应商", Title: "接口地址（BaseURL）", Aliases: []string{"供应商", "默认值"}},
-		{ID: "row-preset-form-model", Page: "models", Sheet: "provider", Section: "API 供应商", Title: "默认模型", Aliases: []string{"供应商", "默认值"}},
-		{ID: "row-preset-form-apikey", Page: "models", Sheet: "provider", Section: "API 供应商", Title: "密钥（API Key）", Aliases: []string{"供应商", "密钥", "key"}},
+		// ---- 模型与供应商：智能体（产品只支持 pi） ----
+		{ID: "row-pi-enabled", Page: "models", Section: "供应商", Title: "Pi", Aliases: []string{"pi", "智能体", "启用"}},
+		{ID: "row-pi-bin", Page: "models", Section: "供应商", Title: "可执行文件路径", Aliases: []string{"pi", "路径", "bin"}},
+		{ID: "row-pi-status", Page: "models", Section: "供应商", Title: "安装状态", Aliases: []string{"pi", "版本", "安装", "检测"}},
+		{ID: "row-pi-login", Page: "models", Section: "供应商", Title: "登录状态", Aliases: []string{"pi", "登录", "账号"}},
+		{ID: "row-pi-cache-long", Page: "models", Section: "供应商", Title: "长缓存", Aliases: []string{"pi", "缓存", "PI_CACHE_RETENTION"}},
+		{ID: "row-pi-vision", Page: "models", Section: "供应商", Title: "视觉模型", Aliases: []string{"pi", "图片", "vision"}},
 
 		// ---- 快捷键：各功能快捷键（按功能循环的模板行） ----
 		{ID: "row-shortcut-", Page: "general", Sheet: "shortcuts", Section: "各功能快捷键", Title: "功能快捷键", Aliases: []string{"快捷键", "热键", "按键"}, Dynamic: true},

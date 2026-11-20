@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"pigo/internal/agent/llm"
-	"pigo/internal/magpieinject"
 )
 
 // IsClaudeModel 判断模型名称是否包含 claude。
@@ -26,9 +25,6 @@ func NewClient(src Source, key, model string, opts ClientOptions) llm.Client {
 	}
 	if src.Protocol == ProtocolAnthropic {
 		return llm.NewAnthropic(llm.AnthropicConfig{BaseURL: src.BaseURL, APIKey: key, Headers: headers})
-	}
-	if src.Magpie && IsClaudeModel(model) {
-		return llm.NewAnthropic(llm.AnthropicConfig{BaseURL: magpieinject.AnthropicBaseURL(src.BaseURL), APIKey: key, Headers: headers, BearerAuth: true})
 	}
 	return llm.NewOpenAI(llm.OpenAIConfig{BaseURL: src.BaseURL, APIKey: key, Headers: headers, EchoReasoning: strings.Contains(strings.ToLower(model), "deepseek"), Effort: opts.Effort})
 }

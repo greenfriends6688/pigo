@@ -7,8 +7,6 @@ import (
 
 	"pigo/internal/agentconf"
 	"pigo/internal/config"
-	"pigo/internal/providers/agy/accounts"
-	"pigo/internal/providers/multiaccount"
 )
 
 // Project 表示项目元数据。
@@ -1221,42 +1219,6 @@ type Client interface {
 	SetProjectScripts(ctx context.Context, threadID string, scripts []ProjectScript) error
 	// ThreadWorkDir 返回会话的实际工作目录（包括 worktree）。
 	ThreadWorkDir(threadID string) (string, bool)
-	// AgyAccounts 获取所有 agy 账号列表。
-	AgyAccounts() ([]accounts.Account, error)
-	// AgyDefaultAccountID 获取当前默认的 agy 账号 ID。
-	AgyDefaultAccountID() string
-	// AgyLoginStart 发起浏览器 OAuth 登录流程，返回授权跳转 URL；targetID 非空时绑定回指定账号。
-	AgyLoginStart(ctx context.Context, targetID string) (string, error)
-	// AgyLoginSubmit 提交手动输入的回调 URL 或授权码完成登录。
-	AgyLoginSubmit(input string) error
-	// AgyLoginWait 等待后台浏览器 OAuth 流程完成，返回新登录的账号元数据。
-	AgyLoginWait(ctx context.Context) (accounts.Account, error)
-	// AgyLoginCancel 取消正在进行的登录流程。
-	AgyLoginCancel()
-	// AgyTerminalLogin 准备终端隔离登录，返回临时标识、环境变量及命令行参数。
-	AgyTerminalLogin() (id string, env []string, args []string, err error)
-	// AgyAdoptTerminalLogin 接纳已完成的终端登录，返回新导入的账号元数据。
-	AgyAdoptTerminalLogin(ctx context.Context, id string) (accounts.Account, error)
-	// AgyRemove 删除指定的 agy 账号。
-	AgyRemove(id string) error
-	// AgyBoundConversations 返回绑定在指定账号上的活跃会话 ID 列表。
-	AgyBoundConversations(id string) []string
-	// AgySetDefault 将指定账号设为默认账号。
-	AgySetDefault(id string) error
-	// AgyUpdate 更新指定账号的配置补丁（标签、启用状态、顺序、权重等）。
-	AgyUpdate(id string, p accounts.UpdatePatch) error
-	// AgyRouting 获取当前 agy 账号的全局路由调度配置。
-	AgyRouting() (multiaccount.Config, error)
-	// AgySetRouting 更新当前 agy 账号的全局路由调度配置。
-	AgySetRouting(cfg multiaccount.Config) error
-	// AgyRefreshQuota 刷新指定账号的额度快照（id 为空表示刷新全部账号）。
-	AgyRefreshQuota(ctx context.Context, id string) error
-	// AgyWarmup 对指定账号（或全部有效账号，id 为空）执行 Gemini 预热。
-	AgyWarmup(ctx context.Context, id string) error
-	// AgyAutoWarmup 获取当前 AGY 自动预热开关状态。
-	AgyAutoWarmup() (bool, error)
-	// AgySetAutoWarmup 设置当前 AGY 自动预热开关状态。
-	AgySetAutoWarmup(enabled bool) error
 	// GitState 获取会话工作目录的 Git 状态（分支、worktree、未提交变更数）。
 	GitState(ctx context.Context, threadID string) (GitState, error)
 	// GitCheckout 在会话工作目录切换到指定分支。
@@ -1404,21 +1366,6 @@ type Client interface {
 	SetRemoteTailscaleEnabled(ctx context.Context, enabled bool) (RemoteTailscaleStatus, error)
 	// ResetRemoteTailscale 停止 Tailscale 入口并删除其状态目录，下次启用需要重新登录 tailnet（桌面专用，不走 RPC）。
 	ResetRemoteTailscale(ctx context.Context) error
-	// CustomEndpoints 获取所有自定义 OpenAI 兼容端点列表（桌面专用，不走 RPC）。
-	CustomEndpoints(ctx context.Context) ([]CustomEndpoint, error)
-	// SaveCustomEndpoint 保存或更新自定义端点（桌面专用，不走 RPC）；ep.ID 为空表示新建；
-	// apiKey 为空表示保留已保存的 Key；webKey 为空表示保留已保存的 web 管理密钥，非空表示覆盖；
-	// ep.PersonaWebURL 为空串时删除已保存的 web 管理密钥。
-	SaveCustomEndpoint(ctx context.Context, ep CustomEndpoint, apiKey, webKey string) (CustomEndpoint, error)
-	// DeleteCustomEndpoint 删除指定自定义端点（桌面专用，不走 RPC）。
-	DeleteCustomEndpoint(ctx context.Context, id string) error
-	// TestCustomEndpoint 测试自定义端点连通性（桌面专用，不走 RPC）；apiKey 为空时后端使用已保存的 Key。
-	TestCustomEndpoint(ctx context.Context, ep CustomEndpoint, apiKey string) (CustomEndpointTestResult, error)
-	// TestMagpiePersonas 测试 Magpie 端点的人设来源（桌面专用，不走 RPC）；ep 可以是还没保存的表单值，
-	// webKey 为空且 ep.ID 对应已保存端点时回落读密钥库里已保存的 web 管理密钥。
-	TestMagpiePersonas(ctx context.Context, ep CustomEndpoint, webKey string) (PersonaSourceTestResult, error)
-	// MagpieQuotaProviders 读取已保存的 Magpie 端点卡片上出现的供应商 id（小写、去重、排序），用于设置页勾选菜单栏要展示的额度；端点不存在、不是 Magpie 或没有 key 时返回错误
-	MagpieQuotaProviders(ctx context.Context, endpointID string) ([]string, error)
 	// ProviderSettings 获取设置页的 Provider 配置列表（桌面专用，不走 RPC）。
 	ProviderSettings(ctx context.Context) ([]ProviderSetting, error)
 	// SaveProviderSetting 保存单个 Provider 的配置（桌面专用，不走 RPC）；apiKey 为空表示保留已保存的 Key。
@@ -1485,26 +1432,6 @@ type Client interface {
 	ProviderQuota(ctx context.Context, provider string) ([]ProviderQuotaWindow, error)
 	// RefreshProviderQuota 让上游网关（目前是 Magpie）重新向厂商读取额度，直连提供方按空操作处理。
 	RefreshProviderQuota(ctx context.Context, provider string) error
-	// RefreshThreadQuota 只重读指定会话实际应答账号的额度，查不到账号或直连提供方时按空操作处理。
-	RefreshThreadQuota(ctx context.Context, threadID, provider string) error
-	// PiMagpieEndpoints 列出启用的 Magpie 端点及可注入 pi 的模型。
-	PiMagpieEndpoints(ctx context.Context) ([]PiMagpieEndpoint, error)
-	// RefreshPiMagpieEndpoints 绕过模型缓存重新读取各 Magpie 端点的模型，返回与 PiMagpieEndpoints 相同的列表。
-	RefreshPiMagpieEndpoints(ctx context.Context) ([]PiMagpieEndpoint, error)
-	// MagpiePersonas 返回当前 provider/model 对应 magpie 网关的人设列表，非 magpie 或读不到时返回空。
-	MagpiePersonas(ctx context.Context, provider, model string) ([]MagpiePersona, error)
-	// SetPiMagpieModels 保存指定端点勾选的模型。
-	SetPiMagpieModels(endpointID string, modelIDs []string) error
-	// AgentMagpie 读取指定 agent 的 magpie 设置：模式、端点模型与全局配置状态。
-	AgentMagpie(ctx context.Context, agent string) (AgentMagpieSetting, error)
-	// SetAgentMagpieModels 保存指定端点勾选注入该 agent 的模型。
-	SetAgentMagpieModels(ctx context.Context, agent, endpointID string, modelIDs []string) error
-	// SetAgentMagpieDefaultModel 保存该 agent 的默认模型；两个参数都为空表示恢复自动。
-	SetAgentMagpieDefaultModel(ctx context.Context, agent, endpointID, modelID string) error
-	// SetAgentMagpieMode 切换该 agent 的 magpie 使用方式，mode 取 inject 或 global。
-	SetAgentMagpieMode(ctx context.Context, agent, mode string) error
-	// AgentMagpieGlobalAction 对全局配置执行 reapply 或 keep。
-	AgentMagpieGlobalAction(ctx context.Context, agent, action string) error
 	// ProviderCredits 获取按量计费提供方的余额；提供方不支持时返回 ErrNotImplemented。
 	ProviderCredits(ctx context.Context, provider string) (ProviderCredits, error)
 }

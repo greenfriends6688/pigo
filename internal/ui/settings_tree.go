@@ -517,9 +517,6 @@ func renderSettingsTreeSetting(c *ui.Context, st *SettingsState, s setting) {
 	case listControl:
 		ctl.render(c, st, s)
 		return
-	case magpieAgentRouteControl:
-		ctl.render(c, st, s)
-		return
 	case customControl:
 		ctl.render(c, st, s)
 		return

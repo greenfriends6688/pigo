@@ -22,15 +22,8 @@ func (s remotePersonaService) Personas(ctx context.Context, provider, model stri
 	if s.client == nil {
 		return nil, nil
 	}
-	personas, err := s.client.MagpiePersonas(ctx, provider, model)
-	if err != nil {
-		return nil, err
-	}
-	res := make([]wire.Persona, 0, len(personas))
-	for _, p := range personas {
-		res = append(res, wire.Persona{ID: p.ID, Name: p.Name, Description: p.Description})
-	}
-	return res, nil
+	// 产品不再从 Magpie 读取人设，返回空列表。
+	return nil, nil
 }
 
 func init() {

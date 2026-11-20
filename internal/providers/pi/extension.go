@@ -134,7 +134,6 @@ func (h *Harness) handleExtensionUI(ctx context.Context, turn harness.Turn, writ
 	// setStatus 是无需应答的通知：Magpie 桥用它回传实际路由到的上游账号，
 	// 处理完直接返回，不进审批流程。
 	if ev.Method == "setStatus" {
-		h.handleSetStatus(ev)
 		return
 	}
 	id := ev.ID
@@ -192,22 +191,6 @@ func (h *Harness) handleExtensionUI(ctx context.Context, turn harness.Turn, writ
 	default:
 		// 其余方法不需要应答。
 	}
-}
-
-// handleSetStatus 消费扩展的 setStatus 通知：只关心 Magpie 桥回传的账号，
-// 解析后交给 Options.OnMagpieMember，其余键一律忽略。
-func (h *Harness) handleSetStatus(ev *rpcEvent) {
-	if ev.StatusKey != magpieMemberStatusKey || h.opts.OnMagpieMember == nil {
-		return
-	}
-	var member magpieMember
-	if err := json.Unmarshal([]byte(ev.StatusText), &member); err != nil {
-		return
-	}
-	if member.Endpoint == "" {
-		return
-	}
-	h.opts.OnMagpieMember(member.Endpoint, member.Provider, member.Model)
 }
 
 // answerGate 应答一次工具门禁：计划模式只读，能改东西的调用直接拒绝（扩展据此给出

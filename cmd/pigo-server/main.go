@@ -3,8 +3,7 @@
 // 用法示例：
 //
 //	go run ./cmd/pigo-server -port 9787
-//	go run ./cmd/pigo-server -provider claude -workdir 某目录 -mode readonly
-//	go run ./cmd/pigo-server -provider codex -workdir 某目录 -mode agent
+//	go run ./cmd/pigo-server -provider pi -workdir 某目录 -mode readonly
 package main
 
 import (
@@ -12,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
-	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -32,9 +30,6 @@ import (
 	"pigo/internal/kanban"
 	"pigo/internal/modelsdev"
 	"pigo/internal/projctx"
-	"pigo/internal/providers/acp"
-	"pigo/internal/providers/claude"
-	"pigo/internal/providers/codex"
 	"pigo/internal/remote"
 	"pigo/internal/remote/wire"
 	"pigo/internal/store"
@@ -155,11 +150,10 @@ func main() {
 	listenFlag := flag.String("listen", defaults.Remote.Listen, "TCP listen address")
 	portFlag := flag.Int("port", 0, "TCP port; overrides the port in -listen when > 0")
 	dataFlag := flag.String("data", defaultDataDir, "mcode data directory")
-	providerFlag := flag.String("provider", defaults.Models.Provider, "agent provider (memory, claude, codex, or enabled API source kind)")
+	providerFlag := flag.String("provider", defaults.Models.Provider, "agent provider (memory, pi)")
 	workdirFlag := flag.String("workdir", defaultWorkDir, "working directory for agent harness")
 	modeFlag := flag.String("mode", defaults.Permissions.Mode, "permission mode (readonly, supervised, autoAcceptEdits, auto, fullAccess; agent, full_access still accepted)")
-	claudeBinFlag := flag.String("claude-bin", "claude", "path to claude executable")
-	codexBinFlag := flag.String("codex-bin", "codex", "path to codex executable")
+	piBinFlag := flag.String("pi-bin", "pi", "path to pi executable")
 	tlsListenFlag := flag.String("tls-listen", defaults.Remote.TLSListen, "TLS TCP listen address")
 	tlsDomainFlag := flag.String("tls-domain", defaults.Remote.TLSDomain, "TLS domain")
 	acmeEmailFlag := flag.String("acme-email", defaults.Remote.ACMEEmail, "ACME account email")
@@ -194,12 +188,11 @@ func main() {
 	}
 
 	settings := resolveSettings(cfg, setFlags, flagValues{
-		Provider:  *providerFlag,
-		Mode:      *modeFlag,
-		ClaudeBin: *claudeBinFlag,
-		CodexBin:  *codexBinFlag,
-		Listen:    *listenFlag,
-		Port:      *portFlag,
+		Provider: *providerFlag,
+		Mode:     *modeFlag,
+		PiBin:    *piBinFlag,
+		Listen:   *listenFlag,
+		Port:     *portFlag,
 	})
 
 	listenAddr := settings.ListenAddr
@@ -273,71 +266,11 @@ func main() {
 			log.Fatalf("workdir %q is not a directory", workdir)
 		}
 	}
-	switch settings.Provider {
-	case "claude":
-		if _, err := exec.LookPath(settings.ClaudeBin); err != nil {
-			log.Fatalf("claude binary %q not found in PATH: %v (use -claude-bin to specify path)", settings.ClaudeBin, err)
+	if settings.Provider == "pi" {
+		if _, err := exec.LookPath(settings.PiBin); err != nil {
+			log.Fatalf("pi binary %q not found in PATH: %v (use -pi-bin to specify path)", settings.PiBin, err)
 		}
-		fi, err := os.Stat(workdir)
-		if err != nil {
-			log.Fatalf("workdir %q does not exist: %v", workdir, err)
-		}
-		if !fi.IsDir() {
-			log.Fatalf("workdir %q is not a directory", workdir)
-		}
-		backend.SetHarness(claude.New(claude.WithResident(claude.Options{Binary: settings.ClaudeBin}, cfg.Providers.Claude)), workdir, permMode)
-		if _, err := exec.LookPath(settings.CodexBin); err == nil {
-			backend.RegisterHarness(codex.New(codex.Options{Binary: settings.CodexBin}))
-		}
-	case "codex":
-		if _, err := exec.LookPath(settings.CodexBin); err != nil {
-			log.Fatalf("codex binary %q not found in PATH: %v (use -codex-bin to specify path)", settings.CodexBin, err)
-		}
-		fi, err := os.Stat(workdir)
-		if err != nil {
-			log.Fatalf("workdir %q does not exist: %v", workdir, err)
-		}
-		if !fi.IsDir() {
-			log.Fatalf("workdir %q is not a directory", workdir)
-		}
-		backend.SetHarness(codex.New(codex.Options{Binary: settings.CodexBin}), workdir, permMode)
-		if _, err := exec.LookPath(settings.ClaudeBin); err == nil {
-			backend.RegisterHarness(claude.New(claude.WithResident(claude.Options{Binary: settings.ClaudeBin}, cfg.Providers.Claude)))
-		}
-	}
-
-	if settings.Provider == "claude" || settings.Provider == "codex" {
-		for _, a := range acp.Agents() {
-			if pCfg, ok := settings.ACP[string(a)]; ok && !pCfg.Enabled {
-				continue
-			}
-			bin := ""
-			if pCfg, ok := settings.ACP[string(a)]; ok {
-				bin = pCfg.Bin
-			}
-			if bin == "" {
-				bin = acp.DefaultBinary(a)
-			}
-			backend.RegisterHarness(acp.New(acp.Options{
-				Agent:  a,
-				Binary: bin,
-			}))
-		}
-
-		for _, err := range config.MigrateLegacySecrets(config.LegacySecretRefs(nil)) {
-			log.Printf("legacy secret migration warning: %v", err)
-		}
-
-	}
-	if settings.Provider != "memory" {
-		registerAPIEngines(backend, cfg, secrets, *dataFlag)
-		if settings.Provider != "claude" && settings.Provider != "codex" {
-			h := backend.RegisteredHarness(settings.Provider)
-			if h == nil {
-				log.Fatalf("provider %q is not enabled or available", settings.Provider)
-			}
-			backend.SetHarness(h, workdir, permMode)
-		}
+		backend.SetHarness(newServerPiHarness(cfg, settings.PiBin), workdir, permMode)
 	}
 
 	projectName := "演示项目"
@@ -372,21 +305,15 @@ func main() {
 			IsExpanded:  true,
 			ThreadCount: 1,
 		}
-		if settings.Provider != "memory" && settings.Provider != "claude" && settings.Provider != "codex" {
+		if settings.Provider != "memory" {
 			project.ThreadCount = 0
 		}
 		backend.AddProject(project)
-		if settings.Provider != "memory" && settings.Provider != "claude" && settings.Provider != "codex" {
+		if settings.Provider != "memory" {
 			goto projectInitialized
 		}
 
 		demoProvider := "memory"
-		switch settings.Provider {
-		case "claude":
-			demoProvider = "claude"
-		case "codex":
-			demoProvider = "codex"
-		}
 
 		kindText := "text"
 		isFinal := true
@@ -411,12 +338,6 @@ func main() {
 		}
 
 		welcomeText := "这是 MCode 内存后端的演示线程，发一条消息试试流式回复"
-		switch settings.Provider {
-		case "claude":
-			welcomeText = fmt.Sprintf("这是 Claude Code 演示线程，消息会交给 Claude Code 在 %s 目录下执行（当前权限模式：%s）。", workdir, permMode)
-		case "codex":
-			welcomeText = fmt.Sprintf("这是 Codex 演示线程，消息会交给 Codex 在 %s 目录下执行（当前权限模式：%s）。", workdir, permMode)
-		}
 
 		welcomeMsg := wire.ThreadMessage{
 			ID:              messageID,

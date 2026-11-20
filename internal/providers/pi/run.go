@@ -31,14 +31,12 @@ var errStaleProc = errors.New("pi: resident process is gone")
 
 // launchSpec 是启动 pi 所需、且不用落盘就能算出的信息；key 相同的进程可以跨轮复用。
 type launchSpec struct {
-	binary       string
-	key          string
-	sandbox      harness.Sandbox
-	mcpEnv       string
-	mcpEnabled   bool
-	magpieBridge string
-	magpieEnv    string
-	skills       []string
+	binary     string
+	key        string
+	sandbox    harness.Sandbox
+	mcpEnv     string
+	mcpEnabled bool
+	skills     []string
 	// skillsFull 为 true 时走完整清单模式：参数里加 --no-skills，技能只看 skills 列表。
 	skillsFull bool
 }
@@ -62,9 +60,6 @@ func (h *Harness) planLaunch(turn harness.Turn) launchSpec {
 	}
 	// MCP：有服务时把清单写进环境变量并额外加载桥接扩展，没有服务时两者都不做。
 	spec.mcpEnv, spec.mcpEnabled = mcpServersEnvValue(turn, h.opts.BuiltinMCP, h.opts.ExternalMCP)
-	// Magpie：设置里有端点时才加载账号桥并把端点清单写进环境变量；为空时什么都不做，
-	// pi 用它自己的配置。桥只是追加的扩展，不改变其余参数。
-	spec.magpieBridge, spec.magpieEnv = h.opts.magpieInjection()
 	if h.opts.Skills != nil && turn.WorkDir != "" {
 		raw, full := h.opts.Skills(turn.WorkDir)
 		spec.skillsFull = full
@@ -106,8 +101,6 @@ func launchKey(opts Options, turn harness.Turn, spec launchSpec) string {
 		modelClass(turn.Model),
 		strconv.FormatBool(turn.Effort != ""),
 		spec.mcpEnv,
-		spec.magpieBridge,
-		spec.magpieEnv,
 		opts.Extension,
 		opts.GatePath,
 		strings.Join(opts.Env, "\x01"),
@@ -136,12 +129,6 @@ func (h *Harness) Run(ctx context.Context, turn harness.Turn, emit func(harness.
 		return err
 	}
 	spec := h.planLaunch(turn)
-	// 直连时没有桥注册 provider，线程里残留的注入模型会让 pi 报 Unknown provider；global 接管时
-	// 该 provider 已写进 pi 的 models.json，pi 自己认识，不会走到这里。
-	if spec.magpieEnv == "" && h.opts.InjectedModel != nil && h.opts.InjectedModel(turn.Model) {
-		turn.Model = "default"
-		spec = h.planLaunch(turn)
-	}
 	for attempt := 0; ; attempt++ {
 		p, pooled, reused, err := h.acquire(turn, spec)
 		if err != nil {
@@ -321,7 +308,7 @@ func (h *Harness) startProc(turn harness.Turn, spec launchSpec) (*proc, error) {
 	}
 	cleanups = append(cleanups, cleanupGate)
 
-	args := buildArgs(opts, turn, mcpExtension, spec.magpieBridge, spec.skills, spec.skillsFull)
+	args := buildArgs(opts, turn, mcpExtension, spec.skills, spec.skillsFull)
 
 	// 进程的生命周期不属于任何一轮：用不会取消的 ctx 构造命令，取消一轮靠 abort 请求。
 	var cmd *exec.Cmd
@@ -355,8 +342,6 @@ func (h *Harness) startProc(turn harness.Turn, spec launchSpec) (*proc, error) {
 		extraEnv = append(extraEnv, mcpServersEnv+"="+spec.mcpEnv)
 	}
 	extraEnv = append(extraEnv, GateEnvVar+"="+opts.GatePath)
-	// 桥路径一并注入：vision 子进程要用它重新加载同一个桥，Magpie 路由的模型才找得到。
-	extraEnv = append(extraEnv, magpieEnvPairs(spec.magpieEnv, spec.magpieBridge)...)
 	cmd.Env = withLoopbackNoProxy(withNodeEnvProxy(buildEnv(baseEnv, turn.WorkDir, extraEnv)))
 
 	stdin, err := cmd.StdinPipe()

@@ -485,19 +485,14 @@ func (s *chatState) loadHeaderPersonas(provider, model string, force bool) {
 	hs.personasLoading[key] = true
 	chatHeaderMu.Unlock()
 
+	// 产品只支持 pi，不再从 Magpie 读取人设：直接标记为已加载，菜单保持空列表。
 	go func() {
-		list, err := s.client.MagpiePersonas(context.Background(), provider, model)
 		chatHeaderMu.Lock()
 		delete(hs.personasLoading, key)
-		if err != nil {
-			hs.personasFailures[key]++
-			hs.personasRetryAt[key] = time.Now().Add(headerScriptsRetryDelay(hs.personasFailures[key]))
-		} else {
-			hs.personas[key] = list
-			hs.personasLoaded[key] = true
-			delete(hs.personasFailures, key)
-			delete(hs.personasRetryAt, key)
-		}
+		hs.personas[key] = nil
+		hs.personasLoaded[key] = true
+		delete(hs.personasFailures, key)
+		delete(hs.personasRetryAt, key)
 		chatHeaderMu.Unlock()
 		s.invalidate()
 	}()

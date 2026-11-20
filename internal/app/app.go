@@ -27,20 +27,11 @@ import (
 	"pigo/internal/harness/policy"
 	"pigo/internal/kanban"
 	"pigo/internal/localmem"
-	"pigo/internal/magpiecfg"
 	"pigo/internal/mcp"
 	"pigo/internal/modelsdev"
 	"pigo/internal/nmem"
 	"pigo/internal/projctx"
-	"pigo/internal/providers/acp"
-	"pigo/internal/providers/agy"
-	"pigo/internal/providers/agy/accounts"
-	"pigo/internal/providers/claude"
-	"pigo/internal/providers/codex"
-	"pigo/internal/providers/commandcode"
-	"pigo/internal/providers/copilot"
 	"pigo/internal/providers/loginenv"
-	"pigo/internal/providers/omp"
 	"pigo/internal/providers/pi"
 	"pigo/internal/remote"
 	"pigo/internal/remote/wire"
@@ -51,17 +42,15 @@ import (
 	pigoui "pigo/internal/ui"
 )
 
-var _ agy.Router = (*accounts.Manager)(nil)
-
 // Options 配置 App 启动所需的参数。
 type Options struct {
-	DataDir            string
-	Provider           string
-	WorkDir            string
-	Mode               string
-	ClaudeBin          string
-	CodexBin           string
-	AgyAccountsOptions accounts.Options
+	DataDir string
+	// PiBin 是 pi 可执行文件的路径；为空时用配置里 providers.pi.bin 或 PATH 中的 pi。
+	PiBin string
+	// Provider 是启动时使用的智能体；产品只支持 pi，其他值按 pi 处理。
+	Provider string
+	WorkDir  string
+	Mode     string
 	// OnStartupProgress 接收启动阶段的可量化进度；可为 nil。回调可能来自后台 goroutine。
 	OnStartupProgress func(p StartupProgress)
 }
@@ -79,12 +68,10 @@ const StartupStageCompactDB = "compact_db"
 const backgroundShutdownTimeout = 5 * time.Second
 
 // providerMCP 是注入各 Provider 的内置与外部 MCP 接入方式。
-// 运行时重建 harness 的路径（设置页、自定义端点）复用同一份实例。
+// 运行时重建 harness 的路径（设置页）复用同一份实例。
 type providerMCP struct {
 	Builtin  harness.BuiltinMCP
 	External func(workDir, threadID string) []harness.MCPEndpoint
-	// Blocked 返回仓库内未信任、需强行关闭 MCP 服务的名字（目前仅 codex 使用）。
-	Blocked func(workDir string) []string
 }
 
 // App 封装本地桌面应用的后端核心组件。
@@ -263,75 +250,20 @@ func waitBackground(done <-chan struct{}) {
 	}
 }
 
-// claudeProbeResult 是 claude 登录检测（后台 goroutine）的结果。
-type claudeProbeResult struct {
-	binary      string
-	lookPathErr error
-	authErr     error
-}
-
-var (
-	// claudeProbeProcessEnv 提供当前进程环境（main 已把常用目录补进 PATH），供快路径使用；单测可替换。
-	claudeProbeProcessEnv = os.Environ
-	// claudeProbeLoginEnv 提供登录 Shell 环境（loginenv 首次调用执行登录 Shell 后缓存），单测可替换。
-	claudeProbeLoginEnv = loginenv.Environ
-	// claudeProbeCheck 执行带缓存与并发去重的登录态检测（AuthChecker.Check），单测可替换。
-	claudeProbeCheck = func(ctx context.Context, binary string, env []string) (claude.AuthStatus, bool) {
-		return claude.NewAuthChecker(binary, env).Check(ctx)
+// resolvePiBinary 解析 pi 可执行文件：显式配置优先，其次按 PATH 与常见安装目录查找。
+// 只探测 pi 一个智能体，不做任何其他 CLI 的回退。
+func resolvePiBinary(explicit string) (string, error) {
+	if v := strings.TrimSpace(explicit); v != "" {
+		return v, nil
 	}
-	// claudeProbeReadStatus 执行无缓存的登录态检测（ReadAuthStatus），供登录环境复核使用；单测可替换。
-	claudeProbeReadStatus = claude.ReadAuthStatus
-)
-
-// probeClaudeBinary 检查 claude 二进制是否存在，存在时再判断是否已登录，逻辑与原同步实现一致。
-// claude 可用 = 二进制存在且已登录：本地走 API key / 自定义网关 / Bedrock / Vertex 时
-// 不需要 claude.ai 登录，跳过检测；检测未上报（超时、命令不存在、输出非 JSON）时保持
-// 「二进制存在即可用」的既有行为，且最多只等 AuthProbeBudget。
-//
-// 判断顺序：绝大多数用户已经用 claude.ai 登录，登录凭证在配置目录里、进程环境就能读到，
-// 所以先拿当前进程环境跑一次快路径，命中「已登录」就直接返回，省掉 loginenv.Environ()
-// 首次调用要等登录 Shell（zsh -l -i，约 200ms）的开销。只有「已登录」会提前采纳：
-// 快路径说未登录、未上报或超时，都回到原来的完整逻辑（登录环境 + 再次检测），
-// 因此只在登录 Shell 里才有 API key / 网关令牌 / Bedrock / Vertex 变量的用户，判断结果与原来一致。
-// 已知边界：在 .zshrc 里设置的 CLAUDE_CONFIG_DIR 只在登录环境可见，快路径可能读到另一个配置目录。
-func probeClaudeBinary(claudeBin string) (lookPathErr, authErr error) {
-	if claudeBin, lookPathErr = loginenv.LookPath(claudeBin); lookPathErr != nil {
-		return lookPathErr, nil
+	path, err := loginenv.LookPath(pi.DefaultBinary)
+	if err != nil {
+		return pi.DefaultBinary, err
 	}
-	if claudeProbeFastPathLoggedIn(claudeBin) {
-		startuptrace.Mark("claude auth fast path")
-		return nil, nil
+	if abs, absErr := filepath.Abs(path); absErr == nil {
+		return abs, nil
 	}
-	startuptrace.Mark("claude auth login-env path")
-	// 检测子进程使用与真正启动 CLI 相同的登录环境（loginenv 首次调用执行登录 Shell 后缓存）；
-	// 配了 API key / 网关令牌 / Bedrock / Vertex 时本地不需要 claude.ai 登录，跳过检测。
-	claudeEnv := claudeProbeLoginEnv()
-	if claude.UsesThirdPartyAPI(claudeEnv) {
-		return nil, nil
-	}
-	// AuthProbeBudget 从真正开始检测时计时，与原来的同步实现一致。
-	authCtx, authCancel := context.WithTimeout(context.Background(), claude.AuthProbeBudget)
-	defer authCancel()
-	// AuthChecker.Check 的结果按 binary + CLAUDE_CONFIG_DIR 缓存 60 秒，快路径已用进程环境写过同一个键，
-	// 这里再走 Check 只会命中缓存、拿不到登录环境的结论，改用无缓存的 ReadAuthStatus 重新检测。
-	if status, known := claudeProbeReadStatus(authCtx, claudeBin, claudeEnv); known && !status.LoggedIn {
-		authErr = claude.ErrNotLoggedIn
-	}
-	return nil, authErr
-}
-
-// claudeProbeFastPathLoggedIn 报告进程环境是否足以判定 claude 可用：
-// 进程环境配了 API key / 网关令牌 / Bedrock / Vertex 时本地不需要 claude.ai 登录；
-// 否则在 AuthProbeBudget 内查一次登录态，只有「已上报且已登录」才算命中。
-func claudeProbeFastPathLoggedIn(claudeBin string) bool {
-	env := claudeProbeProcessEnv()
-	if claude.UsesThirdPartyAPI(env) {
-		return true
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), claude.AuthProbeBudget)
-	defer cancel()
-	status, known := claudeProbeCheck(ctx, claudeBin, env)
-	return known && status.LoggedIn
+	return path, nil
 }
 
 // Open 初始化数据库、StreamHub、MemoryBackend 并按配置装配 Provider 和种子数据。
@@ -376,7 +308,7 @@ func Open(opts Options) (*App, error) {
 		return nil, fmt.Errorf("apply pending restore: %w", err)
 	}
 
-	// 配置在打开数据库之前先读：claude 二进制路径要尽早确定，登录检测才能和后面的
+	// 配置在打开数据库之前先读：pi 的二进制路径要尽早确定，设置页检测才能和后面的
 	// 数据库打开、swarm 恢复等启动步骤并行；此处还没有需要清理的资源，读配置失败直接返回。
 	cfg, err := config.Load(opts.DataDir)
 	if err != nil {
@@ -385,32 +317,14 @@ func Open(opts Options) (*App, error) {
 	config.ApplyEnv(&cfg, os.LookupEnv)
 	loginenv.SetCommandShell(cfg.Workbench.CommandShell)
 
-	var claudeBin string
-	var claudeProbe chan claudeProbeResult
+	// 启动时只解析 pi 一个智能体的二进制，不再探测其他 CLI；memory 模式不碰本机安装。
+	piBin := ""
 	if opts.Provider != "memory" {
-		claudeBin = opts.ClaudeBin
-		if claudeBin == "" {
-			claudeBin = cfg.Providers.Claude.Bin
+		var piBinErr error
+		piBin, piBinErr = resolvePiBinary(opts.PiBin)
+		if piBinErr != nil {
+			log.Printf("warning: pi binary %q not found in PATH: %v; 可在设置中配置 CLI 路径或安装后重启", piBin, piBinErr)
 		}
-		if claudeBin == "" {
-			claudeBin = "claude"
-		}
-		// 检测整体丢到后台，与后续启动并行，结果在原处等待。通道缓冲为 1：Open 在等待前
-		// 因错误提前返回时 goroutine 仍能写完退出，不会泄漏。goroutine 只读入参、只写通道。
-		claudeProbe = make(chan claudeProbeResult, 1)
-		go func() {
-			resolved, resolveErr := loginenv.LookPath(claudeBin)
-			if resolveErr == nil {
-				resolved, resolveErr = filepath.Abs(resolved)
-			}
-			if resolveErr != nil {
-				claudeProbe <- claudeProbeResult{lookPathErr: resolveErr}
-				return
-			}
-			lookPathErr, authErr := probeClaudeBinary(resolved)
-			startuptrace.Mark("claude auth probe finished (bg)")
-			claudeProbe <- claudeProbeResult{lookPathErr: lookPathErr, authErr: authErr, binary: resolved}
-		}()
 	}
 
 	dbPath := filepath.Join(opts.DataDir, "pigo.db")
@@ -940,16 +854,8 @@ func Open(opts Options) (*App, error) {
 		}
 		return mcpRouter.Endpoints(projectDir, workDir, disabled)
 	}
-	// 仓库内未信任的服务仍可能被 codex 从工作目录配置拉起，需要在线程配置里强行关闭。
-	blockedMCP := func(workDir string) []string {
-		projectDir := workDir
-		if project, err := mcpSrv.ProjectForWorkDir(context.Background(), workDir); err == nil {
-			projectDir = project.Path
-		}
-		return mcpRouter.UntrustedServerNames(projectDir, "codex")
-	}
 	// 与启动时的 Provider 构造、运行时重建共用同一份 MCP 注入配置。
-	mcpInjection := providerMCP{Builtin: builtinMCP, External: externalMCP, Blocked: blockedMCP}
+	mcpInjection := providerMCP{Builtin: builtinMCP, External: externalMCP}
 
 	var permMode harness.PermissionMode
 	if opts.Mode == "" {
@@ -963,21 +869,6 @@ func Open(opts Options) (*App, error) {
 		}
 	}
 
-	if err := migrateLegacyMagpieEndpoints(opts.DataDir, &cfg, config.NewSecretStore("pigo")); err != nil {
-		log.Printf("failed to migrate legacy magpie endpoints: %v", err)
-	}
-	if err := migrateMagpieRoutingV1(opts.DataDir, &cfg); err != nil {
-		log.Printf("failed to migrate magpie routing: %v", err)
-	}
-	// 掉电可能把被接管的配置文件写成整份 0x00：长度在、数据没落盘。codex 这类
-	// agent 会因此直接起不来，启动时按 applied 记录补回 mcode 管理的字段。
-	if repaired, err := magpiecfg.RepairZeroed(opts.DataDir); err != nil {
-		log.Printf("failed to repair zeroed agent config: %v", err)
-	} else {
-		for _, path := range repaired {
-			log.Printf("repaired zeroed agent config %s", path)
-		}
-	}
 	if err := migrateLegacySwarmProfiles(opts.DataDir, &cfg); err != nil {
 		log.Printf("failed to migrate legacy swarm profiles: %v", err)
 	}
@@ -1109,45 +1000,9 @@ func Open(opts Options) (*App, error) {
 		return RegenerateTitle(ctx, backend, opts.DataDir, threadID)
 	}
 	var primaryHarness harness.Harness
-	var otherHarness harness.Harness
-	var agyAccountsMgr *accounts.Manager
-	var agyHarness harness.Harness
 
+	// 产品只支持 pi：非 memory 模式下注册唯一的 pi harness。
 	if opts.Provider != "memory" {
-		codexBin := opts.CodexBin
-		if codexBin == "" {
-			codexBin = cfg.Providers.Codex.Bin
-		}
-		if codexBin == "" {
-			codexBin = "codex"
-		}
-		resolvedCodex, codexErr := loginenv.LookPath(codexBin)
-		if codexErr == nil {
-			resolvedCodex, codexErr = filepath.Abs(resolvedCodex)
-			if codexErr == nil {
-				codexBin = resolvedCodex
-			}
-		}
-
-		probe := <-claudeProbe
-		claudeErr, claudeAuthErr := probe.lookPathErr, probe.authErr
-		if probe.binary != "" {
-			claudeBin = probe.binary
-		}
-		startuptrace.Mark("claude auth probed")
-		claudeAvailable := claudeErr == nil && claudeAuthErr == nil
-
-		// provider CLI 缺失或未登录时不再阻止启动：记一条警告后继续，界面里可以在设置中配置 CLI 路径或安装后重启。
-		if opts.Provider == "claude" && claudeErr != nil {
-			log.Printf("warning: claude binary %q not found in PATH: %v; MCode 将继续启动，可在设置中配置 CLI 路径或安装后重启", claudeBin, claudeErr)
-		}
-		if opts.Provider == "claude" && claudeAuthErr != nil {
-			log.Printf("warning: %v; MCode 将继续启动，可在设置中配置 CLI 路径或安装后重启", claudeAuthErr)
-		}
-		if opts.Provider == "codex" && codexErr != nil {
-			log.Printf("warning: codex binary %q not found in PATH: %v; MCode 将继续启动，可在设置中配置 CLI 路径或安装后重启", codexBin, codexErr)
-		}
-
 		fi, err := os.Stat(absWorkDir)
 		if err != nil {
 			cleanup()
@@ -1158,75 +1013,8 @@ func Open(opts Options) (*App, error) {
 			return nil, fmt.Errorf("workdir %q is not a directory", absWorkDir)
 		}
 
-		if claudeAvailable || codexErr == nil {
-			if opts.Provider == "codex" {
-				if codexErr == nil {
-					primaryHarness = codex.New(codex.Options{
-						MagpieRoutes: codexMagpieRoutes,
-						Binary:       codexBin,
-						BuiltinMCP:   builtinMCP,
-						ExternalMCP:  externalMCP,
-						BlockedMCP:   blockedMCP,
-					})
-				}
-				if claudeAvailable {
-					// 线程空闲期间下一轮复用同一个 claude 进程，省掉冷启动（时长见 providers.claude.residentIdleMinutes）。
-					otherHarness = claude.New(claude.WithResident(claude.Options{
-						Binary:       claudeBin,
-						BuiltinMCP:   builtinMCP,
-						ExternalMCP:  externalMCP,
-						MagpieRoutes: claudeMagpieRoutes,
-					}, cfg.Providers.Claude))
-				}
-			} else {
-				if claudeAvailable {
-					// 线程空闲期间下一轮复用同一个 claude 进程，省掉冷启动（时长见 providers.claude.residentIdleMinutes）。
-					primaryHarness = claude.New(claude.WithResident(claude.Options{
-						Binary:       claudeBin,
-						BuiltinMCP:   builtinMCP,
-						ExternalMCP:  externalMCP,
-						MagpieRoutes: claudeMagpieRoutes,
-					}, cfg.Providers.Claude))
-					if codexErr == nil {
-						otherHarness = codex.New(codex.Options{
-							MagpieRoutes: codexMagpieRoutes,
-							Binary:       codexBin,
-							BuiltinMCP:   builtinMCP,
-							ExternalMCP:  externalMCP,
-							BlockedMCP:   blockedMCP,
-						})
-					}
-				} else if codexErr == nil {
-					primaryHarness = codex.New(codex.Options{
-						MagpieRoutes: codexMagpieRoutes,
-						Binary:       codexBin,
-						BuiltinMCP:   builtinMCP,
-						ExternalMCP:  externalMCP,
-						BlockedMCP:   blockedMCP,
-					})
-				}
-			}
-
-			if primaryHarness != nil {
-				backend.SetHarness(primaryHarness, absWorkDir, permMode)
-			}
-			if otherHarness != nil {
-				backend.RegisterHarness(otherHarness)
-			}
-		}
-
-		agyAccountsMgr, agyHarness = registerExtraProviders(backend, cfg, opts.DataDir, opts.AgyAccountsOptions, mcpInjection)
-		startuptrace.Mark("extra providers registered")
-
-		// 用户显式选择 agy 时把它设为默认 provider（含工作目录与权限模式），新线程默认走 agy；
-		// agy 未注册（providers.agy.enabled=false）时只记警告，不阻止启动。
-		if opts.Provider == "agy" {
-			if agyHarness != nil {
-				backend.SetHarness(agyHarness, absWorkDir, permMode)
-			} else {
-				log.Printf("warning: provider agy is not available (providers.agy.enabled=%v); MCode 将继续启动，可在设置中配置 CLI 路径或安装后重启", cfg.Providers.Agy.Enabled)
-			}
-		}
+		primaryHarness = buildPiHarness(cfg, piBin, mcpInjection)
+		backend.SetHarness(primaryHarness, absWorkDir, permMode)
 	}
 
 	autoSvc = automation.New(automation.Options{
@@ -1306,13 +1094,8 @@ func Open(opts Options) (*App, error) {
 		backend.AddProject(project)
 
 		demoProvider := "memory"
-		switch opts.Provider {
-		case "claude":
-			demoProvider = "claude"
-		case "codex":
-			demoProvider = "codex"
-		case "agy":
-			demoProvider = "agy"
+		if opts.Provider != "memory" {
+			demoProvider = "pi"
 		}
 
 		kindText := "text"
@@ -1338,13 +1121,8 @@ func Open(opts Options) (*App, error) {
 		}
 
 		welcomeText := "这是 MCode 内存后端的演示线程，发一条消息试试流式回复"
-		switch opts.Provider {
-		case "claude":
-			welcomeText = fmt.Sprintf("这是 Claude Code 演示线程，消息会交给 Claude Code 在 %s 目录下执行（当前权限模式：%s）。", absWorkDir, permMode)
-		case "codex":
-			welcomeText = fmt.Sprintf("这是 Codex 演示线程，消息会交给 Codex 在 %s 目录下执行（当前权限模式：%s）。", absWorkDir, permMode)
-		case "agy":
-			welcomeText = fmt.Sprintf("这是 Antigravity（agy）演示线程，消息会交给 agy 在 %s 目录下执行（当前权限模式：%s）。", absWorkDir, permMode)
+		if opts.Provider != "memory" {
+			welcomeText = fmt.Sprintf("这是 Pi 演示线程，消息会交给 Pi 在 %s 目录下执行（当前权限模式：%s）。", absWorkDir, permMode)
 		}
 
 		welcomeMsg := wire.ThreadMessage{
@@ -1421,52 +1199,6 @@ func Open(opts Options) (*App, error) {
 		client.SetGit(gitRunner)
 	}
 	client.SetProviderMCP(mcpInjection)
-	// pi 的 Magpie 注入按最新配置生成：这里只记录数据目录与凭据存储，
-	// 端点与勾选模型在每次 pi 启动、取模型目录时重新读取，设置改完下一次就生效。
-	// 取目录的注入源无条件设上（不限于启动时已启用 pi）：运行期在设置里启用 pi 时，
-	// 取到的模型目录也能直接带上这些 Magpie 模型，不用重启。
-	setPiMagpieRuntime(opts.DataDir, secrets)
-	remote.SetPiMagpieInjection(piMagpieInjection)
-	remote.SetPiStaleModel(piStaleModel)
-	// claude 的 Magpie 模型由运行时按前缀路由，模型目录同样按最新配置追加这些带前缀的行。
-	remote.SetMagpieCatalog(magpieCatalogRows)
-	// Codex 额度来源由 Codex 自己的配置决定（直连或 Magpie）：远程端用同一个读取器，
-	// 才能与桌面端共享二进制、会话工作目录与 CODEX_HOME，避免两边来源判定不一致。
-	remote.SetCodexQuotaReader(client.codexQuotaLimits)
-	// web 端额度条：pi 线程的模型 ID 第一段是 Magpie 端点 provider id，端点与 key 在本层，
-	// 所以额度的读取（含在用卡片标记）在这里注入，与桌面端 ProviderQuota 走同一条路。
-	remote.SetPiQuotaReader(func(ctx context.Context, providerID string) (remote.PiQuotaSource, bool) {
-		reading, err := client.piMagpieQuotaReadingFor(ctx, providerID)
-		if err != nil || !reading.Found || len(reading.Windows) == 0 {
-			return remote.PiQuotaSource{}, false
-		}
-		windows := make([]remote.PiQuotaWindow, 0, len(reading.Windows))
-		for _, w := range reading.Windows {
-			windows = append(windows, remote.PiQuotaWindow{
-				Account:     w.Account,
-				ID:          w.ID,
-				Label:       w.Label,
-				Period:      w.Period,
-				UsedPercent: w.UsedPercent,
-				ResetsAt:    w.ResetsAt,
-				Active:      w.Active,
-				Plan:        w.Plan,
-				Display:     w.Display,
-				Text:        w.Text,
-				Unlimited:   w.Unlimited,
-				Balance:     w.Balance,
-				Unit:        w.Unit,
-				Disabled:    w.Disabled,
-				Source:      w.Source,
-				ReadAt:      w.ReadAt,
-			})
-		}
-		return remote.PiQuotaSource{Name: reading.Name, Windows: windows}, true
-	})
-	// 人设切换：每轮运行前按线程的 provider/model 读本机 magpie 的 persona-rules 人设，
-	// 在 prompt 最前面加 [[persona:ID]]，由插件注入对应人设正文。非 Magpie 线程返回空串，
-	// 不加标签；和 Magpie 注入一样每次重新读配置，设置改完下一轮就生效。
-	backend.SetPersonaTagResolver(client.personaTag)
 	if cfg.Remote.Enabled {
 		if err := rs.Start(cfg.Remote.Listen, cfg.Remote.ExtraHosts); err != nil {
 			log.Printf("failed to start remote service: %v", err)
@@ -1499,24 +1231,6 @@ func Open(opts Options) (*App, error) {
 	}()
 
 	client.SetMCPOAuth(oauthMgr)
-	client.SetAgyAccounts(agyAccountsMgr)
-	backend.SetAgyAccounts(agyAccountsMgr)
-	// 额度弹窗靠线程上落盘的 provider 会话 ID 找当前会话绑定的 agy 账号：
-	// 线程还没跑过一轮（SessionID 为空）或尚未绑定时，弹窗退回新会话的目标账号。
-	client.SetAgySessionLookup(func(ctx context.Context, threadID string) string {
-		th, err := dbStore.GetThread(ctx, threadID)
-		if err != nil {
-			return ""
-		}
-		return th.SessionID
-	})
-	client.SetAgyAccountLookup(func(ctx context.Context, threadID string) string {
-		th, err := dbStore.GetThread(ctx, threadID)
-		if err != nil {
-			return ""
-		}
-		return th.Account
-	})
 	if swarmMgr != nil {
 		swarmMgr.Start()
 		if swarmRestored {
@@ -1558,12 +1272,6 @@ func Open(opts Options) (*App, error) {
 	appInstanceMu.Unlock()
 	migrateOwned = false
 	modelsOwned = false
-	if agyAccountsMgr != nil {
-		ctx, cancel := context.WithCancel(context.Background())
-		appInstance.quotaCancel = cancel
-		appInstance.quotaDone = agyAccountsMgr.StartQuotaPoller(ctx)
-	}
-
 	// 总管接线：待处理事件服务与 MCP 服务都已就绪，钩子直接引用 App 的通知方法，
 	// 所以放在 App 实例构造之后；总管自己的会话随后被排除在待处理事件之外。
 	wireFrontdesk(appInstance, opts.DataDir)
@@ -1654,31 +1362,22 @@ func getAppDataDir() string {
 	return os.Getenv("PIGO_DATA")
 }
 
-// gateExtensions 缓存启动时写出的门禁扩展。omp 与 pi 都只在加载了门禁扩展（`-e`）
+// gateExtensions 缓存启动时写出的 pi 门禁扩展。pi 只在加载了门禁扩展（`-e`）
 // 时才把工具调用以门禁形式回到适配器审批，所以启动适配器时必须带上它。
 var gateExtensions struct {
 	once sync.Once
-	omp  gateExtension
 	pi   gateExtension
 }
 
-// loadGateExtensions 把内嵌的门禁扩展写到临时目录，返回 omp 与 pi 各自的安装结果。
-// 一个进程一份临时目录；写不出来时把错误留在结果里，调用方必须据此拒绝启动对应 Provider——
-// 没有门禁的 omp 会以 `--approval-mode yolo` 裸跑，界面上的只读/受监督档位等于全放行。
-func loadGateExtensions() (ompExt, piExt gateExtension) {
+// loadGateExtension 把内嵌的 pi 门禁扩展写到临时目录并返回安装结果。
+// 一个进程一份临时目录；写不出来时把错误留在结果里，调用方据此跳过 pi。
+func loadGateExtension() gateExtension {
 	gateExtensions.once.Do(func() {
 		dir, err := os.MkdirTemp("", "mcode-gates-")
 		if err != nil {
 			log.Printf("failed to create gate extension directory: %v", err)
-			gateExtensions.omp.err = err
 			gateExtensions.pi.err = err
 			return
-		}
-		if path, err := omp.InstallGate(filepath.Join(dir, "omp")); err != nil {
-			log.Printf("failed to install omp gate extension: %v", err)
-			gateExtensions.omp.err = err
-		} else {
-			gateExtensions.omp.path = path
 		}
 		if path, err := pi.InstallGate(filepath.Join(dir, "pi")); err != nil {
 			log.Printf("failed to install pi gate extension: %v", err)
@@ -1687,7 +1386,7 @@ func loadGateExtensions() (ompExt, piExt gateExtension) {
 			gateExtensions.pi.path = path
 		}
 	})
-	return gateExtensions.omp, gateExtensions.pi
+	return gateExtensions.pi
 }
 
 // piSkillFallbackLogOnce 保证「退回 pi 原生技能发现」的日志每个进程只打印一次。
@@ -1760,7 +1459,7 @@ func piSkillManifest(workDir string) ([]string, bool) {
 	}
 	for _, sk := range skills {
 		// 只取 pi 会发现的来源：~/.agents/skills 与项目 .agents/skills 在 agentconf
-		// 里记在 codex 名下，所以按路径落在哪个来源目录下来认，不看 Agent 字段。
+		// 里按技能来源目录登记，所以按路径落在哪个来源目录下来认。
 		skillDir := sk.Path
 		if filepath.Base(skillDir) == "SKILL.md" {
 			skillDir = filepath.Dir(skillDir)
@@ -1819,12 +1518,12 @@ type piSkillRoot struct {
 func piSkillRoots(home, agentDir, workDir string) []piSkillRoot {
 	roots := []piSkillRoot{
 		{path: filepath.Join(agentDir, "skills"), rootFiles: true, agent: "pi", scope: "global"},
-		{path: filepath.Join(home, ".agents", "skills"), agent: "codex", scope: "global"},
+		{path: filepath.Join(home, ".agents", "skills"), agent: "pi", scope: "global"},
 		{path: filepath.Join(workDir, ".pi", "skills"), rootFiles: true, agent: "pi", scope: "project"},
-		{path: filepath.Join(workDir, ".agents", "skills"), agent: "codex", scope: "project"},
+		{path: filepath.Join(workDir, ".agents", "skills"), agent: "pi", scope: "project"},
 	}
 	for _, dir := range piAncestorAgentsSkillDirs(workDir, home) {
-		roots = append(roots, piSkillRoot{path: dir, agent: "codex", scope: "project"})
+		roots = append(roots, piSkillRoot{path: dir, agent: "pi", scope: "project"})
 	}
 	return roots
 }
@@ -1988,200 +1687,27 @@ func piSettingsDeclareSkills(agentDir, workDir string) bool {
 	return false
 }
 
-// buildProviderHarness 按配置构造单个额外 Provider 的 harness；未启用或 ID 未知时返回 false。
-// 覆盖 CLI 家族（copilot/pi/omp/commandcode）与 OpenAI 兼容预设（deepseek/zai/meta/magpie1..4）；
-// ACP Agent 不在此处构造（由 registerExtraProviders 的 ACP 循环负责）。
-// omp 不接 MCP。
-func buildProviderHarness(cfg config.Config, secrets config.SecretStore, id string, mcpInjection providerMCP) (harness.Harness, bool) {
-	switch id {
-	case "openai":
-		if !cfg.Providers.OpenAI.Enabled {
-			return nil, false
-		}
-		return newSourceEngineHarness("openai", cfg, secrets, mcodeRuntimeDataDir(), mcpInjection), true
-	case "copilot":
-		if !cfg.Providers.Copilot.Enabled {
-			return nil, false
-		}
-		bin := cfg.Providers.Copilot.Bin
-		if bin == "" {
-			bin = copilot.DefaultBinary()
-		}
-		return copilot.New(copilot.Options{Binary: bin, BuiltinMCP: mcpInjection.Builtin, ExternalMCP: mcpInjection.External}), true
-	case "pi":
-		if !cfg.Providers.Pi.Enabled {
-			return nil, false
-		}
-		bin := cfg.Providers.Pi.Bin
-		if bin == "" {
-			bin = pi.DefaultBinary
-		}
-		_, piGate := loadGateExtensions()
-		// Magpie 注入只在设置里有勾选模型的 Magpie 端点时生效（MagpieEnv 返回空串即不注入）。
-		return pi.New(pi.Options{
-			Binary:         bin,
-			Extension:      piGate.path,
-			MagpieBridge:   installPiMagpieBridge(),
-			MagpieEnv:      currentPiMagpieEnv,
-			InjectedModel:  piUnregisteredModel,
-			OnMagpieMember: recordPiMagpieMember,
-			BuiltinMCP:     mcpInjection.Builtin,
-			ExternalMCP:    mcpInjection.External,
-			Skills:         piSkillManifest,
-			// 线程空闲十分钟内下一轮复用同一个 pi 进程，省掉 Node 冷启动。
-			IdleTTL: 10 * time.Minute,
-			// 设置里开启长缓存或填了视觉模型时，经环境变量交给 pi 子进程。
-			Env: piTuningEnv(cfg.Providers.Pi),
-		}), true
-	case "omp":
-		if !cfg.Providers.Omp.Enabled {
-			return nil, false
-		}
-		bin := cfg.Providers.Omp.Bin
-		if bin == "" {
-			bin = omp.DefaultBinary
-		}
-		ompGate, _ := loadGateExtensions()
-		if ompGate.err != nil {
-			// 门禁装不上就不注册 omp：带空扩展启动等于以 yolo 放行全部工具，
-			// 界面却仍显示只读/受监督。宁可让这个 Provider 不可用。
-			log.Printf("omp 门禁扩展安装失败，已跳过 omp Provider：%v", ompGate.err)
-			return nil, false
-		}
-		return omp.New(omp.Options{Binary: bin, Extension: ompGate.path}), true
-	case "commandcode":
-		if !cfg.Providers.CommandCode.Enabled {
-			return nil, false
-		}
-		bin := cfg.Providers.CommandCode.Bin
-		if bin == "" {
-			bin = commandcode.DefaultBinary
-			if resolved, err := commandcode.ResolveBinary(); err == nil {
-				bin = resolved
-			}
-		}
-		return commandcode.New(commandcode.Options{Binary: bin, BuiltinMCP: mcpInjection.Builtin, ExternalMCP: mcpInjection.External}), true
+// buildPiHarness 构造唯一的 pi harness。bin 为已解析的可执行文件路径，
+// 为空时退回配置或默认命令名。
+func buildPiHarness(cfg config.Config, bin string, mcpInjection providerMCP) harness.Harness {
+	if strings.TrimSpace(bin) == "" {
+		bin = strings.TrimSpace(cfg.Providers.Pi.Bin)
 	}
-
-	pc, ok := cfg.Providers.Presets[id]
-	if !ok || !pc.Enabled {
-		return nil, false
+	if bin == "" {
+		bin = pi.DefaultBinary
 	}
-	_, ok = apisource.PresetByID(id)
-	if !ok {
-		return nil, false
-	}
-	return newSourceEngineHarness(harness.Kind(id), cfg, secrets, mcodeRuntimeDataDir(), mcpInjection), true
-}
-
-// buildExtraHarnesses 按配置构造除 ACP 与 agy 之外的全部额外 Provider harness 列表。
-// 顺序固定：copilot、pi、omp、commandcode，然后是 deepseek、zai、meta；
-// Magpie 现由自定义端点注册。
-func buildExtraHarnesses(cfg config.Config, secrets config.SecretStore, mcpInjection providerMCP) []harness.Harness {
-	ids := []string{"copilot", "pi", "omp", "commandcode", "deepseek", "zai", "meta"}
-
-	var res []harness.Harness
-	for _, id := range ids {
-		if h, ok := buildProviderHarness(cfg, secrets, id, mcpInjection); ok {
-			res = append(res, h)
-		}
-	}
-	return res
-}
-
-// registerExtraProviders 注册 ACP 体系的各个 Agent、OpenAI 以及 Agy Provider。
-// 返回 agy 的账号管理器与 harness（未启用或初始化失败时为 nil），供调用方按需把 agy 设为默认 provider。
-func registerExtraProviders(backend *remote.MemoryBackend, cfg config.Config, dataDir string, agyOpts accounts.Options, mcpInjection providerMCP) (*accounts.Manager, harness.Harness) {
-	setAppDataDir(dataDir)
-	secrets := config.NewSecretStore("pigo")
-
-	for _, a := range acp.Agents() {
-		pCfg, ok := cfg.Providers.ACP[string(a)]
-		if ok && !pCfg.Enabled {
-			continue
-		}
-		bin := pCfg.Bin
-		if bin == "" {
-			bin = acp.DefaultBinary(a)
-		}
-		opts := acp.Options{
-			Agent:       a,
-			Binary:      bin,
-			BuiltinMCP:  mcpInjection.Builtin,
-			ExternalMCP: mcpInjection.External,
-		}
-		if a == acp.AgentDroid {
-			// droid 认证：配置为空视为 browser（沿用 Droid 自带登录）；
-			// apiKey 模式注入 keyring 中的 droid.apiKey，browser 模式移除 FACTORY_API_KEY。
-			mode := acp.DroidAuthWeb
-			if strings.EqualFold(strings.TrimSpace(pCfg.Auth), string(acp.DroidAuthAPIKey)) {
-				mode = acp.DroidAuthAPIKey
-			}
-			opts.DroidAuth = mode
-			opts.DroidAPIKey = func() string {
-				v, _ := secrets.Get(droidAPIKeyAccount)
-				return v
-			}
-		}
-		backend.RegisterHarness(acp.New(opts))
-	}
-
-	if h, ok := buildProviderHarness(cfg, secrets, "openai", mcpInjection); ok {
-		backend.RegisterHarness(h)
-	}
-
-	for _, h := range buildExtraHarnesses(cfg, secrets, mcpInjection) {
-		backend.RegisterHarness(h)
-	}
-	// Anthropic 来源没有开关：凭据可用（含 ANTHROPIC_API_KEY）时注册。
-	if _, ok := currentAnthropicSource(cfg, secrets); ok {
-		backend.RegisterHarness(newAnthropicEngineHarness(cfg, secrets, dataDir, mcpInjection))
-	}
-	registerMcodeTextGenerator(cfg, secrets)
-
-	for _, ep := range cfg.Providers.Custom {
-		if ep.Enabled {
-			backend.RegisterHarness(newCustomEndpointHarness(ep, secrets, dataDir, mcpInjection))
-		}
-	}
-
-	var agyMgr *accounts.Manager
-	var agyHarness harness.Harness
-	if cfg.Providers.Agy.Enabled {
-		agyOpts.DataDir = dataDir
-		mgr, err := accounts.NewManager(agyOpts)
-		if err != nil {
-			log.Printf("failed to initialize agy accounts manager: %v", err)
-		} else {
-			agyMgr = mgr
-		}
-
-		bin := cfg.Providers.Agy.Bin
-		if bin == "" {
-			bin = agy.DefaultBinary
-		}
-
-		var r agy.Router
-		var modelsEnv func() ([]string, []string, error)
-		if agyMgr != nil {
-			r = agyMgr
-			modelsEnv = agyMgr.ModelsEnv
-		}
-
-		agyHarness = agy.New(agy.Options{
-			Channel:     agyChannelReader(dataDir),
-			Binary:      bin,
-			Router:      r,
-			ModelsEnv:   modelsEnv,
-			BuiltinMCP:  mcpInjection.Builtin,
-			ExternalMCP: mcpInjection.External,
-		})
-		backend.RegisterHarness(agyHarness)
-	}
-
-	// 兼容旧线程，最后注册以免覆盖其他来源的默认顺序。
-	backend.RegisterHarness(buildMcodeHarness(cfg, secrets, dataDir, mcpInjection))
-	return agyMgr, agyHarness
+	piGate := loadGateExtension()
+	return pi.New(pi.Options{
+		Binary:      bin,
+		Extension:   piGate.path,
+		BuiltinMCP:  mcpInjection.Builtin,
+		ExternalMCP: mcpInjection.External,
+		Skills:      piSkillManifest,
+		// 线程空闲十分钟内下一轮复用同一个 pi 进程，省掉 Node 冷启动。
+		IdleTTL: 10 * time.Minute,
+		// 设置里开启长缓存或填了视觉模型时，经环境变量交给 pi 子进程。
+		Env: piTuningEnv(cfg.Providers.Pi),
+	})
 }
 
 // stewardTaskDefaults 读取总管下发任务的模型设置：选了仍存在的编排配对时按配对两侧模型下发并开启编排，
