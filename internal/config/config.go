@@ -270,9 +270,15 @@ func NormalizeQuickReplies(items []QuickReply) []QuickReply {
 }
 
 // ModelPin 表示模型选择器中的固定模型。
+// Custom 为真时其余可选字段描述用户手工添加的自定义模型；这类模型不在
+// models.dev 快照里，只把 provider/model_id 交给 pi，由 pi 侧认证与模型目录决定能否调用。
 type ModelPin struct {
-	Provider string `json:"provider"`
-	ModelID  string `json:"model_id"`
+	Provider     string `json:"provider"`
+	ModelID      string `json:"model_id"`
+	Custom       bool   `json:"custom,omitempty"`        // 是否为自定义模型
+	DisplayName  string `json:"display_name,omitempty"`  // 自定义模型的显示名，空则用模型 ID
+	ContextLimit int64  `json:"context_limit,omitempty"` // 自定义模型的上下文上限，0 表示未知
+	Reasoning    bool   `json:"reasoning,omitempty"`     // 自定义模型是否支持推理
 }
 
 // Key 返回模型标识符 provider/model_id。

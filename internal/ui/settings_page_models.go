@@ -76,6 +76,8 @@ type modelsPageState struct {
 	loadCatalogOnly bool
 	// probe 保存「测试模型」的后台结果；后台只写它，UI 只读快照。
 	probe *modelsProbeState
+	// customModelDialog 保存「添加/编辑自定义模型」弹窗的表单状态。
+	customModelDialog customModelDialogState
 }
 
 // modelsPageStateHook 在每帧渲染时把页面状态交给测试观察，正式运行始终为 nil。
@@ -445,6 +447,9 @@ func filterProvidersByEnabled(providers []ProviderInfo, enabled map[string]bool)
 }
 
 func resolveModelName(providers []ProviderInfo, pin ModelPin) string {
+	if pin.Custom {
+		return customModelDisplayName(pin)
+	}
 	for _, p := range providers {
 		if p.ID == pin.Provider {
 			for _, m := range p.Models {
@@ -462,6 +467,10 @@ func resolveModelName(providers []ProviderInfo, pin ModelPin) string {
 
 // pinPickerProviders 返回只包含该固定模型所属 provider 的目录（推理强度卡片只针对该模型）。
 func pinPickerProviders(providers []ProviderInfo, pin ModelPin) []ProviderInfo {
+	// 自定义模型不在目录里，合成一个只含它的 provider 供推理强度卡片使用。
+	if pin.Custom {
+		return []ProviderInfo{customModelProvider(pin)}
+	}
 	if prov, ok := findProviderInfo(providers, pin.Provider); ok {
 		return []ProviderInfo{prov}
 	}
@@ -470,6 +479,14 @@ func pinPickerProviders(providers []ProviderInfo, pin ModelPin) []ProviderInfo {
 
 func modelPinSummary(providers []ProviderInfo, pin ModelPin, pref ModelPreference) string {
 	parts := []string{modelPinAgentName(providers, pin)}
+	if pin.Custom {
+		if label := customContextLimitLabel(pin.ContextLimit); label != "" {
+			parts = append(parts, label+" 上下文")
+		}
+		if pin.Reasoning {
+			parts = append(parts, "支持推理")
+		}
+	}
 	if pref.Effort != nil && *pref.Effort != "" {
 		parts = append(parts, "推理强度 "+effortLabel(*pref.Effort))
 	}
@@ -565,6 +582,7 @@ var pageModels = settingsPage{
 		{ID: "sec-models-pinned", Title: "收藏模型", Rows: []setting{
 			{ID: "row-models-pinned", Aliases: []string{"收藏", "模型", "model", "pinned"}, Control: customFullWidth(renderPinnedModels)},
 			{ID: "row-models-add", Aliases: []string{"添加收藏", "添加模型", "add model"}, Control: custom(renderAddModelPin)},
+			{ID: "row-models-add-custom", Aliases: []string{"自定义模型", "添加自定义模型", "custom model"}, Control: custom(renderAddCustomModel)},
 		}},
 		{ID: "sec-providers", Title: "供应商", Rows: []setting{
 			{ID: "row-providers-list", Aliases: []string{"供应商", "provider", "模型"}, Control: customFullWidth(func(c *ui.Context, st *SettingsState) {
@@ -631,9 +649,31 @@ func renderAddModelPin(c *ui.Context, st *SettingsState) {
 	}, modelPickerCustom{})
 }
 
+// renderAddCustomModel 渲染「添加自定义模型」入口：填写 ID 与 provider 后写入固定模型列表。
+func renderAddCustomModel(c *ui.Context, st *SettingsState) {
+	lib := modelsPageLibrary(c, st)
+	ps, client := lib.ps, lib.client
+	// 外层自定义行已经提供 settingsRowPadX，按钮不再叠加水平内边距。
+	btn := ui.ButtonBase(c.Key("models-add-custom-button")).Label("添加自定义模型").Padding(Space4, 0)
+	scale := motionPressScale(c, btn, "button-press-scale", btn.Pressed())
+	btn.Scale(scale, scale)
+	btn.OnClick(func() {
+		if client == nil || !ps.canEdit() {
+			return
+		}
+		ps.customModelDialog.beginAdd()
+		st.invalidate()
+	})
+	btn.Children(func() {
+		ui.Text(c, "+ 添加自定义模型").FontSize(uiFont(TypeFootnote)).TextColor(ThemeAccent(c))
+	})
+}
+
 func renderPinnedModels(c *ui.Context, st *SettingsState) {
 	lib := modelsPageLibrary(c, st)
 	ps, client, providers := lib.ps, lib.client, lib.providers
+	// 弹窗在本页只挂载一次；即使固定模型加载失败，也要给用户修正的机会。
+	renderCustomModelDialog(c, st, ps, client)
 	st.mu.Lock()
 	cfg := st.cfg
 	providerRows := make(map[string]ProviderSetting, len(st.providerRows.settings))
@@ -813,6 +853,9 @@ func renderPinnedModelRow(c *ui.Context, st *SettingsState, ps *modelsPageState,
 					Children(func() {
 						ui.Row(c.Key("pin-name-" + pinKey)).Gap(Space2).AlignItems(ui.Center).Children(func() {
 							ui.Text(c, modelName).Tooltip(pin.ModelID).FontSize(uiFont(TypeBody)).FontWeight(500).TextColor(ThemePrimaryText(c))
+							if pin.Custom {
+								ui.Text(c, "自定义").FontSize(uiFont(TypeCaption)).TextColor(ThemeAccent(c))
+							}
 							if _, ok := magpieModelSource(st, pin.Provider, pin.ModelID); ok {
 								ui.Text(c, "Magpie").FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
 							}
@@ -889,9 +932,31 @@ func renderPinnedModelRow(c *ui.Context, st *SettingsState, ps *modelsPageState,
 				OnClick:  func() { startModelProbe(st, pin, client) },
 			})
 
+			// 自定义模型提供编辑入口；普通收藏来自目录，不需要编辑。
+			if pin.Custom {
+				Button(c, ButtonOpts{
+					Key:      "models-pin-edit-" + pinKey,
+					Text:     "编辑",
+					Icon:     IconPencilLine(),
+					Label:    "编辑自定义模型 " + accessibleName,
+					Tooltip:  "编辑自定义模型",
+					Size:     ControlXS,
+					Variant:  ButtonGhost,
+					Disabled: client == nil || !ps.canEdit(),
+					OnClick: func() {
+						ps.customModelDialog.beginEdit(pin)
+						st.invalidate()
+					},
+				})
+			}
+
 			// 3. 减号移除按钮
+			removeLabel := "移除收藏 " + accessibleName
+			if pin.Custom {
+				removeLabel = "删除自定义模型 " + accessibleName
+			}
 			btnRemove := ui.ButtonBase(c.Key("models-pin-remove-"+pinKey)).
-				Label("移除收藏 "+accessibleName).
+				Label(removeLabel).
 				Size(ControlSM, ControlSM).
 				AlignItems(ui.Center).
 				Justify(ui.Center).
