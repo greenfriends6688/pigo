@@ -225,29 +225,6 @@ func buildPaletteItems(s *chatState) []paletteItem {
 	}
 	items = append(items,
 		paletteItem{
-			id:    "cmd-check-update",
-			kind:  "command",
-			title: i18n.T("i18nCheckUpdates"),
-			run:   openAboutAndCheckUpdate,
-		},
-		paletteItem{
-			id:    "cmd-changelog",
-			kind:  "command",
-			title: i18n.T("about.sectionChangelog"),
-			run: func(cs *chatState) {
-				if getChatSettings(cs) == nil {
-					return
-				}
-				if versions := changelogVersions(); len(versions) > 0 {
-					aboutChangelogExpanded[versions[0].Version] = true
-				}
-				openSettingsWindow(cs, "about")
-				if st := currentSettingsWindowState(); st != nil {
-					st.focusSettingsItem(settingsItemHit{Item: settingsItem{ID: "row-about-changelog", Page: "about"}})
-				}
-			},
-		},
-		paletteItem{
 			id:    "cmd-open-tasks",
 			kind:  "command",
 			title: "打开任务",
@@ -952,14 +929,4 @@ func renderPaletteFooterHint(c *ui.Context, key, kbd, label string) {
 		Kbd(c, key+"-kbd", kbd)
 		ui.Text(c, label).FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
 	})
-}
-
-func openAboutAndCheckUpdate(cs *chatState) {
-	if getChatSettings(cs) == nil {
-		return
-	}
-	openSettingsWindow(cs, "about")
-	if st := currentSettingsWindowState(); st != nil {
-		startUpdateCheck(st)
-	}
 }

@@ -116,8 +116,6 @@ func settingsLegacyItems() []settingsItem {
 		// ---- 关于 ----
 		{ID: "row-about-version", Page: "about", Section: "关于 Pigo", Title: "版本号", Aliases: []string{"构建"}},
 		{ID: "row-about-datadir", Page: "about", Section: "关于 Pigo", Title: "数据目录", Aliases: []string{"目录", "路径", "存储"}},
-		{ID: "row-about-update", Page: "about", Section: "关于 Pigo", Title: "检查更新", Aliases: []string{"更新", "新版本"}},
-		{ID: "row-about-auto-update", Page: "about", Section: "关于 Pigo", Title: "自动检查更新", Aliases: []string{"更新", "新版本"}},
 		{ID: "row-about-diag", Page: "about", Section: "关于 Pigo", Title: "导出诊断日志", Aliases: []string{"日志", "诊断", "反馈"}},
 
 		// ---- 子代理：设置页导航与整块内容的搜索入口 ----

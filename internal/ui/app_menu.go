@@ -130,7 +130,7 @@ func menuAcceleratorKey(key ui.Key) string {
 // 因此统一入队，由该窗口在下一帧按顺序消费。
 // 全部窗口关闭后菜单栏仍然可用：此时先开一个聊天窗口，再在其中执行动作。
 func DispatchMenuAction(id string, index int) {
-	if id == "open-settings" || id == "open-about" || id == "check-update" {
+	if id == "open-settings" || id == "open-about" {
 		settingsWindowMu.Lock()
 		entry := settingsWindow
 		settingsWindowMu.Unlock()
@@ -140,8 +140,6 @@ func DispatchMenuAction(id string, index int) {
 				openSettingsWindow(entry.owner, "")
 			case "open-about":
 				openSettingsWindow(entry.owner, "about")
-			case "check-update":
-				openAboutAndCheckUpdate(entry.owner)
 			}
 			return
 		}
@@ -201,7 +199,6 @@ func buildDarwinAppMenu() *mygo.Menu {
 			Label: "Pigo",
 			Submenu: []*mygo.MenuItem{
 				{Label: i18n.T("menu.about"), Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("open-about", 0) }},
-				{Label: i18n.T("menu.checkUpdate"), Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("check-update", 0) }},
 				mygo.Separator(),
 				settingsMenuItem(),
 				mygo.Separator(),
@@ -277,7 +274,6 @@ func buildWindowsAppMenu() *mygo.Menu {
 						DispatchMenuAction("open-about", 0)
 					},
 				},
-				{Label: i18n.T("menu.checkUpdate"), Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("check-update", 0) }},
 			},
 		},
 	})

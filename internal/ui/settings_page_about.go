@@ -9,8 +9,6 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/markdown"
-	"pigo/internal/config"
 	"pigo/internal/datadir"
 	"pigo/internal/i18n"
 )
@@ -234,7 +232,6 @@ func aboutPage() settingsPage {
 		ID: "about", Title: i18n.T("about.title"), Icon: IconInfo(),
 		Sections: []settingsSection{
 			{ID: "about.app", Title: i18n.T("about.sectionApp"), Rows: []setting{{ID: "row-about-app", Control: customFullWidth(renderAboutFooter)}}},
-			{ID: "about.changelog", Title: i18n.T("about.sectionChangelog"), Rows: []setting{{ID: "row-about-changelog", Control: customFullWidth(renderAboutChangelog)}}},
 		},
 	}
 }
@@ -253,48 +250,6 @@ func init() { settingsTreePageDefs = append(settingsTreePageDefs, aboutPage()) }
 
 func renderPageAbout(c *ui.Context, st *SettingsState) { renderSettingsTreePage(c, st, aboutPage()) }
 
-var aboutChangelogExpanded = map[string]bool{}
-
-func renderAboutChangelog(c *ui.Context, st *SettingsState) {
-	ui.Column(c.Key("about-changelog-content")).FillWidth().Children(func() {
-		for _, version := range changelogVersions() {
-			expanded := aboutChangelogExpanded[version.Version]
-			header := ui.ButtonBase(c.Key("about-changelog-header-"+version.Version)).
-				Label("about-changelog-header-"+version.Version).
-				Padding(settingsRowPadY, settingsRowPadX).
-				Radius(RadiusLG)
-			if header.Hovered() {
-				header.Background(ThemeHover(c))
-			} else {
-				header.Background(ui.Transparent)
-			}
-			header.OnClick(func() {
-				aboutChangelogExpanded[version.Version] = !expanded
-				st.invalidate()
-			})
-			header.Children(func() {
-				ui.Row(c.Key("about-changelog-row-" + version.Version)).
-					Grow(1).
-					AlignItems(ui.Center).
-					Justify(ui.SpaceBetween).
-					Children(func() {
-						ui.Text(c, version.Version).FontSize(uiFont(TypeProse)).TextColor(ThemePrimaryText(c))
-						icon := IconChevronRight()
-						if expanded {
-							icon = IconChevronDown()
-						}
-						ui.Icon(c, icon).Size(IconSM, IconSM).TextColor(ThemeSecondaryText(c))
-					})
-			})
-			if expanded {
-				ui.Column(c.Key("about-changelog-body-"+version.Version)).FillWidth().Padding(settingsRowPadY, settingsRowPadX).Children(func() {
-					markdown.View(c.Key("about-changelog-markdown-"+version.Version), version.Body, swarmReportMarkdownOptions(c, st.chat, TypeBody))
-				})
-			}
-		}
-	})
-}
-
 // aboutFooterRows 是关于页底部的行声明：版本号、语言与数据目录常驻，
 // 「检查更新」「导出诊断日志」只在客户端支持对应能力时出现。
 // 每次调用都按当前语种取标题，语言切换后立即生效。
@@ -302,8 +257,6 @@ func aboutFooterRows() []setting {
 	return []setting{
 		{ID: "row-about-version", Title: i18n.T("about.version"), Control: custom(renderAboutVersionValue)},
 		{ID: "row-about-language", Title: i18n.T("about.language"), Control: custom(renderAboutLanguageSetting)},
-		{ID: "row-about-update", Title: i18n.T("about.checkUpdate"), Control: custom(renderAboutUpdateControls)},
-		{ID: "row-about-auto-update", Title: i18n.T("about.autoUpdate"), Control: toggle(ptr(func(c *config.Config) **bool { return &c.AutoCheckUpdate }, true))},
 		{ID: "row-about-diag", Title: i18n.T("about.diagnostics"), Control: custom(renderAboutDiagnosticsControls)},
 		{ID: "row-about-datadir", Title: i18n.T("about.dataDir"), Control: custom(renderAboutDataDirValue)},
 	}
@@ -312,8 +265,6 @@ func aboutFooterRows() []setting {
 // aboutFooterRowVisible 报告一行在当前能力快照下是否出现。
 func aboutFooterRowVisible(id string, hasUpdate, hasDiag bool) bool {
 	switch id {
-	case "row-about-update", "row-about-auto-update":
-		return hasUpdate
 	case "row-about-diag":
 		return hasDiag
 	}
@@ -325,10 +276,6 @@ func aboutRowDivider(id string) string {
 	switch id {
 	case "row-about-language":
 		return "div-about-language"
-	case "row-about-update":
-		return "div-about-update"
-	case "row-about-auto-update":
-		return "div-about-auto-update"
 	case "row-about-diag":
 		return "div-about-diag"
 	case "row-about-datadir":
@@ -498,99 +445,6 @@ func clearAboutDataDirChange() {
 	globalAboutState.dataDirErr = ""
 	globalAboutState.dataDirConfirm = false
 	globalAboutState.mu.Unlock()
-}
-
-// renderAboutUpdateControls 渲染「检查更新」行的状态文本与按钮，只读快照。
-func renderAboutUpdateControls(c *ui.Context, st *SettingsState) {
-	globalAboutState.mu.Lock()
-	checking := globalAboutState.checking
-	done := globalAboutState.done
-	status := globalAboutState.status
-	errMsg := globalAboutState.errMsg
-	installing := globalAboutState.installing
-	progress := globalAboutState.progress
-	globalAboutState.mu.Unlock()
-	installer, canInstall := archiveClient(st).(appUpdateInstallClient)
-
-	ui.Row(c.Key("row-about-update-controls")).
-		AlignItems(ui.Center).
-		Gap(Space3).
-		Children(func() {
-			switch {
-			case installing:
-				ui.Text(c, i18n.Tf("about.downloading", progress*100)).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
-			case checking:
-				ui.Text(c, i18n.T("about.checking")).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
-			case errMsg != "":
-				ui.Text(c, errMsg).FontSize(uiFont(TypeFootnote)).TextColor(ThemeDanger(c))
-			case done && status.Available:
-				ui.Text(c, i18n.Tf("about.foundVersion", status.Latest)).FontSize(uiFont(TypeFootnote)).TextColor(ThemePrimaryText(c))
-			case done:
-				ui.Text(c, i18n.T("about.upToDate")).FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c))
-			}
-
-			if installing {
-				return
-			}
-			if done && status.Available && status.Installable && canInstall {
-				installBtn := ui.ButtonBase(c.Key("btn-about-install-update")).
-					Label("btn-about-install-update").
-					Radius(RadiusSM).
-					Padding(settingsPillPadX, Space4).
-					Background(ThemeOverlay(c, 0.06))
-				{
-					scale := motionPressScale(c, installBtn, "button-press-scale", installBtn.Pressed())
-					installBtn.Scale(scale, scale)
-				}
-				if installBtn.Hovered() {
-					installBtn.Background(ThemeHover(c))
-				}
-				if installBtn.Clicked() && !checking {
-					startAppUpdateInstall(st, installer)
-				}
-				installBtn.Children(func() {
-					ui.Text(c, i18n.T("about.installRestart")).FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
-				})
-			} else if done && status.Available && status.URL != "" {
-				downloadBtn := ui.ButtonBase(c.Key("btn-about-download")).
-					Radius(RadiusSM).
-					Padding(settingsPillPadX, Space4).
-					Background(ThemeOverlay(c, 0.06))
-				{
-					scale := motionPressScale(c, downloadBtn, "button-press-scale", downloadBtn.Pressed())
-					downloadBtn.Scale(scale, scale)
-				}
-				if downloadBtn.Hovered() {
-					downloadBtn.Background(ThemeHover(c))
-				}
-				if downloadBtn.Clicked() {
-					openExternalURL(status.URL)
-				}
-				downloadBtn.Children(func() {
-					ui.Text(c, i18n.T("about.goDownload")).FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
-				})
-			}
-
-			checkBtn := ui.ButtonBase(c.Key("btn-about-check-update")).
-				Label("btn-about-check-update").
-				Disabled(checking).
-				Radius(RadiusSM).
-				Padding(settingsPillPadX, Space4).
-				Background(ThemeOverlay(c, 0.06))
-			{
-				scale := motionPressScale(c, checkBtn, "button-press-scale", !checking && checkBtn.Pressed())
-				checkBtn.Scale(scale, scale)
-			}
-			if checkBtn.Hovered() {
-				checkBtn.Background(ThemeHover(c))
-			}
-			if checkBtn.Clicked() && !checking {
-				startUpdateCheck(st)
-			}
-			checkBtn.Children(func() {
-				ui.Text(c, i18n.T("about.checkUpdate")).FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
-			})
-		})
 }
 
 // renderAboutDiagnosticsControls 渲染「导出诊断日志」行的状态文本与按钮，只读快照。
