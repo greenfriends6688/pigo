@@ -269,16 +269,32 @@ func NormalizeQuickReplies(items []QuickReply) []QuickReply {
 	return out
 }
 
+// ModelCost 是模型的 API 参考价，单位为美元/百万 token。
+type ModelCost struct {
+	Input      float64 `json:"input,omitempty"`
+	Output     float64 `json:"output,omitempty"`
+	CacheRead  float64 `json:"cache_read,omitempty"`
+	CacheWrite float64 `json:"cache_write,omitempty"`
+}
+
 // ModelPin 表示模型选择器中的固定模型。
-// Custom 为真时其余可选字段描述用户手工添加的自定义模型；这类模型不在
-// models.dev 快照里，只把 provider/model_id 交给 pi，由 pi 侧认证与模型目录决定能否调用。
+// Custom 为真时其余可选字段描述用户手工添加的自定义模型；这些字段是添加时
+// 从内置模型目录预填的快照，供编辑表单回显与列表说明使用，调用 pi 仍只传
+// provider/model_id，由 pi 侧认证与模型目录决定能否调用。
 type ModelPin struct {
-	Provider     string `json:"provider"`
-	ModelID      string `json:"model_id"`
-	Custom       bool   `json:"custom,omitempty"`        // 是否为自定义模型
-	DisplayName  string `json:"display_name,omitempty"`  // 自定义模型的显示名，空则用模型 ID
-	ContextLimit int64  `json:"context_limit,omitempty"` // 自定义模型的上下文上限，0 表示未知
-	Reasoning    bool   `json:"reasoning,omitempty"`     // 自定义模型是否支持推理
+	Provider     string     `json:"provider"`
+	ModelID      string     `json:"model_id"`
+	Custom       bool       `json:"custom,omitempty"`        // 是否为自定义模型
+	DisplayName  string     `json:"display_name,omitempty"`  // 自定义模型的显示名，空则用模型 ID
+	ContextLimit int64      `json:"context_limit,omitempty"` // 自定义模型的上下文上限，0 表示未知
+	Reasoning    bool       `json:"reasoning,omitempty"`     // 自定义模型是否支持推理
+	Name         string     `json:"name,omitempty"`          // 目录里的模型名，空则用 DisplayName/ModelID
+	BaseURL      string     `json:"base_url,omitempty"`      // 目录里的 provider Base URL 覆盖
+	API          string     `json:"api,omitempty"`           // 目录里的 API 协议覆盖
+	ImageInput   bool       `json:"image_input,omitempty"`   // 是否支持图片输入
+	MaxTokens    int64      `json:"max_tokens,omitempty"`    // 最大输出 tokens，0 表示未知
+	Cost         *ModelCost `json:"cost,omitempty"`          // 每百万 token 的参考价
+	Efforts      []string   `json:"efforts,omitempty"`       // 推理强度档位，由弱到强
 }
 
 // Key 返回模型标识符 provider/model_id。

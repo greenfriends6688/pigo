@@ -253,6 +253,23 @@ func (c *Catalog) Lookup(provider, id string) (Info, bool) {
 	return in, ok
 }
 
+// Models 返回 provider 下的全部模型，按 id 排序并按 id 去重。
+// 快照对每个模型同时按目录键与模型 id 建索引，这里只保留一份。
+func (c *Catalog) Models(provider string) []Info {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	byID := make(map[string]Info, len(c.models[provider]))
+	for _, in := range c.models[provider] {
+		byID[in.ID] = in
+	}
+	out := make([]Info, 0, len(byID))
+	for _, in := range byID {
+		out = append(out, in)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
 // Latest 返回 provider 下指定 family 中最新发布、未弃用的模型。
 // 发布日期相同则取 id 更短者（别名优先于带日期后缀的快照 id）。
 func (c *Catalog) Latest(provider, family string) (Info, bool) {

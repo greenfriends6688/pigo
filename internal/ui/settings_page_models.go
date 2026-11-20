@@ -811,10 +811,10 @@ func renderPinnedModelRow(c *ui.Context, st *SettingsState, ps *modelsPageState,
 				target := modelDragTargetIndex(idx, ps.dragDy, 59, len(visiblePins))
 				from, to := -1, -1
 				for i, p := range ps.pins {
-					if p == pin {
+					if p.Key() == pin.Key() {
 						from = i
 					}
-					if p == visiblePins[target] {
+					if p.Key() == visiblePins[target].Key() {
 						to = i
 					}
 				}
