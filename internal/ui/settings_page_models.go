@@ -74,6 +74,8 @@ type modelsPageState struct {
 	seeded bool
 	// loadCatalogOnly 表示本次加载只刷新供应商目录：固定模型、偏好与上限保持原样。
 	loadCatalogOnly bool
+	// probe 保存「测试模型」的后台结果；后台只写它，UI 只读快照。
+	probe *modelsProbeState
 }
 
 // modelsPageStateHook 在每帧渲染时把页面状态交给测试观察，正式运行始终为 nil。
@@ -125,6 +127,7 @@ func newModelsPageState() modelsPageState {
 		dragFrom:       -1,
 		providerSearch: make(map[string]*string),
 		preferences:    make(map[string]ModelPreference),
+		probe:          newModelsProbeState(),
 	}
 }
 
@@ -814,9 +817,11 @@ func renderPinnedModelRow(c *ui.Context, st *SettingsState, ps *modelsPageState,
 								ui.Text(c, "Magpie").FontSize(uiFont(TypeCaption)).TextColor(ThemeSecondaryText(c))
 							}
 						})
-						ui.Text(c, summary).
+						// 测试状态覆盖在摘要行：测试中显示进度，结束后显示结果与耗时。
+						statusText, statusColor := modelProbeStatus(c, ps, pinKey, summary)
+						ui.Text(c, statusText).
 							FontSize(uiFont(TypeCaption)).
-							TextColor(ThemeSecondaryText(c))
+							TextColor(statusColor)
 					})
 			})
 
@@ -868,6 +873,21 @@ func renderPinnedModelRow(c *ui.Context, st *SettingsState, ps *modelsPageState,
 			if !isPopOpen && ps.openPopoverKey == pinKey {
 				ps.openPopoverKey = ""
 			}
+
+			// 测试按钮：后台发一条极短 prompt 验证该模型是否可用，不阻塞渲染。
+			probeRunning, _, _ := ps.probe.snapshot(pinKey)
+			Button(c, ButtonOpts{
+				Key:      "models-pin-probe-" + pinKey,
+				Text:     "测试",
+				Icon:     IconPlay(),
+				Size:     ControlXS,
+				Variant:  ButtonGhost,
+				Label:    "测试模型 " + accessibleName,
+				Tooltip:  "发送一条短消息验证模型是否可用",
+				Loading:  probeRunning,
+				Disabled: client == nil || probeRunning,
+				OnClick:  func() { startModelProbe(st, pin, client) },
+			})
 
 			// 3. 减号移除按钮
 			btnRemove := ui.ButtonBase(c.Key("models-pin-remove-"+pinKey)).
@@ -1035,6 +1055,36 @@ func formatModelCost(c *ModelCost) string {
 	}
 	trim := func(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 	return "API 参考价 $" + trim(c.Input) + "/$" + trim(c.Output) + " 每百万 token"
+}
+
+// modelProbeStatus 把测试状态映射成摘要行的文案与颜色；没有测试记录时保持原有摘要。
+func modelProbeStatus(c *ui.Context, ps *modelsPageState, pinKey, fallback string) (string, ui.Color) {
+	running, res, has := ps.probe.snapshot(pinKey)
+	if running {
+		return "测试中…", ThemeWarning(c)
+	}
+	if !has {
+		return fallback, ThemeSecondaryText(c)
+	}
+	suffix := ""
+	if lat := formatProbeLatency(res.Latency); lat != "" {
+		suffix = " · " + lat
+	}
+	if res.OK {
+		return res.Message + suffix, ThemeSuccess(c)
+	}
+	return res.Message + suffix, ThemeDanger(c)
+}
+
+// formatProbeLatency 把耗时格式化成中文短文案，零值返回空串。
+func formatProbeLatency(d time.Duration) string {
+	if d <= 0 {
+		return ""
+	}
+	if d < time.Second {
+		return fmt.Sprintf("%d 毫秒", d.Milliseconds())
+	}
+	return fmt.Sprintf("%.1f 秒", d.Seconds())
 }
 
 // providerModelRowExtras 是模型行的可选附加行为：leading 渲染在行首（名称列之前），

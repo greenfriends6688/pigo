@@ -29,6 +29,18 @@ type sidebarFooterState struct {
 	kanbanReviewCount int
 	kanbanFetchedAt   time.Time
 	kanbanLoading     bool
+
+	// worktree 切换入口：open/confirm/pending 只在 UI 线程读写；
+	// list/err/loading/seq/fetchedAt 由后台 goroutine 写入，统一受 sidebarFooterMu 保护。
+	worktreeOpen      bool
+	worktreeConfirm   bool
+	worktreePending   string
+	worktreeSwitching bool
+	worktreeList      []sidebarWorktreeItem
+	worktreeErr       string
+	worktreeLoading   bool
+	worktreeSeq       uint64
+	worktreeFetchedAt time.Time
 }
 
 var (
@@ -96,6 +108,9 @@ func renderSidebarBottomBar(c *ui.Context, s *chatState) {
 			}, func() {
 				renderAddProjectPopover(c, s)
 			})
+
+			// 当前仓库的 worktree 切换入口：列表在后台拉取，不阻塞渲染。
+			renderSidebarWorktreeEntry(c, s, fs)
 
 			ui.Spacer(c)
 

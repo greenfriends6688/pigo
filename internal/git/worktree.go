@@ -67,6 +67,17 @@ type Worktree struct {
 	Prunable bool
 }
 
+// WorktreePathUsable 判断 worktree 目录是否仍然存在且可访问。
+// 已删除或不可读的 worktree 会在侧栏切换入口里灰掉，避免切到无效路径。
+// 这是纯路径检查，不执行 git 命令；调用方应在后台 goroutine 中调用。
+func WorktreePathUsable(path string) bool {
+	if strings.TrimSpace(path) == "" {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
 // WorktreeAdd 在指定根目录下添加一个新的 worktree。
 // branch 非空时执行 git worktree add -b <branch> <path> <base>（base 为空则省略，从 HEAD 创建）；
 // branch 为空时执行 git worktree add --detach <path> [base]。
