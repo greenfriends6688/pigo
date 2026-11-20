@@ -531,6 +531,7 @@ func (s *chatState) close() {
 	aiWorktreeMu.Unlock()
 	// 会话头部状态同样按 chatState 存在包级 map 里，不删会随关窗累积。
 	releaseChatHeaderState(s)
+	releaseBranchNavState(s)
 	releaseForwardedContextState(s)
 	releaseChatUIState(s)
 	releaseThreadChangeStats(s)

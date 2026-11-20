@@ -298,6 +298,12 @@ func (b *MemoryBackend) ThreadCommands(ctx context.Context, p wire.ThreadsComman
 	return ThreadCommandsFromOps(ctx, b, p)
 }
 
+// piSlashCommandSource 是可选的 pi 侧斜杠命令来源：pi 后端实时回报扩展命令、
+// 提示模板与技能（get_commands）；未实现该能力的后端不并入额外命令。
+type piSlashCommandSource interface {
+	piSlashCommandsFor(ctx context.Context, threadID string) []wire.RemoteCommand
+}
+
 // slashCatalogEntry 定义内置斜杠命令目录项。
 type slashCatalogEntry struct {
 	Name      string
@@ -541,6 +547,20 @@ func ThreadCommandsFromOps(ctx context.Context, ops ThreadOpsBackend, p wire.Thr
 
 	// 组合顺序：内置命令 -> provider 专有命令 -> 技能
 	finalCommands := append(baseCmds, skillCmds...)
+
+	// pi 侧注册的斜杠命令（扩展命令、提示模板、技能）并入尾部：由 provider 进程实时回报，
+	// 拉取失败（无驻留进程、超时）时静默跳过，补全回退到本地目录。
+	if thID != "" {
+		if src, ok := ops.(piSlashCommandSource); ok {
+			for _, pc := range src.piSlashCommandsFor(ctx, thID) {
+				if seenNames[pc.Name] {
+					continue
+				}
+				seenNames[pc.Name] = true
+				finalCommands = append(finalCommands, pc)
+			}
+		}
+	}
 
 	return wire.ThreadsCommandsResult{
 		Commands: finalCommands,

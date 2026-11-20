@@ -512,7 +512,8 @@ func shouldOfferCompact(askCompact, dismissed bool, contextTokens, limit int64, 
 	return idle >= compactSuggestionIdleInterval
 }
 
-// compactThread 发送 /compact 命令压缩指定会话的上下文，并记录本会话不再提示。
+// compactThread 触发指定会话的上下文压缩：pi 后端走 RPC compact 命令（压缩完成后时间线
+// 出现「已压缩上下文」边界行），不再把字面文本当消息投递；并记录本会话不再提示。
 func (s *chatState) compactThread(threadID string) {
 	if s == nil || threadID == "" {
 		return
@@ -520,7 +521,7 @@ func (s *chatState) compactThread(threadID string) {
 	dismissCompactSuggestion(s, threadID)
 	s.setToast("正在压缩上下文…")
 	go func() {
-		if _, err := s.client.Send(context.Background(), threadID, "/compact"); err != nil {
+		if err := s.client.CompactThread(context.Background(), threadID, ""); err != nil {
 			s.setToast("压缩失败: " + err.Error())
 		}
 	}()

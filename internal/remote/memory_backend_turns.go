@@ -201,8 +201,13 @@ func (b *MemoryBackend) SendMessage(ctx context.Context, params wire.SendMessage
 	b.reactivateThreadIfDormant(ctx, params.ThreadID)
 	trimmed := strings.TrimSpace(params.Text)
 
-	// /compact 保持原样，交给 Provider 自身处理上下文压缩
+	// /compact 交给 Provider 自身处理上下文压缩：实现了压缩命令的引擎（pi RPC）直接走
+	// RPC compact，不再把字面文本当轮次投递（pi 会把 promptCommand 前置空格，模型收到
+	// 的是一条普通消息）；原生引擎维持原路径，由各自的 CLI 处理斜杠命令。
 	if trimmed == "/compact" {
+		if b.tryCompactCommand(params.ThreadID) {
+			return wire.SendMessageResult{ActionID: params.ActionID, ThreadID: params.ThreadID}, nil
+		}
 		return b.sendMessage(ctx, params, false)
 	}
 

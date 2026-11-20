@@ -1061,6 +1061,24 @@ type CommandProc struct {
 	Command   string
 }
 
+// BranchNode 是 pi 会话分支树的一个节点（只保留导航字段，不保留消息正文）。
+type BranchNode struct {
+	ID string
+	// Label 是 pi 侧解析出的条目标签，可能为空。
+	Label string
+	// Role 是消息条目的角色（user/assistant），非消息条目为空。
+	Role string
+	// Preview 是消息条目的正文预览（已截断），非消息条目为空。
+	Preview  string
+	Children []*BranchNode
+}
+
+// BranchTree 是 ThreadBranchTree 返回的分支树：根节点列表 + 当前叶子条目 id。
+type BranchTree struct {
+	LeafID string
+	Roots  []*BranchNode
+}
+
 // Client 定义与后端服务通信的客户端接口。
 type Client interface {
 	// Projects 获取所有项目列表。
@@ -1090,6 +1108,25 @@ type Client interface {
 	// 失败时错误消息已经是中文，可直接展示给用户
 	// （例如「这一轮还在进行，等它结束再分割」「会话还没有内容，不需要分割」）。
 	SplitSession(ctx context.Context, threadID string) error
+	// CompactThread 手动压缩指定会话的上下文：pi 后端走 RPC compact 命令，压缩完成后
+	// 时间线出现「已压缩上下文」边界行；不支持的引擎返回明确的中文错误，不会投递文本。
+	// 压缩在后台执行，该方法只负责启动并在参数不合法（轮次在跑、会话为空）时立即报错。
+	CompactThread(ctx context.Context, threadID, customInstructions string) error
+	// BranchThreadAt 从指定时间线消息处切换分支（「从此处编辑」）：pi 分叉出新会话文件并
+	// 就地切换，本会话继续，模型上下文从该消息之前开始；时间线显示不变。
+	BranchThreadAt(ctx context.Context, threadID, messageID string) error
+	// BranchThreadAtEntry 从 provider 条目 id 直接切换分支（分支导航的分支点点击）。
+	BranchThreadAtEntry(ctx context.Context, threadID, entryID string) error
+	// ForkThreadAt 从指定时间线消息处分叉出独立新会话，返回新会话 ID；原会话保持不变。
+	ForkThreadAt(ctx context.Context, threadID, messageID string) (string, error)
+	// CloneThread 克隆当前分支为独立新会话，返回新会话 ID；原会话保持不变。
+	CloneThread(ctx context.Context, threadID string) (string, error)
+	// ThreadBranchTree 返回会话的分支树（pi 后端 get_tree 的最小形状）；不支持的引擎返回错误。
+	ThreadBranchTree(ctx context.Context, threadID string) (*BranchTree, error)
+	// BranchNavLatestAvailable 报告线程是否存在分支切换前的会话（可「回到最新」）。
+	BranchNavLatestAvailable(threadID string) bool
+	// BackToLatestSession 把线程切回分支切换前的最新会话。
+	BackToLatestSession(ctx context.Context, threadID string) error
 	// KillRunningCommand 只终止该工具消息对应的正在运行的命令子进程，不中断本轮；
 	// killed 为 0 表示没找到进程。
 	KillRunningCommand(ctx context.Context, threadID, messageID string) (killed int, err error)

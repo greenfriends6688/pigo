@@ -1712,6 +1712,12 @@ func threadContextMenu(c *ui.Context, s *chatState, projectID string, thVal Thre
 		if m.Item(i18n.T("chatCompactContext")).Chosen() {
 			s.compactThread(thVal.ID)
 		}
+		// pi 会话可以把当前分支克隆成独立新会话（pi 分叉出新会话文件，原会话保持不变）。
+		if thVal.Provider == config.ProviderPi {
+			if m.Item("克隆会话").Chosen() {
+				s.cloneThreadAction(projectID, thVal.ID)
+			}
+		}
 		if s.openThreadWindow != nil {
 			if m.Item("在新窗口打开").Chosen() {
 				s.openThreadWindow(thVal.ID)
