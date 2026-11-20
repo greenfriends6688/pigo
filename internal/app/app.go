@@ -30,6 +30,7 @@ import (
 	"pigo/internal/mcp"
 	"pigo/internal/modelsdev"
 	"pigo/internal/nmem"
+	"pigo/internal/piagent"
 	"pigo/internal/projctx"
 	"pigo/internal/providers/loginenv"
 	"pigo/internal/providers/pi"
@@ -1689,12 +1690,24 @@ func piSettingsDeclareSkills(agentDir, workDir string) bool {
 
 // buildPiHarness 构造唯一的 pi harness。bin 为已解析的可执行文件路径，
 // 为空时退回配置或默认命令名。
+//
+// 引擎由 config 里的 providers.pi.engine 选择：默认 "ts" 走 internal/providers/pi
+// （随包携带门禁与 MCP 桥接扩展）；显式配成 "go" 时走 internal/piagent 的纯 Go RPC 引擎。
 func buildPiHarness(cfg config.Config, bin string, mcpInjection providerMCP) harness.Harness {
 	if strings.TrimSpace(bin) == "" {
 		bin = strings.TrimSpace(cfg.Providers.Pi.Bin)
 	}
 	if bin == "" {
 		bin = pi.DefaultBinary
+	}
+	if cfg.Providers.Pi.PiEngine() == config.PiEngineGo {
+		return piagent.New(piagent.Options{
+			Binary: bin,
+			// 设置里开启长缓存或填了视觉模型时，经环境变量交给 pi 子进程。
+			Env: piTuningEnv(cfg.Providers.Pi),
+			// 与 TS 引擎一致：线程空闲十分钟内下一轮复用同一个 pi 进程。
+			IdleTTL: 10 * time.Minute,
+		})
 	}
 	piGate := loadGateExtension()
 	return pi.New(pi.Options{
