@@ -230,6 +230,7 @@ type SettingsState struct {
 	swarmPage        *swarmPairsUIState
 	skillsPage       *skillsPageState
 	skillsSearch     *string
+	subagentsPage    *subagentPageState
 	openInPage       *openInPageState
 	quickRepliesPage *quickRepliesPageState
 	nowledgePage     *nowledgeSpacePageState
@@ -511,6 +512,7 @@ func (s *SettingsState) Close() {
 	s.swarmPage = nil
 	s.skillsPage = nil
 	s.skillsSearch = nil
+	s.subagentsPage = nil
 	s.openInPage = nil
 	s.quickRepliesPage = nil
 	s.nowledgePage = nil
@@ -937,6 +939,17 @@ func settingsPages() []settingsNavDef {
 				"orchestrator", "worker", "pair", "pairs", "parallel", "delegate", "queue",
 				"stalled", "pending",
 				"规划", "并行", "编排", "主代理", "子代理",
+			},
+		},
+		{
+			id:    "agents",
+			title: "子代理",
+			group: "代理",
+			icon:  IconBot(),
+			keywords: []string{
+				"subagent", "subagents", "sub-agents", "agents", "agent", "builtin", "concurrency",
+				"maxConcurrent", "builtInEnabled", "disabledBuiltIns", "settings.json", "pi",
+				"子代理", "内置子代理", "并发", "新建 Agent", "子代理会话",
 			},
 		},
 		{

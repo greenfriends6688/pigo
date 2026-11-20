@@ -120,6 +120,9 @@ func settingsLegacyItems() []settingsItem {
 		{ID: "row-about-auto-update", Page: "about", Section: "关于 Pigo", Title: "自动检查更新", Aliases: []string{"更新", "新版本"}},
 		{ID: "row-about-diag", Page: "about", Section: "关于 Pigo", Title: "导出诊断日志", Aliases: []string{"日志", "诊断", "反馈"}},
 
+		// ---- 子代理：设置页导航与整块内容的搜索入口 ----
+		{ID: "nav-subagents", Page: "agents", Section: "子代理", Title: "子代理", Aliases: []string{"子代理", "内置子代理", "subagent", "subagents", "agents", "并发", "maxConcurrent", "builtInEnabled", "disabledBuiltIns"}, Block: true},
+
 		// ---- MCP 旧搜索入口 ----
 		{ID: "block-mcp-catalog", Page: "extensions", Sheet: "mcp-add", Section: "MCP 服务", Title: "MCP 预设", Aliases: mcpCatalogSearchAliases(), Block: true},
 		// ---- MCP：新会话默认（按服务循环的模板行） ----
