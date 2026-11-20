@@ -111,7 +111,11 @@ def main() -> int:
 
     unused = sorted(base - used)
     if unused:
-        print(f"[提示] {len(unused)} 个 key 未被代码引用: {', '.join(unused)}")
+        # 移植进来的完整目录有上千条尚未接线的 key；只展示少量示例，避免刷屏。
+        preview = ', '.join(unused[:20])
+        if len(unused) > 20:
+            preview += f", ... (共 {len(unused)} 条)"
+        print(f"[提示] {len(unused)} 个 key 未被代码引用: {preview}")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(generate(tables), encoding="utf-8")
