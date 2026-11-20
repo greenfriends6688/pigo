@@ -2,6 +2,7 @@ package pigoui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strconv"
@@ -501,6 +502,15 @@ func renderMCPCustomBody(c *ui.Context, st *SettingsState) {
 				ui.Row(c.Key("mcp-list-content-" + key)).FillWidth().Gap(Space3).AlignItems(ui.Center).Children(func() {
 					ui.Text(c, srv.Name).FontSize(uiFont(TypeBody)).TextColor(ThemePrimaryText(c))
 					Badge(c, "mcp-list-source-"+key, mcpSourceLabel(srv.Agent), ToneNeutral)
+					// 远程服务在列表里直接标记登录态，不必进详情才知道要不要先登录。
+					// 登录状态由 mcpPageLoad 预热进缓存，这里只读内存，不碰钥匙串。
+					if srv.URL != "" && !srv.ReadOnly {
+						if mcpServerSignedIn(st, uiSt, srv, snap.client) {
+							Badge(c, "mcp-list-auth-"+key, "已登录", ToneSuccess)
+						} else {
+							Badge(c, "mcp-list-auth-"+key, "未登录", ToneWarning)
+						}
+					}
 					if srv.ReadOnly {
 						Badge(c, "mcp-list-readonly-"+key, "只读", ToneNeutral)
 					}
@@ -680,13 +690,49 @@ func (st *SettingsState) startMCPAuth(serverID string, action func() error) {
 		st.mu.Lock()
 		delete(st.mcpAuthBusy, serverID)
 		if err != nil {
-			st.mcpAuthErr[serverID] = err.Error()
+			// 上游错误多为英文哨兵，界面统一翻成中文；未能识别的原始报文仍原样保留。
+			st.mcpAuthErr[serverID] = "登录失败：" + mcpAuthErrorText(err)
 		} else {
 			delete(st.mcpAuthErr, serverID)
 		}
 		st.mu.Unlock()
 		st.invalidate()
 	}()
+}
+
+// mcpAuthErrorText 把 OAuth 的英文哨兵错误翻译成可上屏的中文提示。
+// 只做匹配，不吞掉原始错误报文：未知错误仍交给调用方原样展示，便于排查上游 401。
+func mcpAuthErrorText(err error) string {
+	switch {
+	case errors.Is(err, context.Canceled):
+		return "授权已取消。"
+	case errors.Is(err, mcp.ErrOAuthAccessDenied):
+		return "你在授权页面拒绝了本次请求，重新允许后再试。"
+	case errors.Is(err, mcp.ErrOAuthTimedOut):
+		return "等待授权超时（5 分钟），请重新登录。"
+	case errors.Is(err, mcp.ErrOAuthStateMismatch):
+		return "回调校验失败，请重新发起登录。"
+	case errors.Is(err, mcp.ErrOAuthDiscoveryFailed):
+		return "没有找到该服务的 OAuth 配置，请确认服务地址。"
+	case errors.Is(err, mcp.ErrOAuthRegistrationFailed), errors.Is(err, mcp.ErrOAuthClientRejected):
+		return "授权服务器拒绝了本应用，请重新授权或联系服务方。"
+	case errors.Is(err, mcp.ErrOAuthCallbackFailed):
+		return "本地回调接收失败，请检查端口占用后重试。"
+	case errors.Is(err, mcp.ErrOAuthTokenFailed):
+		return "换取令牌失败，请重新授权。"
+	case errors.Is(err, mcp.ErrOAuthSecretsMissing):
+		return "凭据存储不可用，无法保存登录状态。"
+	case errors.Is(err, mcp.ErrOAuthNotSignedIn):
+		return "当前没有已保存的登录凭据。"
+	case errors.Is(err, mcp.ErrOAuthDeviceExpired):
+		return "验证码已过期，请重新登录。"
+	case errors.Is(err, mcp.ErrOAuthDeviceFailed):
+		return "设备授权失败，请重新登录。"
+	case errors.Is(err, mcp.ErrOAuthReauthRequired):
+		return "登录已失效，请重新授权。"
+	default:
+		return err.Error()
+	}
 }
 
 // mcpAuthInspector 是授权过程的可选查看/取消能力：Client 接口不强制要求，

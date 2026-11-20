@@ -52,6 +52,10 @@ func scheduleMessageSearch(s *chatState, p *paletteState, query string) {
 	if s == nil || p == nil {
 		return
 	}
+	// 文件搜索模式下不跑消息搜索：两套结果互不干扰。
+	if p.fileMode {
+		return
+	}
 	if p.msgPending == query {
 		return
 	}

@@ -47,6 +47,10 @@ type paletteState struct {
 	msgTimer     *time.Timer
 	msgSearching bool
 
+	// 项目文件搜索：fileMode 下只展示文件索引命中的条目；
+	// 结果由面板按查询串缓存，不在这里重复保存。
+	fileMode bool
+
 	// 候选列表缓存：只在面板打开、query 变化或消息搜索结果到达时重算。
 	cachedItems []paletteItem
 	cachedQuery string
@@ -194,6 +198,13 @@ func buildPaletteItems(s *chatState) []paletteItem {
 			run: func(cs *chatState) {
 				openSettingsWindow(cs, "")
 			},
+		},
+		paletteItem{
+			id:       "cmd-file-search",
+			kind:     "command",
+			title:    "在项目中搜索文件",
+			keywords: "文件 搜索 查找 索引 file search grep 内容",
+			run:      openFileSearchPalette,
 		},
 	)
 	for _, page := range settingsPages() {
@@ -558,6 +569,10 @@ func filterPaletteItems(items []paletteItem, query string) []paletteItem {
 // 渲染与键盘上下键/Enter 都基于这份列表，保证选中下标与画面一致。
 func paletteVisibleItems(s *chatState, p *paletteState, query string) []paletteItem {
 	paletteVisibleBuildCount.Add(1)
+	if p.fileMode {
+		// 文件搜索是独立模式：不再拼接命令/会话候选，列表里只放索引命中。
+		return paletteFileItems(s, p, query)
+	}
 	items := filterPaletteItems(buildPaletteItems(s), query)
 	msgItems := paletteMessageItems(p, query)
 	if len(msgItems) == 0 {
@@ -612,6 +627,7 @@ func openPalette(s *chatState) {
 	p.cachedQuery = ""
 	p.cacheValid = false
 	clearMessageSearch(p)
+	clearFileSearch(s, p)
 	if s != nil {
 		s.invalidate()
 	}
@@ -628,6 +644,7 @@ func closePalette(s *chatState) {
 	p.cachedQuery = ""
 	p.cacheValid = false
 	clearMessageSearch(p)
+	clearFileSearch(s, p)
 	if s != nil {
 		s.invalidate()
 	}
@@ -719,8 +736,12 @@ func renderCommandPalette(c *ui.Context, s *chatState) {
 							Size(IconSM, IconSM).
 							TextColor(ThemeSecondaryText(c))
 
+						placeholder := "搜索会话、项目、命令或消息"
+						if p.fileMode {
+							placeholder = "搜索项目文件名或内容"
+						}
 						in := ui.TextInput(c.Key("palette-query-input"), &p.query).
-							Placeholder("搜索会话、项目、命令或消息").
+							Placeholder(placeholder).
 							FontSize(uiFont(TypeFootnote)).
 							TextColor(ThemePrimaryText(c)).
 							Background(ui.Transparent).
@@ -773,7 +794,9 @@ func renderCommandPalette(c *ui.Context, s *chatState) {
 						Children(func() {
 							title := "没有匹配项"
 							color := ThemeSecondaryText(c)
-							if p.msgSearching {
+							if p.fileMode && fileIndexBuilding(s) {
+								title = "正在建立文件索引…"
+							} else if p.msgSearching {
 								title = "搜索中…"
 							} else if p.msgErr != "" {
 								title = "搜索失败：" + p.msgErr
@@ -838,6 +861,8 @@ func renderCommandPalette(c *ui.Context, s *chatState) {
 											kindLabel = "项目"
 										case "message":
 											kindLabel = "消息"
+										case "file":
+											kindLabel = "文件"
 										}
 
 										row.Children(func() {
@@ -896,6 +921,9 @@ func renderCommandPalette(c *ui.Context, s *chatState) {
 							renderPaletteFooterHint(c, "palette-footer-enter", "↵", "执行")
 							renderPaletteFooterHint(c, "palette-footer-esc", "esc", "关闭")
 							ui.Spacer(c)
+							if p.fileMode {
+								renderFileIndexStatus(c, s)
+							}
 							ui.Text(c, fmt.Sprintf("%d 项结果", len(filtered))).
 								FontSize(uiFont(TypeCaption)).
 								TextColor(ThemeSecondaryText(c))
