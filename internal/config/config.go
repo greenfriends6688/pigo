@@ -4,7 +4,6 @@ package config
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -1067,21 +1066,10 @@ func (w WorkbenchConfig) BrowserConsoleCaptureEnabled() bool {
 	return *w.BrowserConsoleCapture
 }
 
-// Editor 列表是「用其他应用打开」的默认条目。
+// 「用其他应用打开」默认不预置任何第三方应用：菜单只显示系统文件管理器、
+// 终端入口与「自定义…」，用户想用哪个编辑器/终端自己在设置里加。
 var (
-	// macOSDefaultOpenInApps 是 macOS 上的默认打开方式列表，路径均为 .app。
-	macOSDefaultOpenInApps = []OpenInAppConfig{
-		{Name: "Visual Studio Code", BundleID: "com.microsoft.VSCode", AppPath: "/Applications/Visual Studio Code.app"},
-		{Name: "Cursor", BundleID: "com.todesktop.230313mzl4w4u92", AppPath: "/Applications/Cursor.app"},
-		{Name: "Zed", BundleID: "dev.zed.Zed", AppPath: "/Applications/Zed.app"},
-		{Name: "Xcode", BundleID: "com.apple.dt.Xcode", AppPath: "/Applications/Xcode.app"},
-		{Name: "Windsurf", AppPath: "/Applications/Windsurf.app"},
-		{Name: "Sublime Text", AppPath: "/Applications/Sublime Text.app"},
-		{Name: "iTerm2", BundleID: "com.googlecode.iterm2", AppPath: "/Applications/iTerm.app"},
-		{Name: "Terminal", BundleID: "com.apple.Terminal", AppPath: "/System/Applications/Utilities/Terminal.app"},
-		{Name: "Ghostty", BundleID: "com.mitchellh.ghostty", AppPath: "/Applications/Ghostty.app"},
-		{Name: "QSpace Pro", BundleID: "com.jinghaoshe.qspace.pro", AppPath: "/Applications/QSpace Pro.app"},
-	}
+	macOSDefaultOpenInApps = []OpenInAppConfig{}
 
 	// defaultOpenInApps 按当前平台返回默认打开方式列表。
 	defaultOpenInApps = defaultOpenInAppsForGOOS(runtime.GOOS)
@@ -1098,39 +1086,10 @@ func defaultOpenInAppsForGOOS(goos string) []OpenInAppConfig {
 // windowsDefaultOpenInApps 返回 Windows 上的默认打开方式列表，路径取自环境变量；
 // 未安装的应用由打开方式菜单按路径过滤。
 func windowsDefaultOpenInApps() []OpenInAppConfig {
-	localAppData := strings.TrimSpace(os.Getenv("LOCALAPPDATA"))
-	programFiles := strings.TrimSpace(os.Getenv("ProgramFiles"))
-	apps := make([]OpenInAppConfig, 0, 5)
-	add := func(name string, candidates ...string) {
-		path := ""
-		for _, p := range candidates {
-			if p == "" {
-				continue
-			}
-			if fi, err := os.Stat(p); err == nil && fi.Mode().IsRegular() {
-				path = p
-				break
-			}
-			if path == "" {
-				path = p
-			}
-		}
-		if path == "" {
-			return
-		}
-		apps = append(apps, OpenInAppConfig{Name: name, AppPath: path})
-	}
-	add("Visual Studio Code",
-		windowsOpenInAppPath(localAppData, "Programs", "Microsoft VS Code", "Code.exe"),
-		windowsOpenInAppPath(programFiles, "Microsoft VS Code", "Code.exe"))
-	add("Cursor", windowsOpenInAppPath(localAppData, "Programs", "cursor", "Cursor.exe"))
-	add("Zed", windowsOpenInAppPath(localAppData, "Programs", "Zed", "Zed.exe"))
-	add("Windsurf", windowsOpenInAppPath(localAppData, "Programs", "Windsurf", "Windsurf.exe"))
-	add("Sublime Text", windowsOpenInAppPath(programFiles, "Sublime Text", "sublime_text.exe"))
-	return apps
+	// 同 macOS：默认不预置任何第三方应用，由用户在设置里自定义。
+	return []OpenInAppConfig{}
 }
 
-// windowsOpenInAppPath 拼接 Windows 上的应用可执行文件路径；base 为空时返回空串。
 func windowsOpenInAppPath(base string, rel ...string) string {
 	base = strings.TrimSpace(base)
 	if base == "" {

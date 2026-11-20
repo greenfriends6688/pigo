@@ -136,18 +136,6 @@ func renderSidebarBottomBar(c *ui.Context, s *chatState) {
 				}
 			})
 
-			Button(c, ButtonOpts{
-				Key:     "sidebar-automations-btn",
-				Text:    "自动化",
-				Icon:    IconCalendarClock(),
-				Size:    ControlSM,
-				Variant: ButtonGhost,
-				Label:   "自动化",
-				OnClick: func() {
-					s.openTasksWindow("automations")
-				},
-			})
-
 			// 设置入口图标按钮
 			if st := getChatSettings(s); st != nil {
 				initWhatsNew(s, st, fs)
@@ -173,19 +161,6 @@ func renderSidebarBottomBar(c *ui.Context, s *chatState) {
 				fs.updateVisible = status.Available
 			}
 
-			// 源码编辑器图标按钮（与 ⇧⌘E 快捷键同一入口）。
-			IconButton(c, IconButtonProps{
-				Key:     "sidebar-editor-btn",
-				Icon:    IconPencilLine(),
-				Size:    ControlSM,
-				Variant: ButtonGhost,
-				Label:   "源码编辑器 " + shortcutDisplay("⇧⌘E"),
-				Tooltip: "源码编辑器 " + shortcutDisplay("⇧⌘E"),
-				OnClick: func() {
-					openMiniEditorFromPicker(s)
-					s.invalidate()
-				},
-			})
 		})
 }
 
