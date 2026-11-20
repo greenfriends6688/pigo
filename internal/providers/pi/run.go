@@ -39,6 +39,9 @@ type launchSpec struct {
 	skills     []string
 	// skillsFull 为 true 时走完整清单模式：参数里加 --no-skills，技能只看 skills 列表。
 	skillsFull bool
+	// extraEnv 是 EnvFunc 本轮算出的动态环境变量；planLaunch 只算一次，
+	// 复用键与子进程环境共用同一份，避免两次取值结果不一致。
+	extraEnv []string
 }
 
 // planLaunch 汇总本轮的启动参数并算出复用键。
@@ -75,6 +78,9 @@ func (h *Harness) planLaunch(turn harness.Turn) launchSpec {
 			spec.skills = dedup
 		}
 	}
+	if h.opts.EnvFunc != nil {
+		spec.extraEnv = h.opts.EnvFunc()
+	}
 	spec.key = launchKey(h.opts, turn, spec)
 	return spec
 }
@@ -104,6 +110,7 @@ func launchKey(opts Options, turn harness.Turn, spec launchSpec) string {
 		opts.Extension,
 		opts.GatePath,
 		strings.Join(opts.Env, "\x01"),
+		strings.Join(spec.extraEnv, "\x01"),
 		strings.Join(turn.Env, "\x01"),
 		strings.Join(opts.ExtraArgs, "\x01"),
 		strings.Join(spec.skills, "\x01"),
@@ -337,6 +344,7 @@ func (h *Harness) startProc(turn harness.Turn, spec launchSpec) (*proc, error) {
 	// 并跳过 RPC 模式下的模型目录刷新，粒度太粗。两项都排在最前，可被 opts.Env 与 turn.Env 覆盖。
 	extraEnv := []string{"PI_SKIP_VERSION_CHECK=1", "PI_TELEMETRY=0"}
 	extraEnv = append(extraEnv, opts.Env...)
+	extraEnv = append(extraEnv, spec.extraEnv...)
 	extraEnv = append(extraEnv, turn.Env...)
 	if spec.mcpEnabled {
 		extraEnv = append(extraEnv, mcpServersEnv+"="+spec.mcpEnv)

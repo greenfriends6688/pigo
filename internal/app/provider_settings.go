@@ -114,7 +114,7 @@ func (c *Client) SaveProviderSetting(ctx context.Context, s pigoui.ProviderSetti
 	if c.backend != nil {
 		c.releaseReplacedHarness(spec.id)
 		if cfg.Providers.Pi.Enabled {
-			c.backend.RegisterHarness(buildPiHarness(cfg, "", c.mcp))
+			c.backend.RegisterHarness(buildPiHarness(cfg, "", c.effectiveDataDir(), c.mcp))
 		}
 	}
 	remote.InvalidatePiCatalog()

@@ -753,6 +753,19 @@ func (c *Client) AddModelToList(ctx context.Context, pin pigoui.ModelPin) (bool,
 	return added, nil
 }
 
+// SaveCustomProviderKey 保存（或更新）自定义 provider 的 API Key；key 为空时删除该条目。
+// Key 仅落本机配置文件，pi 子进程启动时经 Options.EnvFunc 导出成环境变量。
+func (c *Client) SaveCustomProviderKey(ctx context.Context, providerID, apiKey string) error {
+	dir := c.effectiveDataDir()
+	if dir == "" {
+		return errors.New("dataDir 未初始化")
+	}
+	return config.Update(dir, func(latest *config.Config) error {
+		latest.Models.SetCustomProviderKey(providerID, apiKey)
+		return nil
+	})
+}
+
 // RemoveModelFromList 从固定模型列表移除模型。
 func (c *Client) RemoveModelFromList(ctx context.Context, pin pigoui.ModelPin) (bool, error) {
 	dir := c.effectiveDataDir()

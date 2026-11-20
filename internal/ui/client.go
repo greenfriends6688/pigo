@@ -1394,6 +1394,9 @@ type Client interface {
 	ModelList(ctx context.Context) ([]ModelPin, int, error)
 	// AddModelToList 向固定模型列表追加模型。
 	AddModelToList(ctx context.Context, pin ModelPin) (bool, error)
+	// SaveCustomProviderKey 保存（或更新）自定义 provider 的 API Key；key 为空时删除该条目。
+	// Key 仅保存在本机配置里，pi 子进程启动时导出成 <PROVIDER_ID>_API_KEY 环境变量。
+	SaveCustomProviderKey(ctx context.Context, providerID, apiKey string) error
 	// RemoveModelFromList 从固定模型列表移除模型。
 	RemoveModelFromList(ctx context.Context, pin ModelPin) (bool, error)
 	// ModelPreferences 获取指定固定模型的偏好设置。

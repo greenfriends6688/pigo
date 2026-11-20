@@ -945,7 +945,10 @@ func renderPinnedModelRow(c *ui.Context, st *SettingsState, ps *modelsPageState,
 					Variant:  ButtonGhost,
 					Disabled: client == nil || !ps.canEdit(),
 					OnClick: func() {
-						ps.customModelDialog.beginEdit(pin)
+						st.mu.Lock()
+						storedKey := st.cfg.Models.CustomProviderKey(pin.Provider)
+						st.mu.Unlock()
+						ps.customModelDialog.beginEdit(pin, storedKey)
 						st.invalidate()
 					},
 				})
