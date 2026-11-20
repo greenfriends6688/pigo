@@ -118,32 +118,31 @@ func matchLocale(locale string) string {
 	return Source
 }
 
-// systemLocale 读取系统语言：先看 LANGUAGE/LC_ALL 等环境变量，
-// macOS 再问一次 AppleLanguages（环境变量在中文系统下常仍是 en_US）。
-// 只在启动时调用，不出现在渲染路径上。
+// systemLocale 读取系统语言。macOS 上以「系统设置 → 语言与地区」的首选语言
+// （AppleLanguages）为准——GUI 进程的 LANG/LC_* 环境变量在中文系统下常仍是
+// en_US（launchd 的 POSIX locale），env 优先会把整个界面解析成英文；
+// 只有拿不到 AppleLanguages 时才退回环境变量。只在启动时调用，不出现在渲染路径上。
 func systemLocale() string {
+	if runtime.GOOS == "darwin" {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		out, err := exec.CommandContext(ctx, "defaults", "read", "-g", "AppleLanguages").Output()
+		cancel()
+		if err == nil {
+			line := strings.TrimSpace(string(out))
+			if start := strings.IndexByte(line, '"'); start >= 0 {
+				line = line[start+1:]
+				if end := strings.IndexByte(line, '"'); end >= 0 {
+					return line[:end]
+				}
+			}
+		}
+	}
 	for _, name := range []string{"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"} {
 		if v := strings.TrimSpace(os.Getenv(name)); v != "" {
 			if i := strings.IndexByte(v, '.'); i >= 0 {
 				v = v[:i]
 			}
 			return v
-		}
-	}
-	if runtime.GOOS != "darwin" {
-		return ""
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, "defaults", "read", "-g", "AppleLanguages").Output()
-	if err != nil {
-		return ""
-	}
-	line := strings.TrimSpace(string(out))
-	if start := strings.IndexByte(line, '"'); start >= 0 {
-		line = line[start+1:]
-		if end := strings.IndexByte(line, '"'); end >= 0 {
-			return line[:end]
 		}
 	}
 	return ""

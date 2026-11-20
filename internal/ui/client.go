@@ -1091,12 +1091,6 @@ type Client interface {
 	ArchivedThreads(ctx context.Context) ([]Thread, error)
 	// History 获取指定会话的历史消息。
 	History(ctx context.Context, threadID string) ([]Message, error)
-	// HistoryTail 获取会话末尾最多 limit 条历史消息（时间正序），以及是否还有
-	// 更早历史与下一页锚点；打开会话的首屏用它代替全量 History。
-	HistoryTail(ctx context.Context, threadID string, limit int) (HistoryPage, error)
-	// HistoryBefore 获取锚点消息 beforeID 之前（更早）的最多 limit 条历史消息
-	// （时间正序）；锚点本身不在返回页里，向上翻页不会重复。
-	HistoryBefore(ctx context.Context, threadID, beforeID string, limit int) (HistoryPage, error)
 	// Providers 获取当前所有可用的 Agent 提供方列表。
 	Providers(ctx context.Context) ([]ProviderInfo, error)
 	// RefreshProviders 强制刷新供应商模型目录；部分失败时仍返回可用的目录。

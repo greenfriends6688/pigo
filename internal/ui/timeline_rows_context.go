@@ -73,9 +73,7 @@ func renderTimelineItem(c *ui.Context, s *chatState, item timelineItem, liveID, 
 				switch item.kind {
 				case timelineItemLoadError:
 					renderTimelineLoadError(c, s, item)
-				case timelineItemLoadEarlier:
-					renderLoadEarlierRow(c, s, item)
-				case timelineItemStewardTask:
+					case timelineItemStewardTask:
 					renderStewardTaskCard(c, s, item.id, item.stewardTask)
 				case timelineItemStewardAmend:
 					renderStewardTaskChip(c, s, item.id, item.stewardTask)
