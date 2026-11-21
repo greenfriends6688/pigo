@@ -2378,23 +2378,6 @@ func (s *chatState) applyModelPickerPick(threadID string, side ModelPickerSide, 
 	}()
 }
 
-// renderSwarmSideTabs 渲染顶部主导/执行分段控件，供斜杠命令与测试直接复用。
-func renderSwarmSideTabs(c *ui.Context, s *chatState, th *Thread, swarmOn bool) {
-	renderModelPickerSideTabs(c, ModelPickerProps{
-		Mode:      ModelPickerSwarm,
-		KeyPrefix: "composer-",
-		ScopeKey:  th.ID,
-		State:     composerModelPickerState,
-		Selection: ModelSelection{Effort: th.Effort},
-		Bees:      ModelSelection{Effort: th.BeesEffort},
-		SwarmOn:   swarmOn,
-		OnToggleSwarm: func(on bool) {
-			s.enableSwarmWithGlobal(on)
-		},
-		Invalidate: s.invalidate,
-	}, composerModelPickerState)
-}
-
 // getProviderQuotaUsed 优先读取 Composer 额度缓存，为空时回退到设置状态中的用量百分比缓存。
 func getProviderQuotaUsed(s *chatState, providerID string) (float64, bool) {
 	if windows := getChatQuotaWindowsForProvider(s, providerID); len(windows) > 0 {

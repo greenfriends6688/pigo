@@ -6,18 +6,12 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// effort 卡片固定画在模型选择浮层的深色面板上（见 visual_style_guard_test.go 的 fixedDarkSurfaceFiles），
-// 所以这里只用固定深色常量：Theme* 会在浅色主题下取到浅色文字与叠加色，压在深色玻璃上对比度不足。
+// effort 卡片画在模型选择浮层的面板上，配色跟随主题（原为固定深色面，用户要求浅色底）：
+// 文字与叠加色改用 Theme* 取色，滑块本身的白色玻璃渐变保留（浅色面板上依然可读）。
 var (
-	// effortOnDark 是白色叠加的基色：ThemeOnAccent 恒为 #FFFFFF，与主题无关。
-	effortOnDark = ThemeOnAccent(nil)
-	// effortTextSoft 是说明行文字（白 70%），比 ColorTextSecondaryDark（60%）略亮。
-	effortTextSoft = effortOnDark.Alpha(0.70)
 	// effortKnobOnLight 与 effortTickOnLight 用于滑轨填充本身是浅色的品牌：滑块描边与已越过刻度改深色。
 	effortKnobOnLight = ColorBorderLight
 	effortTickOnLight = ColorTextTertiaryLight
-	// effortAccentBright 是普通档的 accent 提亮色（提亮 22%）。
-	effortAccentBright = ColorAccentDark.Mix(effortOnDark, 0.22)
 )
 
 // EffortSliderCardProps 定义推理强度调节卡片的入参属性。
@@ -187,7 +181,7 @@ func renderEffortResetButton(c *ui.Context, p EffortSliderCardProps) {
 	scale := motionPressScale(c, btn, "button-press-scale", !p.Disabled && btn.Pressed())
 	btn.Scale(scale, scale)
 	if btn.Hovered() && !p.Disabled {
-		btn.Background(effortOnDark.Alpha(0.10))
+		btn.Background(ThemeHover(c))
 	}
 	if p.OnReset != nil {
 		btn.OnClick(p.OnReset)
@@ -196,7 +190,7 @@ func renderEffortResetButton(c *ui.Context, p EffortSliderCardProps) {
 	btn.Children(func() {
 		ui.Icon(c, iconRotateCcw).
 			Size(14, 14).
-			TextColor(ColorTextSecondaryDark)
+			TextColor(ThemeSecondaryText(c))
 	})
 }
 
@@ -213,18 +207,18 @@ type pairFavProps struct {
 func renderPairFavButton(c *ui.Context, p EffortSliderCardProps) {
 	fav := p.PairFav
 	if fav == nil || fav.OnToggle == nil {
-		ui.Icon(c, IconSwarm()).Size(12, 12).TextColor(effortOnDark.Alpha(0.75))
+		ui.Icon(c, IconSwarm()).Size(12, 12).TextColor(ThemeSecondaryText(c))
 		return
 	}
 	icon := IconStar()
 	label := "存为配对"
 	tip := "存为配对"
-	color := ColorTextSecondaryDark.Alpha(0.65)
+	color := ThemeSecondaryText(c)
 	if fav.Matched {
 		icon = IconStarFilled()
 		label = "已保存为配对"
 		tip = "已保存为配对：" + fav.Name + "（点击取消）"
-		color = ColorAccentDark
+		color = ThemeAccent(c)
 	}
 
 	btn := ui.ButtonBase(c.Key(p.KeyPrefix+"effort-pair-fav-btn")).
@@ -238,7 +232,7 @@ func renderPairFavButton(c *ui.Context, p EffortSliderCardProps) {
 	scale := motionPressScale(c, btn, "button-press-scale", true && btn.Pressed())
 	btn.Scale(scale, scale)
 	if btn.Hovered() {
-		btn.Background(effortOnDark.Alpha(0.10))
+		btn.Background(ThemeHover(c))
 	}
 	btn.OnClick(fav.OnToggle)
 	btn.Children(func() {
@@ -272,18 +266,18 @@ func renderEffortSubtitleRow(c *ui.Context, p EffortSliderCardProps) {
 			renderEffortBrandIcon(c, p.BrandID, p.ProviderID)
 			ui.Text(c, p.Subtitle).
 				FontSize(uiFont(TypeBody)).
-				TextColor(effortTextSoft).
+				TextColor(ThemeSecondaryText(c)).
 				SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 
 			if effortCardPaired(p) && strings.TrimSpace(p.SubtitlePair) != "" {
 				ui.Text(c, "+").
 					FontSize(uiFont(TypeBody)).
-					TextColor(effortTextSoft).
+					TextColor(ThemeSecondaryText(c)).
 					Shrink(0)
 				renderEffortBrandIcon(c, p.PairBrandID, p.PairProviderID)
 				ui.Text(c, p.SubtitlePair).
 					FontSize(uiFont(TypeBody)).
-					TextColor(effortTextSoft).
+					TextColor(ThemeSecondaryText(c)).
 					SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
 			}
 
@@ -338,9 +332,9 @@ func renderFastModeButton(c *ui.Context, p EffortSliderCardProps) {
 	case p.FastMode:
 		btn.Background(effortBoltYellow.Alpha(0.18))
 	case btn.Hovered() && !p.Disabled:
-		btn.Background(effortOnDark.Alpha(0.10))
+		btn.Background(ThemeHover(c))
 	default:
-		btn.Background(effortOnDark.Alpha(0.06))
+		btn.Background(ThemeOverlay(c, 0.04))
 	}
 	if p.OnToggleFast != nil {
 		btn.OnClick(p.OnToggleFast)
@@ -356,7 +350,7 @@ func renderFastModeButton(c *ui.Context, p EffortSliderCardProps) {
 			icon = iconFastBoltFilled
 		}
 		on := btn.AnimateTo(effortFastModeIconKey, iconOn, ui.Animation{Duration: animateDuration(c, effortFastModeDuration), Ease: ui.EaseOut})
-		ui.Icon(c, icon).Size(14, 14).TextColor(ColorTextSecondaryDark.Mix(effortBoltYellow, on))
+		ui.Icon(c, icon).Size(14, 14).TextColor(ThemeSecondaryText(c).Mix(effortBoltYellow, on))
 	})
 }
 
@@ -390,9 +384,9 @@ func renderProviderRainbowAvatar(c *ui.Context, p EffortSliderCardProps) {
 
 	btn.Draw(func(painter *ui.Painter, r ui.Rect) {
 		if !p.SwarmOn {
-			bg := effortOnDark.Alpha(0.06)
+			bg := ThemeOverlay(c, 0.04)
 			if hovered {
-				bg = effortOnDark.Alpha(0.10)
+				bg = ThemeHover(c)
 			}
 			painter.Fill(r, bg, r.W/2)
 			return
@@ -405,16 +399,16 @@ func renderProviderRainbowAvatar(c *ui.Context, p EffortSliderCardProps) {
 		painter.FillConicGradient(r, ui.ConicGradient{Stops: stops}, r.W/2)
 		// 镂空环内侧：先用面板底色盖住，再叠一层 accent 微光。
 		inner := ui.Rect{X: r.X + 2, Y: r.Y + 2, W: r.W - 4, H: r.H - 4}
-		painter.Fill(inner, modelPickerPanelBg, inner.W/2)
-		painter.Fill(inner, ColorAccentDark.Alpha(0.16), inner.W/2)
+		painter.Fill(inner, modelPickerPanelBg(c), inner.W/2)
+		painter.Fill(inner, ThemeAccent(c).Alpha(0.16), inner.W/2)
 	})
 
 	btn.Children(func() {
-		alpha := float32(0.6)
+		iconColor := ThemeSecondaryText(c)
 		if p.SwarmOn || hovered {
-			alpha = 1
+			iconColor = ThemePrimaryText(c)
 		}
-		ui.Icon(c, IconSwarm()).Size(16, 16).TextColor(effortOnDark.Alpha(alpha))
+		ui.Icon(c, IconSwarm()).Size(16, 16).TextColor(iconColor)
 	})
 }
 
@@ -468,7 +462,7 @@ func effortPairBeesProvider(p EffortSliderCardProps) string {
 // effortTitleColor 返回档位标题的主色：
 // 普通档为 accent 提亮 22%，最高档为品牌色，快速为金色（最高档 + 快速时品牌色渐入金色由调用方处理），
 // 配对的近端为 Lead 品牌色。滑块暖光取该色。
-func effortTitleColor(p EffortSliderCardProps) ui.Color {
+func effortTitleColor(c *ui.Context, p EffortSliderCardProps) ui.Color {
 	switch effortTrackEffect(effortIsMax(p), p.SupportsFast && p.FastMode, p.Paired) {
 	case "pair":
 		return effortBrandColor(effortCardBrand(p))
@@ -477,7 +471,7 @@ func effortTitleColor(p EffortSliderCardProps) ui.Color {
 	case "fast":
 		return effortFastColor()
 	default:
-		return effortAccentBright
+		return ThemeAccent(c)
 	}
 }
 
@@ -547,7 +541,7 @@ func (b effortBrandKind) fillColors() []ui.Color {
 	case effortBrandAntigravity:
 		return effortGeminiColors
 	case effortBrandSilver:
-		return []ui.Color{effortOnDark, effortSilverFill}
+		return []ui.Color{effortSilverTitle, effortSilverFill}
 	default:
 		return []ui.Color{effortPurpleFill}
 	}
@@ -588,14 +582,14 @@ func effortPairColors(p EffortSliderCardProps) (colors []ui.Color, light bool) {
 // effortTitleGradient 返回档位名自左向右的颜色：
 // 配对为 Lead 品牌标题色接 Bees 色（提亮 18%），快速时尾端加金；否则最高档 + 快速为品牌→金，
 // 最高档为品牌标题色（Antigravity 为 Gemini 扫色），快速为金，普通档为 accent 提亮 22%。
-func effortTitleGradient(p EffortSliderCardProps) []ui.Color {
+func effortTitleGradient(c *ui.Context, p EffortSliderCardProps) []ui.Color {
 	brand := effortBrandOf(effortCardBrand(p))
 	isFast := p.SupportsFast && p.FastMode
 	if effortCardPaired(p) {
 		bees, _ := effortPairColors(p)
 		colors := []ui.Color{brand.titleColor()}
 		for _, col := range bees {
-			colors = append(colors, col.Mix(effortOnDark, 0.18))
+			colors = append(colors, col.Mix(brand.titleColor(), 0.18))
 		}
 		if isFast {
 			colors = append(colors, effortFastTitle)
@@ -612,7 +606,7 @@ func effortTitleGradient(p EffortSliderCardProps) []ui.Color {
 	case isFast:
 		return []ui.Color{effortFastTitle}
 	default:
-		return []ui.Color{effortAccentBright}
+		return []ui.Color{ThemeAccent(c)}
 	}
 }
 
@@ -622,7 +616,7 @@ type effortTrackLook struct {
 	light bool // 滑块下的填充为浅色：刻度与滑块描边改用深色
 }
 
-func effortTrackLookFor(p EffortSliderCardProps) effortTrackLook {
+func effortTrackLookFor(c *ui.Context, p EffortSliderCardProps) effortTrackLook {
 	brand := effortBrandOf(effortCardBrand(p))
 	isFast := p.SupportsFast && p.FastMode
 	if effortCardPaired(p) {
@@ -637,7 +631,7 @@ func effortTrackLookFor(p EffortSliderCardProps) effortTrackLook {
 	case "fast":
 		return effortTrackLook{fill: []ui.Color{effortFastFill}}
 	default:
-		return effortTrackLook{fill: []ui.Color{ColorAccentDark}}
+		return effortTrackLook{fill: []ui.Color{ThemeAccent(c)}}
 	}
 }
 
@@ -680,7 +674,7 @@ func renderEffortSlider(c *ui.Context, p EffortSliderCardProps) {
 		return
 	}
 	curIdx := effortIndex(p.Efforts, p.Current, p.DefaultEffort)
-	look := effortTrackLookFor(p)
+	look := effortTrackLookFor(c, p)
 
 	value := float64(curIdx)
 	slider := ui.SliderBase(c.Key(p.KeyPrefix+"effort-slider"), &value, 0, float64(n-1)).
@@ -699,13 +693,13 @@ func renderEffortSlider(c *ui.Context, p EffortSliderCardProps) {
 
 	pressed := slider.Pressed()
 	slider.Draw(func(painter *ui.Painter, r ui.Rect) {
-		drawEffortTrack(painter, r, n, curIdx, look, pressed)
+		drawEffortTrack(c, painter, r, n, curIdx, look, pressed)
 	})
 }
 
 // drawEffortTrack 绘制滑轨：白 10% 轨道、TrackLook 填充、刻度点（已越过的用 TrackLook 刻度色，
 // 其余白 32%），最后是玻璃滑块——下垫一层模糊光晕，上面是白色半透明圆，浅色填充时加深色描边。
-func drawEffortTrack(painter *ui.Painter, r ui.Rect, n, curIdx int, look effortTrackLook, pressed bool) {
+func drawEffortTrack(c *ui.Context, painter *ui.Painter, r ui.Rect, n, curIdx int, look effortTrackLook, pressed bool) {
 	const inset = effortThumbD / 2
 
 	slideW := max(float32(0), r.W-inset*2)
@@ -717,18 +711,18 @@ func drawEffortTrack(painter *ui.Painter, r ui.Rect, n, curIdx int, look effortT
 	midY := r.Y + r.H/2
 	trackRect := ui.Rect{X: r.X, Y: midY - effortTrackH/2, W: r.W, H: effortTrackH}
 
-	painter.Fill(trackRect, effortOnDark.Alpha(0.10), effortTrackH/2)
+	painter.Fill(trackRect, ThemeOverlay(c, 0.08), effortTrackH/2)
 
 	fillRect := ui.Rect{X: r.X, Y: trackRect.Y, W: curX - r.X + inset, H: effortTrackH}
 	painter.FillGradient(fillRect, ui.LinearGradient{Angle: 90, Stops: effortGradientStops(look.fill)}, effortTrackH/2)
 
-	passed := ColorTextSecondaryDark
+	passed := ThemeSecondaryText(c)
 	if look.light {
 		passed = effortTickOnLight
 	}
 	for _, stop := range effortTickPositions(n, slideW) {
 		stopX := r.X + inset + stop
-		dot := effortOnDark.Alpha(0.32)
+		dot := ThemeSecondaryText(c).Alpha(0.45)
 		if stopX <= curX+0.5 {
 			dot = passed
 		}
@@ -748,11 +742,11 @@ func drawEffortTrack(painter *ui.Painter, r ui.Rect, n, curIdx int, look effortT
 	painter.FillGradient(knob, ui.LinearGradient{
 		Angle: 180,
 		Stops: []ui.GradientStop{
-			{Color: effortOnDark.Alpha(tint + 0.14), At: 0},
-			{Color: effortOnDark.Alpha(tint - 0.06), At: 1},
+			{Color: ui.RGBA(255, 255, 255, tint+0.14), At: 0},
+			{Color: ui.RGBA(255, 255, 255, tint-0.06), At: 1},
 		},
 	}, d/2)
-	edge := ColorTextTertiaryDark
+	edge := ThemeBorder(c)
 	if look.light {
 		edge = effortKnobOnLight
 	}
@@ -791,7 +785,7 @@ func effortTitleColors(c *ui.Context, p EffortSliderCardProps) (ui.Color, ui.Col
 		brand := effortBrandColor(effortCardBrand(p))
 		return brand, brand
 	default:
-		return effortTitleColor(p), effortTitleColor(p)
+		return effortTitleColor(c, p), effortTitleColor(c, p)
 	}
 }
 
@@ -799,7 +793,7 @@ func effortTitleColors(c *ui.Context, p EffortSliderCardProps) (ui.Color, ui.Col
 // 多色时逐字取渐变色。
 func renderEffortTitle(c *ui.Context, p EffortSliderCardProps) {
 	title := effortCardTitle(p)
-	colors := effortTitleGradient(p)
+	colors := effortTitleGradient(c, p)
 	text := ui.Text(c, title).FontSize(effortTitleSz).FontWeight(effortTitleWgt).SingleLine()
 	if len(colors) == 1 {
 		text.TextColor(colors[0])
@@ -853,7 +847,7 @@ func renderEffortTitleRow(c *ui.Context, p EffortSliderCardProps) {
 			scale := motionPressScale(c, titleBtn, "button-press-scale", !p.Disabled && canOpen && titleBtn.Pressed())
 			titleBtn.Scale(scale, scale)
 			if titleBtn.Hovered() && canOpen && !p.Disabled {
-				titleBtn.Background(ColorHoverDark)
+				titleBtn.Background(ThemeHover(c))
 			}
 			if canOpen && !p.Disabled {
 				titleBtn.OnClick(p.OnOpenModelList)
@@ -868,7 +862,7 @@ func renderEffortTitleRow(c *ui.Context, p EffortSliderCardProps) {
 						if canOpen {
 							ui.Icon(c, IconChevronRight()).
 								Size(12, 12).
-								TextColor(ColorTextSecondaryDark)
+								TextColor(ThemeSecondaryText(c))
 						}
 					})
 			})
@@ -924,7 +918,7 @@ func renderEffortSliderCard(c *ui.Context, p EffortSliderCardProps) {
 					Children(func() {
 						ui.Text(c, "该模型未提供可调的推理强度").
 							FontSize(uiFont(TypeFootnote)).
-							TextColor(ColorTextSecondaryDark)
+							TextColor(ThemeSecondaryText(c))
 					})
 			} else {
 				renderEffortSlider(c, p)

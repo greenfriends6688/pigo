@@ -183,7 +183,7 @@ func renderModelPickerListCard(c *ui.Context, key string, body func()) {
 		Gap(Space0).
 		Padding(Space1).
 		Radius(RadiusLG).
-		Background(modelPickerCardBg).
+		Background(modelPickerCardBg(c)).
 		FillWidth().
 		Children(body)
 }
@@ -199,7 +199,7 @@ func renderModelPickerCollapsibleCard(c *ui.Context, keyPrefix, keySuffix, title
 		ui.Box(c.Key(keyPrefix+"-divider"+keySuffix)).
 			Height(Hairline).
 			Margin(0, Space3).
-			Background(modelPickerDivider).
+			Background(modelPickerDivider(c)).
 			FillWidth()
 		ui.Column(c.Key(keyPrefix + "-body" + keySuffix)).
 			Gap(Space0).
@@ -280,7 +280,7 @@ func renderModelPickerGroupedList(c *ui.Context, p ModelPickerProps, state *Mode
 					func() {
 						ui.Icon(c, IconByName("star-filled")).
 							Size(IconSM, IconSM).
-							TextColor(modelPickerTextSecondary)
+							TextColor(modelPickerTextSecondary(c))
 					},
 					nil,
 					onToggle,
@@ -365,7 +365,7 @@ func renderModelPickerGroupedList(c *ui.Context, p ModelPickerProps, state *Mode
 				}
 				ui.Text(c, emptyText).
 					FontSize(uiFont(TypeFootnote)).
-					TextColor(modelPickerTextSecondary).
+					TextColor(modelPickerTextSecondary(c)).
 					Padding(Space2, Space3)
 			}
 		})
@@ -403,7 +403,7 @@ func renderModelPickerAgentHeader(c *ui.Context, key string, icon func(), title 
 		ui.Text(c, title).
 			FontSize(uiFont(TypeBody)).
 			FontWeight(600).
-			TextColor(modelPickerTextPrimary).
+			TextColor(modelPickerTextPrimary(c)).
 			SingleLine().
 			Grow(1)
 		if trailing != nil {
@@ -416,7 +416,7 @@ func renderModelPickerAgentHeader(c *ui.Context, key string, icon func(), title 
 			}
 			arrow := ui.Icon(c.Key(key+"-arrow"), IconChevronRight()).
 				Size(10, 10).
-				TextColor(modelPickerTextSecondary)
+				TextColor(modelPickerTextSecondary(c))
 			if reduceMotion(c) {
 				arrow.Rotate(angle)
 			} else {
@@ -534,11 +534,11 @@ func renderModelPickerBackButton(c *ui.Context, keyPrefix string, onBack func())
 		Center().
 		Background(ui.Transparent)
 	if btn.Hovered() {
-		btn.Background(ColorHoverDark)
+		btn.Background(ThemeHover(c))
 	}
 	btn.OnClick(onBack)
 	btn.Children(func() {
-		ui.Icon(c, iconChevronLeft).Size(IconSM, IconSM).TextColor(modelPickerTextSecondary)
+		ui.Icon(c, iconChevronLeft).Size(IconSM, IconSM).TextColor(modelPickerTextSecondary(c))
 	})
 }
 
@@ -681,7 +681,7 @@ func renderModelPickerListRow(c *ui.Context, p ModelPickerProps, opt modelRowOpt
 					} else if pinnedStar {
 						ui.Icon(c, IconByName("star-filled")).
 							Size(10, 10).
-							TextColor(modelPickerTextSecondary)
+							TextColor(modelPickerTextSecondary(c))
 					}
 				})
 				ui.Row(c.Key(rowKey + "-label-wrap")).
@@ -692,7 +692,7 @@ func renderModelPickerListRow(c *ui.Context, p ModelPickerProps, opt modelRowOpt
 					Children(func() {
 						ui.Text(c, displayName).
 							FontSize(uiFont(TypeBody)).
-							TextColor(modelPickerTextPrimary).
+							TextColor(modelPickerTextPrimary(c)).
 							SingleLine().
 							Ellipsis("…").
 							Shrink(1).
@@ -700,7 +700,7 @@ func renderModelPickerListRow(c *ui.Context, p ModelPickerProps, opt modelRowOpt
 						if groupName != "" {
 							ui.Text(c, "· "+groupName).
 								FontSize(uiFont(TypeMicro)).
-								TextColor(modelPickerTextSecondary).
+								TextColor(modelPickerTextSecondary(c)).
 								SingleLine().
 								Ellipsis("…").
 								Shrink(10).
@@ -710,12 +710,12 @@ func renderModelPickerListRow(c *ui.Context, p ModelPickerProps, opt modelRowOpt
 				if opt.IsChecked {
 					ui.Icon(c, IconCheck()).
 						Size(IconSM, IconSM).
-						TextColor(modelPickerTextPrimary).
+						TextColor(modelPickerTextPrimary(c)).
 						Shrink(0)
 				} else if modelItem.SupportsFast {
 					ui.Icon(c, IconByName("zap")).
 						Size(12, 12).
-						TextColor(modelPickerTextSecondary).
+						TextColor(modelPickerTextSecondary(c)).
 						Shrink(0)
 				}
 			})

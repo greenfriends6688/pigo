@@ -129,7 +129,8 @@ func createSwarmTierModelFlyout(st *SettingsState, state *swarmTiersUIState, ses
 			pick(side, provider, item)
 			closeSwarmTierModel(st, state, session, model, true)
 		}
-		renderAppFlyout(c, "swarm-tier-model-flyout-root", "swarm-tier-model-flyout-scroll", 330, &modelPickerPanelBg, 0, func() {
+		panelBg := modelPickerPanelBg(c)
+		renderAppFlyout(c, "swarm-tier-model-flyout-root", "swarm-tier-model-flyout-scroll", 330, &panelBg, 0, func() {
 			renderModelPickerMenuBody(c, props, props.State)
 		})
 	}

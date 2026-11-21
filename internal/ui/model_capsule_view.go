@@ -362,7 +362,7 @@ func renderEffortSignal(c *ui.Context, key string, props EffortSliderCardProps) 
 	}
 	filled := effortSignalFilled(props.Efforts, props.Current, props.DefaultEffort)
 	heights := effortSignalHeights(n)
-	colors := effortTitleGradient(props)
+	colors := effortTitleGradient(c, props)
 
 	row := ui.Row(c.Key(key)).Height(IconSM).Gap(Space0).AlignItems(ui.End)
 	progress := row.AnimateWith(key+"/progress", float32(filled), animateDuration(c, effortSignalDuration), ui.EaseOut)

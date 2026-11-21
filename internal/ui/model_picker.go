@@ -1167,17 +1167,18 @@ func renderModelPicker(c *ui.Context, p ModelPickerProps) {
 				return
 			}
 			if flyoutHostWindow(c.Services()) != nil {
-				appFlyoutPopover(c, p.KeyPrefix+"model-popover", anchor, &state.MenuOpen, nil, appFlyoutProps{Width: 330, Placement: mygo.PlacementTopStart, Background: &modelPickerPanelBg, RiseY: Space4}, func(fc *ui.Context) {
+				panelBg := modelPickerPanelBg(c)
+				appFlyoutPopover(c, p.KeyPrefix+"model-popover", anchor, &state.MenuOpen, nil, appFlyoutProps{Width: 330, Placement: mygo.PlacementTopStart, Background: &panelBg, RiseY: Space4}, func(fc *ui.Context) {
 					renderModelPickerMenuBody(fc, p, state)
 				})
 				return
 			}
 			ui.PopoverBase(c.Key(p.KeyPrefix+"model-popover"), anchor, &state.MenuOpen, func(panel ui.Element) {
-				panelBg := modelPickerPanelBg
-				borderColor := ColorBorderDark
+				panelBg := modelPickerPanelBg(c)
+				borderColor := ThemeBorder(c)
 				// DrawOver 可能在只重绘的 pass 执行，那时旧 Element 已过期：构建期先读出锚点位置。
 				anchorBounds := anchor.Bounds()
-				// 面板是固定深色面（与 effort_slider.go 共用 modelPickerPanelBg），阴影取
+				// 面板是固定深色面（与 effort_slider.go 共用 modelPickerPanelBg(c)），阴影取
 				// 固定深色面一致的 ElevDialog，不再写死一档 rgba 阴影。
 				panel = applyElevation(c, panel, ElevDialog)
 				panel.AttachTo(anchor, ui.AnchorTop, ui.AnchorBottom).
@@ -1224,17 +1225,13 @@ func renderModelPicker(c *ui.Context, p ModelPickerProps) {
 	renderSelectorRow()
 }
 
-// modelPickerPanelBg 是模型面板的底色；Swarm 开关的镂空环内侧也用它盖住彩虹底。
-// 这是固定深色面、不随主题翻转：effort_slider.go 在该面板上画深色 token，面板必须一起保持深色。
-var (
-	modelPickerPanelBg = ColorSurfaceMainDark.Alpha(0.95)
-	// modelPickerCardBg 是列表页分组卡片的底色，比面板底色更亮一层以区分群组。
-	modelPickerCardBg = ColorSurfacePopoverDark
-	// modelPickerDivider 是分组卡片内标题与模型行之间的细分隔线颜色。
-	modelPickerDivider       = ColorBorderDark
-	modelPickerTextPrimary   = ColorTextPrimaryDark
-	modelPickerTextSecondary = ColorTextSecondaryDark
-)
+// 模型面板的配色改为跟随主题（用户要求浅色底）：原为固定深色面。
+// 取色函数在渲染帧里调用 Theme*，明暗主题与自定义调色板都自然生效。
+func modelPickerPanelBg(c *ui.Context) ui.Color       { return ThemeSurfacePopover(c) }
+func modelPickerCardBg(c *ui.Context) ui.Color        { return ThemeSurface(c) }
+func modelPickerDivider(c *ui.Context) ui.Color       { return ThemeBorder(c) }
+func modelPickerTextPrimary(c *ui.Context) ui.Color   { return ThemePrimaryText(c) }
+func modelPickerTextSecondary(c *ui.Context) ui.Color { return ThemeSecondaryText(c) }
 
 // modelPickerPanelRadius 是模型选择面板的圆角：面板宽 330、内容成组，取比浮层常规圆角更大的一档。
 const modelPickerPanelRadius = float32(22)
@@ -1263,19 +1260,9 @@ func renderModelPickerMenuBody(c *ui.Context, p ModelPickerProps, state *ModelPi
 		menu.Width(330)
 	}
 	menu.Children(func() {
+		// 子代理模型沿用主代理（后端 ResolveBeeConfig 默认继承），面板不再分主导/执行两段：
+		// 打开即主代理的模型 + 推理强度卡片。编排的并发/档位等仍在 设置 → 编排 配置。
 		side := ModelPickerSideLead
-		if p.Mode == ModelPickerSwarm {
-			// Swarm 开关是异步生效的：点执行段时 SwarmOn 可能还没变为 true，保留 Tab 等开关生效后再切过去。
-			if p.SwarmOn && state.Tab == "bees" {
-				side = ModelPickerSideBees
-			}
-			ui.Row(c.Key(p.KeyPrefix+"model-tabs-wrap")).
-				Padding(Space3, Space4, Space0, Space4).
-				AlignSelf(ui.Stretch).
-				Children(func() {
-					renderModelPickerSideTabs(c, p, state)
-				})
-		}
 
 		depth := modelPickerPageDepth(p, state, side)
 		if depth > 0 {
@@ -1300,106 +1287,6 @@ func modelPickerSideEffort(s modelPickerSide) string {
 		return e
 	}
 	return s.Model.DefaultEffort
-}
-
-// renderModelPickerSideTabs 渲染顶部主导/执行分段控件：占满宽度的
-// 胶囊轨道（白 8% 底、高 28、内边距 2、段间距 2），两段等宽；选中段是 accent 实心胶囊配白字，
-// 未选中段为主文字 85%；字号 13、medium。未开启 Swarm 时执行段未选中即半透明，点击会先开启 Swarm。
-func renderModelPickerSideTabs(c *ui.Context, p ModelPickerProps, state *ModelPickerState) {
-	lead := modelPickerSideInfo(p, ModelPickerSideLead)
-	bees := modelPickerSideInfo(p, ModelPickerSideBees)
-	leadLabel := swarmSideTabLabel("lead", modelPickerSideEffort(lead), false)
-	beesLabel := swarmSideTabLabel("bees", modelPickerSideEffort(bees), !p.SwarmOn)
-	tab := state.Tab
-	if !p.SwarmOn || tab != "bees" {
-		tab = "lead"
-	}
-
-	// 选中指示块画在轨道自己的背景之上、两段按钮之下：位置按 tabSel 在轨道内插值，
-	// 因此切换分段时是整块胶囊滑动，而不是两段各自淡入淡出。
-	tabSel := float32(0)
-	if tab == "bees" {
-		tabSel = 1
-	}
-	track := ui.Row(c.Key(p.KeyPrefix + "model-tabs")).
-		// 轨道内边距与段间距都是 2：两段高 24 加上下各 2 刚好铺满 28 的轨道，不能换成 Space1。
-		Gap(Space0).
-		Padding(Space0).
-		Height(ControlMD).
-		Radius(RadiusXL).
-		Background(ColorHoverDark).
-		Grow(1)
-	tabSel = modelPickerTabSlide(c, track, tabSel)
-	track.Draw(func(painter *ui.Painter, r ui.Rect) {
-		// 轨道内宽扣掉左右各 2 的内边距与 2 的段间距后，两段等宽；
-		// 指示块沿这个宽度从 0（主导段）滑到 1（执行段）。
-		cell := (r.W - 6) / 2
-		painter.Fill(ui.Rect{
-			X: r.X + 2 + tabSel*(cell+2),
-			Y: r.Y + 2,
-			W: cell,
-			H: r.H - 4,
-		}, ThemeAccent(c), RadiusLG)
-	})
-	track.Children(func() {
-		for _, t := range []struct{ id, label string }{{"lead", leadLabel}, {"bees", beesLabel}} {
-			item := t
-			isSel := (tab == item.id)
-			// 选中胶囊撑满轨道内高（28 减上下各 2 的内边距），不随文字高度收缩。
-			tabBtn := ui.ButtonBase(c.Key(p.KeyPrefix+"model-tab-"+item.id)).
-				Label(item.label).
-				Height(ControlSM).
-				Padding(0, Space2).
-				Radius(RadiusLG).
-				Grow(1).
-				Basis(0).
-				Center().
-				OnClick(func() {
-					// 列表页展开时切换分段要留在列表页：把展开状态一并带到目标分段，
-					// 否则第一次点击只是把列表关掉，要再点一次才回到列表。
-					if state.listOpen(p.ScopeKey, modelPickerSideFromTab(state.Tab)) {
-						state.setListOpen(p.ScopeKey, modelPickerSideFromTab(state.Tab), false)
-						state.setListOpen(p.ScopeKey, modelPickerSideFromTab(item.id), true)
-						state.openCard = ""
-						state.openCardSet = false
-					}
-					state.Tab = item.id
-					state.TierEditing = ""
-					if item.id == "bees" && !p.SwarmOn && p.OnToggleSwarm != nil {
-						// 开启编排是异步的，宿主重建会让浮层关闭；记下意图，开关生效时把弹层拉回来。
-						state.reopenAfterSwarm = true
-						state.reopenDeadline = time.Now().Add(modelPickerSwarmReopenWindow)
-						p.OnToggleSwarm(true)
-					}
-					modelPickerInvalidate(p)
-				})
-			// 选中态的实心胶囊由上面的滑块层绘制，按钮自身始终透明。
-			scale := motionPressScale(c, tabBtn, "button-press-scale", true && tabBtn.Pressed())
-			tabBtn.Scale(scale, scale)
-			tabBtn.Background(ui.Transparent)
-			if item.id == "bees" && !p.SwarmOn {
-				tabBtn.Tooltip("未开启编排时执行侧不可设置，点击会先开启编排")
-			}
-			// 未开启 Swarm 时执行段整体半透明。
-			opacity := 1.0
-			if item.id == "bees" && !p.SwarmOn && !isSel {
-				opacity = 0.5
-			}
-			tabBtn.Opacity(float32(opacity))
-			tabBtn.Children(func() {
-				color := modelPickerTextPrimary.Alpha(0.85)
-				if isSel {
-					color = ThemeOnAccent(c)
-				}
-				ui.Text(c, item.label).
-					FontSize(uiFont(TypeBody)).
-					FontWeight(500).
-					SingleLine().
-					Ellipsis("…").
-					TextColor(color)
-			})
-		}
-	})
 }
 
 // renderModelPickerCard 渲染某一侧的推理强度卡片（含快速模式、重置与进入模型列表的入口）。
@@ -1527,9 +1414,9 @@ func renderModelPickerMaxBeesCapsule(c *ui.Context, p ModelPickerProps, state *M
 		Center()
 
 	if btn.Hovered() || state.MaxBeesOpen {
-		btn.Background(ColorSelectedDark)
+		btn.Background(ThemeOverlaySelected(c))
 	} else {
-		btn.Background(ColorHoverDark)
+		btn.Background(ThemeHover(c))
 	}
 
 	btn.OnClick(func() {
@@ -1545,23 +1432,24 @@ func renderModelPickerMaxBeesCapsule(c *ui.Context, p ModelPickerProps, state *M
 				ui.Text(c, label).
 					FontSize(uiFont(TypeCaption)).
 					Bold().
-					TextColor(ColorTextPrimaryDark)
+					TextColor(ThemePrimaryText(c))
 				ui.Icon(c, IconChevronDown()).
 					Size(8, 8).
-					TextColor(ColorTextSecondaryDark)
+					TextColor(ThemeSecondaryText(c))
 			})
 	})
 
+	beesMaxBg := ThemeSurface(c)
 	appFlyoutPopover(c, p.KeyPrefix+"bees-max-popover", btn, &state.MaxBeesOpen, func() {
 		state.MaxBeesOpen = false
-	}, appFlyoutProps{Width: 230, Background: &ColorSurfaceRaisedDark}, func(fc *ui.Context) {
+	}, appFlyoutProps{Width: 230, Background: &beesMaxBg}, func(fc *ui.Context) {
 		c := fc
 		optionsCol := ui.Column(c.Key(p.KeyPrefix + "bees-max-options")).
 			Padding(Space1).
 			FocusGroup(ui.Vertical)
 		// 选项面板是固定深色面上的第二层浮层，阴影取 ElevPopover。
 		if flyoutHostWindow(c.Services()) == nil {
-			optionsCol = applyElevation(c, optionsCol.Radius(RadiusMD).Background(ColorSurfaceRaisedDark).Border(1, ColorBorderDark), ElevPopover)
+			optionsCol = applyElevation(c, optionsCol.Radius(RadiusMD).Background(ThemeSurface(c)).Border(1, ThemeBorder(c)), ElevPopover)
 		}
 		optionsCol.Children(func() {
 			options := []struct {
@@ -1664,7 +1552,7 @@ func renderTierEditingBanner(c *ui.Context, p ModelPickerProps, state *ModelPick
 		Children(func() {
 			ui.Text(c, fmt.Sprintf("正在为「%s」档选择模型", tierName)).
 				FontSize(uiFont(TypeFootnote)).
-				TextColor(modelPickerTextPrimary).
+				TextColor(modelPickerTextPrimary(c)).
 				SingleLine()
 			cancelBtn := ui.ButtonBase(c.Key(p.KeyPrefix+"tier-editing-cancel")).
 				Label("取消").
@@ -1674,7 +1562,7 @@ func renderTierEditingBanner(c *ui.Context, p ModelPickerProps, state *ModelPick
 				Center().
 				Background(ui.Transparent)
 			if cancelBtn.Hovered() {
-				cancelBtn.Background(ColorHoverDark)
+				cancelBtn.Background(ThemeHover(c))
 			}
 			cancelBtn.OnClick(func() {
 				state.TierEditing = ""
@@ -1725,7 +1613,7 @@ func renderModelPickerTiersSection(c *ui.Context, p ModelPickerProps, state *Mod
 							Radius(RadiusMD).
 							Grow(1)
 						if rowBtn.Hovered() || isEditing {
-							rowBtn.Background(ColorHoverDark)
+							rowBtn.Background(ThemeHover(c))
 						} else {
 							rowBtn.Background(ui.Transparent)
 						}
@@ -1748,7 +1636,7 @@ func renderModelPickerTiersSection(c *ui.Context, p ModelPickerProps, state *Mod
 										Children(func() {
 											ui.Text(c, effectiveText).
 												FontSize(uiFont(TypeFootnote)).
-												TextColor(modelPickerTextSecondary).
+												TextColor(modelPickerTextSecondary(c)).
 												SingleLine()
 											if hasSessionOverride {
 												ui.Box(c.Key(p.KeyPrefix+"tier-dot-"+tier.ID)).
@@ -1769,7 +1657,7 @@ func renderModelPickerTiersSection(c *ui.Context, p ModelPickerProps, state *Mod
 								Radius(RadiusPill).
 								Center()
 							if btnReset.Hovered() {
-								btnReset.Background(ColorHoverDark)
+								btnReset.Background(ThemeHover(c))
 							} else {
 								btnReset.Background(ui.Transparent)
 							}
@@ -1783,9 +1671,9 @@ func renderModelPickerTiersSection(c *ui.Context, p ModelPickerProps, state *Mod
 								modelPickerInvalidate(p)
 							})
 							btnReset.Children(func() {
-								textColor := ColorTextSecondaryDark
+								textColor := ThemeSecondaryText(c)
 								if btnReset.Hovered() {
-									textColor = ColorTextPrimaryDark
+									textColor = ThemePrimaryText(c)
 								}
 								ui.Icon(c, iconRotateCcw).
 									Size(13, 13).
@@ -1810,7 +1698,7 @@ func renderModelPickerTiersSection(c *ui.Context, p ModelPickerProps, state *Mod
 							Center().
 							Background(ui.Transparent)
 						if btnResetAll.Hovered() {
-							btnResetAll.Background(ColorHoverDark)
+							btnResetAll.Background(ThemeHover(c))
 						}
 						btnResetAll.OnClick(func() {
 							if state != nil {
@@ -1856,7 +1744,7 @@ func renderProviderGroupHeader(c *ui.Context, key, title string) {
 			ui.Text(c, title).
 				FontSize(uiFont(TypeCaption)).
 				Bold().
-				TextColor(modelPickerTextSecondary)
+				TextColor(modelPickerTextSecondary(c))
 		})
 }
 
@@ -1875,7 +1763,7 @@ func renderProviderGroupHeaderToggle(c *ui.Context, key, title string, collapsed
 		Padding(Space2, Space3, Space1, Space3).
 		Radius(RadiusXS)
 	if btn.Hovered() {
-		btn.Background(ColorHoverDark)
+		btn.Background(ThemeHover(c))
 	} else {
 		btn.Background(ui.Transparent)
 	}
@@ -1893,7 +1781,7 @@ func renderProviderGroupHeaderToggle(c *ui.Context, key, title string, collapsed
 				ui.Text(c, title).
 					FontSize(uiFont(TypeCaption)).
 					Bold().
-					TextColor(modelPickerTextSecondary).
+					TextColor(modelPickerTextSecondary(c)).
 					Grow(1)
 				arrow := IconChevronDown()
 				if collapsed {
@@ -1901,7 +1789,7 @@ func renderProviderGroupHeaderToggle(c *ui.Context, key, title string, collapsed
 				}
 				ui.Icon(c, arrow).
 					Size(10, 10).
-					TextColor(modelPickerTextSecondary)
+					TextColor(modelPickerTextSecondary(c))
 			})
 	})
 }
@@ -1922,7 +1810,7 @@ func renderModelListPairRow(c *ui.Context, p ModelPickerProps, key string, pair 
 		Radius(RadiusMD).
 		Grow(1)
 	if row.Hovered() {
-		row.Background(ColorHoverSubtleDark)
+		row.Background(ThemeOverlayHover(c))
 	} else {
 		row.Background(ui.Transparent)
 	}
@@ -1947,19 +1835,19 @@ func renderModelListPairRow(c *ui.Context, p ModelPickerProps, key string, pair 
 					Children(func() {
 						ui.Text(c, title).
 							FontSize(uiFont(TypeProse)).
-							TextColor(modelPickerTextPrimary).
+							TextColor(modelPickerTextPrimary(c)).
 							SingleLine().Ellipsis("…")
 						if detail != "" {
 							ui.Text(c, detail).
 								FontSize(uiFont(TypeFootnote)).
-								TextColor(modelPickerTextSecondary).
+								TextColor(modelPickerTextSecondary(c)).
 								SingleLine().Ellipsis("…")
 						}
 					})
 				if selected {
 					ui.Icon(c, IconCheck()).
 						Size(13, 13).
-						TextColor(modelPickerTextPrimary)
+						TextColor(modelPickerTextPrimary(c))
 				} else {
 					ui.Box(c.Key(key+"-check-placeholder")).
 						Size(13, 13)
@@ -2008,7 +1896,7 @@ func renderProviderCatalogNotice(c *ui.Context, p ModelPickerProps, prefix strin
 		Children(func() {
 			ui.Text(c, title+" · "+prov.UnavailableReason).
 				FontSize(uiFont(TypeFootnote)).
-				TextColor(modelPickerTextSecondary).
+				TextColor(modelPickerTextSecondary(c)).
 				FillWidth()
 			if p.OnRefreshCatalog == nil {
 				return
@@ -2019,7 +1907,7 @@ func renderProviderCatalogNotice(c *ui.Context, p ModelPickerProps, prefix strin
 				Padding(0, Space3).
 				Radius(RadiusMD)
 			if btn.Hovered() {
-				btn.Background(ColorHoverDark)
+				btn.Background(ThemeHover(c))
 			} else {
 				btn.Background(ui.Transparent)
 			}
@@ -2034,7 +1922,7 @@ func renderProviderCatalogNotice(c *ui.Context, p ModelPickerProps, prefix strin
 				}
 				ui.Text(c, "重新探测").
 					FontSize(uiFont(TypeBody)).
-					TextColor(modelPickerTextPrimary).
+					TextColor(modelPickerTextPrimary(c)).
 					SingleLine()
 			})
 		})
