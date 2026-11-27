@@ -41,5 +41,12 @@ for app in dist/*/Pigo.app; do
     mkdir -p "$app/Contents/Resources/zh-Hans.lproj" "$app/Contents/Resources/en.lproj"
 done
 
+# mygo 打包是 ad-hoc 签名，重建一次哈希就变，macOS 会把「桌面文件夹」等授权作废，
+# 于是每次启动都重新弹窗。这里用固定的本地证书重签，让 TCC 授权挺过重建。
+if [[ -x scripts/sign_local.sh ]]; then
+    echo "==> 本地证书重签"
+    bash scripts/sign_local.sh
+fi
+
 echo "==> 完成"
 ls -la dist 2>/dev/null || true

@@ -29,6 +29,11 @@ go tool mygo build
 go tool mygo dev
 ```
 
+macOS 上打包后建议再跑一次 `bash scripts/sign_local.sh`（`scripts/build.sh` 已自动调用）：
+mygo 默认用 ad-hoc 签名，每次重建哈希都变，系统会把「桌面文件夹」等 TCC 授权作废并反复弹窗。
+脚本用一张固定的本地证书重签，让授权挺过重建；首次重签后需要再允许一次。注意设置里的
+「完全访问」是工具审批模式，和系统隐私授权无关。
+
 ## 远程控制
 
 远程控制默认关闭。需要时在设置里打开，或在数据目录的 `config.json` 中设置 `remote.enabled`。打开后有三个入口：

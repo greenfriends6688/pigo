@@ -11,6 +11,11 @@
     "entitlements": "resources/pigo.entitlements",
     "infoPlist": {
       "NSAppleEventsUsageDescription": "Pigo 需要发送 Apple 事件来控制其他应用并读取它们的返回结果。",
+      "NSDesktopFolderUsageDescription": "Pigo 需要读写你放在桌面上的项目文件夹（例如在桌面上的代码仓库里做编辑、搜索与版本操作）。",
+      "NSDocumentsFolderUsageDescription": "Pigo 需要读写「文稿」里的项目文件夹，才能编辑其中的代码与文档。",
+      "NSDownloadsFolderUsageDescription": "Pigo 需要读取「下载」里的文件，用于把下载的工程或附件加进会话。",
+      "NSNetworkVolumesUsageDescription": "Pigo 需要访问网络卷上的项目目录。",
+      "NSRemovableVolumesUsageDescription": "Pigo 需要访问外接磁盘上的项目目录。",
       "CFBundleLocalizations": [
         "zh-Hans",
         "en"
