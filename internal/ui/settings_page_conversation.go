@@ -149,8 +149,8 @@ var pageConversation = settingsPage{
 	},
 }
 
-// 注册到页面树放在 init 里：包级变量不能引用页面的初始值，否则会和渲染链形成初始化循环。
-func init() { settingsTreePageDefs = append(settingsTreePageDefs, pageConversation) }
+// 会话设置已合并进「通用」页，不再单独出现在导航里。
+func init() { pageGeneral.Sections = append(pageGeneral.Sections, pageConversation.Sections...) }
 
 // renderPageConversation 渲染会话页；渲染器只认页面树，保留这个入口给既有调用方。
 func renderPageConversation(c *ui.Context, st *SettingsState) {

@@ -144,6 +144,29 @@ func DispatchMenuAction(id string, index int) {
 			return
 		}
 	}
+	// MCP 入口放在菜单栏：直接在设置里定位到 MCP 服务或添加服务。
+	if id == "open-mcp" || id == "add-mcp" {
+		var owner *chatState
+		settingsWindowMu.Lock()
+		if entry := settingsWindow; entry != nil {
+			owner = entry.owner
+		}
+		settingsWindowMu.Unlock()
+		if owner == nil {
+			_, owner = activeChatWindow()
+		}
+		if owner == nil {
+			_, owner = ensureChatWindow()
+		}
+		if owner != nil {
+			itemID := "block-mcp-custom"
+			if id == "add-mcp" {
+				itemID = "block-mcp-catalog"
+			}
+			openSettingsAt(owner, itemID)
+		}
+		return
+	}
 	win, state := activeChatWindow()
 	if state == nil {
 		win, state = ensureChatWindow()
@@ -226,6 +249,13 @@ func buildDarwinAppMenu() *mygo.Menu {
 		{
 			Label:   i18n.T("menu.thread"),
 			Submenu: buildThreadMenuItems(),
+		},
+		{
+			Label: "MCP",
+			Submenu: []*mygo.MenuItem{
+				{Label: "MCP 服务", Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("open-mcp", 0) }},
+				{Label: "添加服务…", Click: func(*mygo.MenuItem, *mygo.Window) { DispatchMenuAction("add-mcp", 0) }},
+			},
 		},
 		{Role: mygo.RoleWindowMenu, Label: "窗口"},
 	})

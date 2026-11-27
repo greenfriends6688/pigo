@@ -418,6 +418,18 @@ func (m *Manager) effectiveBeeRuntime(provider, model, effort string, settings S
 	if m.opts.NormalizeBee != nil {
 		provider, model = m.opts.NormalizeBee(provider, model)
 	}
+	// 主会话自己就跑在某个 provider 上时，子代理直接继承它。只继承「有模型」的会话不够：
+	// pi / claude / codex 这类 CLI provider 的线程常常没有显式模型名（用 CLI 自己的默认模型），
+	// 这时若落到 DefaultBeeSource，会去 pigo 侧的 API 来源里找，找不到就报
+	// 「没有可用的 API 来源，请先在设置中配置来源和凭据」，把本来能跑的派发挡死。
+	if provider == "" {
+		if leadProvider := strings.TrimSpace(tc.Provider); leadProvider != "" {
+			provider = leadProvider
+			if strings.TrimSpace(model) == "" {
+				model = strings.TrimSpace(tc.Model)
+			}
+		}
+	}
 	if provider == "" && m.opts.DefaultBeeSource != nil {
 		p, defaultModel, err := m.opts.DefaultBeeSource(tc)
 		if err != nil {

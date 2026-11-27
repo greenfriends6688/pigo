@@ -79,6 +79,8 @@ type modelsPageState struct {
 	probe *modelsProbeState
 	// customModelDialog 保存「添加/编辑自定义模型」弹窗的表单状态。
 	customModelDialog customModelDialogState
+	// master 是「模型与供应商」主从面板（直接读写 pi 的 models.json）的状态。
+	master piModelsMaster
 }
 
 // modelsPageStateHook 在每帧渲染时把页面状态交给测试观察，正式运行始终为 nil。
@@ -126,6 +128,7 @@ func (st *SettingsState) refreshModels() {
 
 func newModelsPageState() modelsPageState {
 	return modelsPageState{
+		master:         newPiModelsMaster(),
 		limit:          config.MaxModelListLimit,
 		dragFrom:       -1,
 		providerSearch: make(map[string]*string),
@@ -585,6 +588,12 @@ var pageModels = settingsPage{
 			{ID: "row-models-add", Aliases: []string{"添加收藏", "添加模型", "add model"}, Control: custom(renderAddModelPin)},
 			{ID: "row-models-add-custom", Aliases: []string{"自定义模型", "添加自定义模型", "custom model"}, Control: custom(renderAddCustomModel)},
 		}},
+		{ID: "sec-models-catalog", Title: "模型与供应商", Rows: []setting{
+			{ID: "row-models-catalog", Aliases: []string{"全部模型", "可用模型", "供应商", "catalog", i18n.T("i18nModel")}, Control: customFullWidth(func(c *ui.Context, st *SettingsState) {
+				lib := modelsPageLibrary(c, st)
+				renderPiModelsMaster(c, st, lib.ps, lib.providers)
+			})},
+		}},
 		{ID: "sec-providers", Title: "供应商", Rows: []setting{
 			{ID: "row-providers-list", Aliases: []string{"供应商", "provider", i18n.T("i18nModel")}, Control: customFullWidth(func(c *ui.Context, st *SettingsState) {
 				renderProvidersCard(c, st, modelsPageLibrary(c, st))
@@ -730,6 +739,127 @@ func renderPinnedModels(c *ui.Context, st *SettingsState) {
 	if hint := providerModelLimitHint(ps); hint != "" {
 		ui.Text(c, hint).FontSize(uiFont(TypeFootnote)).TextColor(ThemeDanger(c)).Padding(0, settingsRowPadX)
 	}
+}
+
+// modelCatalogGroup 是「全部模型」里的一组模型：同一供应商下的模型。
+// pi 这种聚合型 CLI 的模型自带上游 provider（ProviderModel.Detail），
+// 因此会再按上游分一层，让设置页和 pi 里的「供应商 → 模型」结构一致。
+type modelCatalogGroup struct {
+	Name     string
+	Provider ProviderInfo
+	Models   []ModelInfo
+}
+
+// modelCatalogGroups 把供应商目录摊平成可浏览的分组：没有模型的供应商不出现，
+// 组内保持目录原本的顺序，有上游标记时按首次出现的顺序建组。
+func modelCatalogGroups(providers []ProviderInfo) []modelCatalogGroup {
+	var groups []modelCatalogGroup
+	for _, p := range providers {
+		if len(p.Models) == 0 {
+			continue
+		}
+		index := make(map[string]int, 4)
+		var order []string
+		for _, m := range p.Models {
+			key := strings.TrimSpace(m.Detail)
+			if _, ok := index[key]; ok {
+				continue
+			}
+			index[key] = len(order)
+			order = append(order, key)
+		}
+		if len(order) == 1 && order[0] == "" {
+			groups = append(groups, modelCatalogGroup{Name: p.Name, Provider: p, Models: p.Models})
+			continue
+		}
+		for _, key := range order {
+			name := key
+			if name == "" {
+				name = p.Name
+			}
+			group := modelCatalogGroup{Name: name, Provider: p}
+			for _, m := range p.Models {
+				if strings.TrimSpace(m.Detail) == key {
+					group.Models = append(group.Models, m)
+				}
+			}
+			groups = append(groups, group)
+		}
+	}
+	return groups
+}
+
+// renderAllModels 渲染「全部模型」：把每个已启用供应商的完整模型目录摊开列出，
+// 每行右侧的「+ / 已收藏」直接增删收藏。pi 里添加过的模型全都在这里有行，
+// 不必先摸到「添加收藏」浮层里逐个找。
+func renderAllModels(c *ui.Context, st *SettingsState) {
+	lib := modelsPageLibrary(c, st)
+	ps, client, providers := lib.ps, lib.client, lib.providers
+
+	// 搜索框与浮层同一套匹配规则：名称、ID、说明都能搜。
+	renderProviderModelSearchBox(c, st, "all", &ps.searchQuery)
+
+	groups := modelCatalogGroups(providers)
+	if len(groups) == 0 {
+		ui.Column(c.Key("models-catalog-empty")).
+			Padding(settingsRowPadY, settingsRowPadX).
+			Gap(Space1).
+			Children(func() {
+				ui.Text(c, "还没有可用的模型").
+					FontSize(uiFont(TypeFootnote)).
+					TextColor(ThemeSecondaryText(c))
+				ui.Text(c, "在 pi 里添加供应商与模型后，点右上角「刷新」即可看到全部模型").
+					FontSize(uiFont(TypeCaption)).
+					TextColor(ThemeTertiaryText(c))
+			})
+		return
+	}
+
+	query := ps.searchQuery
+	shown := 0
+	for gi, group := range groups {
+		models := make([]ModelInfo, 0, len(group.Models))
+		for _, m := range group.Models {
+			if modelMatchesQuery(m.Name, m.ID, m.Detail, query) {
+				models = append(models, m)
+			}
+		}
+		if len(models) == 0 {
+			continue
+		}
+		shown++
+		if shown > 1 {
+			renderSettingsDivider(c, fmt.Sprintf("div-models-catalog-%d", gi))
+		}
+		ui.Row(c.Key(fmt.Sprintf("models-catalog-head-%d", gi))).
+			Padding(Space3, settingsRowPadX, Space1, settingsRowPadX).
+			Gap(Space2).
+			AlignItems(ui.Center).
+			Children(func() {
+				ui.Text(c, group.Name).
+					FontSize(uiFont(TypeCaption)).
+					FontWeight(600).
+					TextColor(ThemeSecondaryText(c)).
+					Grow(1)
+				ui.Text(c, fmt.Sprintf("%d 个模型", len(group.Models))).
+					FontSize(uiFont(TypeCaption)).
+					TextColor(ThemeTertiaryText(c))
+			})
+		for _, m := range models {
+			renderProviderModelRow(c, st, ps, client, group.Provider, m)
+		}
+	}
+	if shown == 0 {
+		ui.Text(c, "没有匹配的模型").
+			FontSize(uiFont(TypeFootnote)).
+			TextColor(ThemeSecondaryText(c)).
+			Padding(settingsRowPadY, settingsRowPadX)
+		return
+	}
+	ui.Text(c, "模型来自 pi 的目录；改了 pi 的配置后点右上角「刷新」重新读取").
+		FontSize(uiFont(TypeCaption)).
+		TextColor(ThemeTertiaryText(c)).
+		Padding(Space1, settingsRowPadX, Space3, settingsRowPadX)
 }
 
 // providerModelsFor 在模型库里查找指定供应商，找不到（或没有模型库）时返回 false。

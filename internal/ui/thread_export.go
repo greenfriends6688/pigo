@@ -678,3 +678,38 @@ func (s *chatState) writeThreadMarkdownClipboard(services ui.Services, thread Th
 	}
 	s.setToast("已复制会话 Markdown")
 }
+
+// viewFullHistory 打开当前会话的完整历史：使用 pi 自带导出模板，
+// 左侧会话树支持搜索与 Default/No-tools/User/Labeled/All 筛选切换。
+func (s *chatState) viewFullHistory() {
+	if s == nil || s.client == nil {
+		return
+	}
+	s.mu.Lock()
+	tid := s.selectedThreadID
+	var thread Thread
+	found := false
+	for _, th := range s.threads {
+		if th.ID == tid {
+			thread, found = th, true
+			break
+		}
+	}
+	s.mu.Unlock()
+	if tid == "" || !found {
+		return
+	}
+	go func() {
+		ctx := context.Background()
+		msgs, err := s.client.History(ctx, tid)
+		if err != nil {
+			return
+		}
+		doc, err := buildFullHistoryHTML(thread, msgs)
+		if err != nil {
+			s.setToast("生成完整历史失败: " + err.Error())
+			return
+		}
+		mygo.RunOnMain(func() { openPreviewHTML(s, doc) })
+	}()
+}

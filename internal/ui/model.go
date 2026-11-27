@@ -259,6 +259,14 @@ type chatState struct {
 	subagentMessages                          []Message
 	subagentLoading                           bool
 	subagentLoadErr                           string
+	// 侧栏搜索默认收起成一个搜索图标，点开后才显示输入框。
+	sidebarSearchExpanded bool
+	// 侧栏归档视图：只显示已归档的会话（pigo-mygo 式内联切换）。
+	sidebarArchiveView bool
+	// archivedThreads 是归档视图下替换每个项目会话列表的已归档会话，由 mu 保护。
+	archivedThreads   []Thread
+	archivedProjects  map[string]string
+	archiveViewLoaded bool
 	// services 由 servicesMu 单独保护，不要直接读写，统一走 uiServices / setUIServices。
 	// 单独一把锁是因为 invalidate 会从后台 goroutine 调用，而调用方可能已经持有 s.mu
 	// （如 selectThread 起的 goroutine），不能在 invalidate 里再去取 s.mu。
@@ -1383,6 +1391,10 @@ func (s *chatState) selectThreadState(threadID string, knownEmpty bool, expected
 		s.releaseEmptyProvisionalLocked(oldThreadID, oldText, oldAtts, oldSnippets)
 		stopStewardTaskWatchLocked(s)
 		resetComposerModelPickerState(oldThreadID)
+		// 子代理面板只显示当前会话的子会话，切会话时退回列表，避免残留上一会话的转录。
+		s.subagentSelectedID, s.subagentSelectedTitle = "", ""
+		s.subagentMessages, s.subagentLoadErr = nil, ""
+		s.subagentLoading = false
 	}
 	s.watchSeq++
 	seq := s.watchSeq

@@ -919,7 +919,10 @@ func renderSwarmPanelCard(c *ui.Context, s *chatState, f swarmFloatFrame, id pan
 	card.Left(x).Top(y)
 }
 
-// renderSwarmEmptyTeamPanel 渲染强制显示时的空团队面板：顶栏写“编排”，主体居中提示暂无子代理。
+// renderSwarmEmptyTeamPanel 渲染没有活跃子代理时的团队面板：顶栏写“编排”，
+// 主体只列出当前会话名下的子代理会话——和右栏「子代理」页签同源、同版式
+// （agent · 任务 / 来源 · 父会话 / 相对时间），点一条就在本面板里用主会话
+// 同款时间线只读看它的转录。当前会话没有子代理时才落回空态。
 func renderSwarmEmptyTeamPanel(c *ui.Context, s *chatState, f swarmFloatFrame) {
 	ui.Row(c.Key("swarm-strip")).FillWidth().AlignItems(ui.Center).Padding(Space3, Space4).Gap(Space3).Children(func() {
 		ui.Icon(c, IconSwarm()).Size(IconSM, IconSM).TextColor(ThemePrimaryText(c).Alpha(0.85))
@@ -932,8 +935,65 @@ func renderSwarmEmptyTeamPanel(c *ui.Context, s *chatState, f swarmFloatFrame) {
 			},
 		})
 	})
+
+	if subagentSourceOf(s) == nil {
+		renderSwarmSubagentEmpty(c, "暂无子代理", "")
+		return
+	}
+	sessions := subagentSessionsForCurrent(s)
+	s.mu.Lock()
+	selectedID := s.subagentSelectedID
+	selectedTitle := s.subagentSelectedTitle
+	s.mu.Unlock()
+	if selectedID != "" {
+		found := false
+		for _, sess := range sessions {
+			if sess.ID == selectedID {
+				found = true
+				break
+			}
+		}
+		if !found {
+			s.closeSubagentSession()
+			selectedID, selectedTitle = "", ""
+		}
+	}
+	if selectedID != "" {
+		// 选中会话：在本面板里只读看转录，返回按钮回到会话列表。
+		renderSubagentTranscriptHeader(c, s, selectedTitle, "swarm-subagent", HeaderHeight)
+		renderSubagentTranscriptBody(c, s, "swarm-subagent")
+		return
+	}
+	if len(sessions) == 0 {
+		renderSwarmSubagentEmpty(c, "当前会话没有子代理", "这里只显示当前会话派生的子代理会话")
+		return
+	}
+	ui.Row(c.Key("swarm-subagent-caption")).
+		Padding(Space3, Space4, Space1, Space4).
+		Gap(Space2).
+		AlignItems(ui.Center).
+		Children(func() {
+			ui.Text(c, "子代理会话（只读）").
+				FontSize(uiFont(TypeCaption)).
+				TextColor(ThemeSecondaryText(c)).
+				Grow(1)
+			ui.Text(c, strconv.Itoa(len(sessions))).
+				FontSize(uiFont(TypeCaption)).
+				TextColor(ThemeTertiaryText(c))
+		})
+	ui.Scroll(c.Key("swarm-subagent-scroll")).Grow(1).MinHeight(0).Children(func() {
+		ui.Column(c.Key("swarm-subagent-list")).Gap(Space0).Padding(0, Space2, Space2, Space2).Children(func() {
+			for _, sess := range sessions {
+				renderSubagentSessionRow(c, s, sess, "swarm-subagent-list")
+			}
+		})
+	})
+}
+
+// renderSwarmSubagentEmpty 画编排面板的空态：标题居中，description 为空时只留标题。
+func renderSwarmSubagentEmpty(c *ui.Context, title, description string) {
 	ui.Column(c.Key("swarm-empty-body")).Grow(1).FillWidth().Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-		EmptyState(c, EmptyStateProps{Title: "暂无子代理", Compact: true})
+		EmptyState(c, EmptyStateProps{Title: title, Description: description, Compact: true})
 	})
 }
 

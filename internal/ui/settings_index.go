@@ -109,7 +109,7 @@ func settingsLegacyItems() []settingsItem {
 
 		// ---- 归档：自动休眠 ----
 		// ---- 归档：已归档会话（按会话循环的模板行） ----
-		{ID: "row-archive-", Page: "conversation", Sheet: "archive", Section: "已归档会话", Title: "已归档会话", Aliases: []string{"归档"}, Dynamic: true},
+		{ID: "row-archive-", Page: "general", Sheet: "archive", Section: "已归档会话", Title: "已归档会话", Aliases: []string{"归档"}, Dynamic: true},
 		// ---- 归档：Worktree 清理（列表区） ----
 		{ID: "block-archive-worktrees", Page: "sourceControl", Sheet: "worktree", Section: "工作区与工作树", Title: "Worktree 清理", Aliases: []string{"工作树清理", "工作树", "清理", "worktree", "分支"}, Block: true},
 
@@ -122,9 +122,9 @@ func settingsLegacyItems() []settingsItem {
 		{ID: "nav-subagents", Page: "agents", Section: "子代理", Title: "子代理", Aliases: []string{"子代理", "内置子代理", "subagent", "subagents", "agents", "并发", "maxConcurrent", "builtInEnabled", "disabledBuiltIns"}, Block: true},
 
 		// ---- MCP 旧搜索入口 ----
-		{ID: "block-mcp-catalog", Page: "extensions", Sheet: "mcp-add", Section: "MCP 服务", Title: "MCP 预设", Aliases: mcpCatalogSearchAliases(), Block: true},
+		{ID: "block-mcp-catalog", Page: "mcp", Sheet: "mcp-add", Section: "MCP 服务", Title: "MCP 预设", Aliases: mcpCatalogSearchAliases(), Block: true},
 		// ---- MCP：新会话默认（按服务循环的模板行） ----
-		{ID: "row-mcp-newthread-", Page: "extensions", Section: "新会话默认", Title: "新会话默认启用的 MCP 服务", Aliases: []string{"mcp", "新会话", "默认", "新建会话"}, Dynamic: true},
+		{ID: "row-mcp-newthread-", Page: "mcp", Section: "新会话默认", Title: "新会话默认启用的 MCP 服务", Aliases: []string{"mcp", "新会话", "默认", "新建会话"}, Dynamic: true},
 	}
 }
 

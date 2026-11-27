@@ -148,9 +148,11 @@ func scanWorkBuddySubagents() []pigoui.SubagentSession {
 					ID:          "wb-sub:" + project.Name() + ":" + entry.Name(),
 					Title:       title,
 					ParentTitle: shortSessionID(sess.Name()),
-					Source:      "WorkBuddy",
-					Path:        path,
-					UpdatedAt:   updated,
+					// 与 pigo 会话 ID 不冲突，面板按当前会话过滤时不会误收录。
+					ParentSidebarID: "wb-session:" + project.Name() + ":" + sess.Name(),
+					Source:          "WorkBuddy",
+					Path:            path,
+					UpdatedAt:       updated,
 				})
 			}
 		}
@@ -179,8 +181,11 @@ type workBuddyEntry struct {
 		Type string `json:"type"`
 		Text string `json:"text"`
 	} `json:"rawContent"`
-	Name   string `json:"name"`
-	Output struct {
+	CallID    string `json:"callId"`
+	Arguments string `json:"arguments"`
+	Status    string `json:"status"`
+	Name      string `json:"name"`
+	Output    struct {
 		Type string `json:"type"`
 		Text string `json:"text"`
 	} `json:"output"`
@@ -188,6 +193,9 @@ type workBuddyEntry struct {
 		Agent                string `json:"agent"`
 		ArgumentsDisplayText string `json:"argumentsDisplayText"`
 		IsSubAgent           bool   `json:"isSubAgent"`
+		ToolResult           struct {
+			Content string `json:"content"`
+		} `json:"toolResult"`
 	} `json:"providerData"`
 }
 
@@ -265,6 +273,9 @@ func readWorkBuddyMessages(path string) ([]pigoui.Message, error) {
 	scanner := bufio.NewScanner(f)
 	scanner.Buffer(make([]byte, 64<<10), 4<<20)
 	out := make([]pigoui.Message, 0, 64)
+	// 工具调用与结果在 WorkBuddy 的事件流里是两条事件；主时间线把它们合成
+	// 一条带 ToolName/ToolInput/输出的消息，这里按 callId 配对后再入列。
+	byCall := make(map[string]int, 16)
 	turn := 0
 	for scanner.Scan() {
 		line := bytes.TrimSpace(scanner.Bytes())
@@ -275,7 +286,7 @@ func readWorkBuddyMessages(path string) ([]pigoui.Message, error) {
 		if json.Unmarshal(line, &e) != nil {
 			continue
 		}
-		var role, body string
+		var role, body, toolName, toolInput, toolStatus, toolCompletedAt string
 		switch e.Type {
 		case "message":
 			body = e.text()
@@ -291,19 +302,37 @@ func readWorkBuddyMessages(path string) ([]pigoui.Message, error) {
 			body = e.reasoningText()
 			role = "reasoning"
 		case "function_call":
-			role = "tool"
-			body = "调用工具 " + e.Name
-			if desc := e.ProviderData.ArgumentsDisplayText; desc != "" {
-				body += ": " + desc
+			role, toolName, toolStatus = "tool", e.Name, "running"
+			toolInput = strings.TrimSpace(e.Arguments)
+			if toolInput == "" || toolInput == "{}" || toolInput == "[]" {
+				// 有些事件只给一份人类可读的入参摘要，JSON 入参是空的。
+				toolInput = strings.TrimSpace(e.ProviderData.ArgumentsDisplayText)
 			}
 		case "function_call_result":
-			role = "tool"
+			role, toolName, toolStatus = "tool", e.Name, "completed"
 			body = e.Output.Text
+			if strings.TrimSpace(body) == "" {
+				body = e.ProviderData.ToolResult.Content
+			}
+			status := strings.ToLower(strings.TrimSpace(e.Status))
+			if strings.Contains(status, "fail") || strings.Contains(status, "error") {
+				toolStatus = "failed"
+			}
+			if e.Timestamp > 0 {
+				toolCompletedAt = time.UnixMilli(e.Timestamp).Format(time.RFC3339)
+			}
+			if idx, ok := byCall[e.CallID]; ok && e.CallID != "" {
+				out[idx].Text = strings.TrimSpace(body)
+				out[idx].ToolStatus = toolStatus
+				out[idx].ToolCompletedAt = toolCompletedAt
+				continue
+			}
 		default:
 			continue
 		}
 		body = strings.TrimSpace(body)
-		if body == "" {
+		// 工具调用本身没有输出文本，但要入列等待结果配对。
+		if body == "" && role != "tool" {
 			continue
 		}
 		if len(body) > 8000 {
@@ -313,13 +342,21 @@ func readWorkBuddyMessages(path string) ([]pigoui.Message, error) {
 		if e.Timestamp > 0 {
 			created = time.UnixMilli(e.Timestamp).Format(time.RFC3339)
 		}
-		out = append(out, pigoui.Message{
-			ID:        e.ID,
-			Role:      role,
-			Text:      body,
-			CreatedAt: created,
-			TurnIndex: turn,
-		})
+		msg := pigoui.Message{
+			ID:              e.ID,
+			Role:            role,
+			Text:            body,
+			CreatedAt:       created,
+			TurnIndex:       turn,
+			ToolName:        toolName,
+			ToolInput:       toolInput,
+			ToolStatus:      toolStatus,
+			ToolCompletedAt: toolCompletedAt,
+		}
+		if role == "tool" && e.CallID != "" {
+			byCall[e.CallID] = len(out)
+		}
+		out = append(out, msg)
 	}
 	if err := scanner.Err(); err != nil {
 		return out, err

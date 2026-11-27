@@ -89,29 +89,8 @@ func renderSidebarBottomBar(c *ui.Context, s *chatState) {
 		Gap(Space2).
 		AlignItems(ui.Center).
 		Children(func() {
-			// 点击展开「选择文件夹 / 从 GitHub 克隆」浮层。
-			addBtn := Button(c, ButtonOpts{
-				Key:     "sidebar-add-project-btn",
-				Text:    "添加项目",
-				Icon:    IconPlus(),
-				Size:    ControlSM,
-				Variant: ButtonGhost,
-				Label:   "添加项目",
-				Tooltip: "添加项目",
-				OnClick: func() {
-					fs.addProjectOpen = !fs.addProjectOpen
-					s.invalidate()
-				},
-			})
-			appPopover(c.Key("sidebar-add-project-popover"), addBtn, &fs.addProjectOpen, func() {
-				fs.addProjectOpen = false
-			}, func() {
-				renderAddProjectPopover(c, s)
-			})
-
-			// 当前仓库的 worktree 切换入口：列表在后台拉取，不阻塞渲染。
-			renderSidebarWorktreeEntry(c, s, fs)
-
+			// 「添加项目」与 Worktree 入口已移到顶部工具栏：新建任务在搜索前，
+			// Worktree 在编排前；底栏只保留任务与设置。
 			ui.Spacer(c)
 
 			// 任务与看板入口：待审阅任务数大于 0 时在按钮右上角显示强调色小圆点

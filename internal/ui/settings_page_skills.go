@@ -259,12 +259,21 @@ func renderSkillsContent(c *ui.Context, st *SettingsState) {
 	}
 
 	defer renderSkillDeleteDialog(c, st)
-	renderSkillsActions(c, st, len(skills))
+
+	// 技能页只展示 pi 自己的技能；Claude/Codex/Cursor 等其他来源不在这里显示。
+	piSkills := skills[:0]
+	for _, sk := range skills {
+		if strings.EqualFold(strings.TrimSpace(sk.Agent), "pi") {
+			piSkills = append(piSkills, sk)
+		}
+	}
+	skills = piSkills
 
 	// 按技能标题过滤，空值显示全部。
 	searchText := getSkillsSearchText(st)
 	renderSkillsSearchBox(c, st, searchText)
 	searchQuery := strings.TrimSpace(*searchText)
+	renderSkillsActions(c, st, len(skills))
 
 	if loading || operating {
 		// 扫描中用转圈代替说明句。

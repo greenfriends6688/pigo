@@ -4,7 +4,7 @@ import "github.com/egoist/mygo/ui"
 
 var pageExtensions = settingsPage{
 	ID:    "extensions",
-	Title: "扩展",
+	Title: "技能",
 	Icon:  IconSparkles(),
 	Keywords: []string{
 		"skills", "skill.md", "prompts", "rules", "instructions", "custom skills", "workflows", "技能",
@@ -14,7 +14,7 @@ var pageExtensions = settingsPage{
 }
 
 func init() {
-	pageExtensions.Sections = append([]settingsSection{sectionSkills}, mcpSections...)
+	pageExtensions.Sections = []settingsSection{sectionSkills}
 	settingsTreePageDefs = append(settingsTreePageDefs, pageExtensions)
 }
 

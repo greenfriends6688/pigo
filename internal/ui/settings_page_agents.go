@@ -24,7 +24,7 @@ var pageAgents = settingsPage{
 
 var sectionAgents = settingsSection{
 	ID:    "agents",
-	Title: i18n.T("commonAgents"),
+	Title: "Agent 管理",
 	Rows: []setting{{
 		ID:      "block-agents",
 		Aliases: []string{i18n.T("commonAgents"), "内置子代理", "并发", "新建 Agent", "subagent", "agents"},
@@ -33,8 +33,21 @@ var sectionAgents = settingsSection{
 }
 
 func init() {
-	pageAgents.Sections = []settingsSection{sectionAgents}
-	settingsTreePageDefs = append(settingsTreePageDefs, pageAgents)
+	// Agent 管理紧接在「子代理运行设置」之后，让编排页的阅读顺序为：
+	// 启用 → 模型配对 → 档位 → 运行设置 → Agent 管理 → 消息流向 → 模型 → 完成策略。
+	sections := pageSwarm.Sections
+	idx := len(sections)
+	for i, sec := range sections {
+		if sec.ID == "swarm.bees" {
+			idx = i + 1
+			break
+		}
+	}
+	next := make([]settingsSection, 0, len(sections)+1)
+	next = append(next, sections[:idx]...)
+	next = append(next, sectionAgents)
+	next = append(next, sections[idx:]...)
+	pageSwarm.Sections = next
 }
 
 // renderAgentsContent 只读内存缓存渲染页面；所有文件 IO 都在 loadSubagents / runSubagentWrite 中。

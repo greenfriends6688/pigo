@@ -1122,9 +1122,7 @@ func renderSwarmHeaderButton(c *ui.Context, s *chatState) {
 		tooltip = fmt.Sprintf("编排：%d 个子任务（右键切换工作模式）", len(activeBees))
 	}
 
-	// 仓库尚无性能模式设置，固定按普通模式渲染。
-	haloSpec := swarmHaloStyle(enabled, runningCount, false)
-	on := haloSpec.Width > 0
+	on := enabled
 
 	// 容器包住待审查角标与按钮本身；等待/数量角标绝对定位叠在按钮右上角，不参与布局。
 	ui.Row(c.Key("chat-header-swarm-btn-wrap")).
@@ -1135,40 +1133,16 @@ func renderSwarmHeaderButton(c *ui.Context, s *chatState) {
 				renderSwarmReviewBadge(c, reviewCount)
 			}
 
-			// 外观与模型选择面板里的编排开关完全一致：绘制 28 圆形，命中区 32；关闭时是白 6% 圆底
-			// （悬停 10%），开启时是名册色角向渐变环 + 内衬 accent 微光。
+			// 编排按钮改成与侧栏其它图标一致的纯图标按钮：去掉圆形底、矩形底与渐变环。
 			btn := ui.ButtonBase(c.Key("chat-header-swarm-btn")).
 				Label("编排").
-				Value(map[bool]string{true: "开启", false: "关闭"}[on]).
 				Tooltip(tooltip).
-				Size(swarmToggleHitSize, swarmToggleHitSize).
-				Radius(swarmToggleHitSize / 2).
+				Size(ControlMD, ControlMD).
+				Padding(0).
+				Background(ui.Transparent).
+				BorderWidth(0).
 				Center()
-			{
-				scale := motionPressScale(c, btn, "button-press-scale", btn.Pressed())
-				btn.Scale(scale, scale)
-			}
-
 			hovered := btn.Hovered()
-			glow := swarmToggleGlow
-			if floatShown {
-				// 保留原来「浮窗已展开」的反馈：环内微光加深。
-				glow = swarmToggleGlowOpen
-			}
-			btn.Draw(func(painter *ui.Painter, r ui.Rect) {
-				paintSwarmToggle(c, painter, ui.Rect{
-					X: r.X + swarmToggleInset,
-					Y: r.Y + swarmToggleInset,
-					W: swarmToggleSize,
-					H: swarmToggleSize,
-				}, swarmTogglePaint{
-					On:      on,
-					Hovered: hovered,
-					RingW:   haloSpec.Width,
-					Glow:    glow,
-					InnerBg: ThemeWindowBg(c),
-				})
-			})
 
 			if btn.Clicked() && leadID != "" && !isBee {
 				// 有待回答的提问时，左键直接打开第一个等待的子线程；否则只切换浮窗：

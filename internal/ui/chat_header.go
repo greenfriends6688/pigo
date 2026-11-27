@@ -1739,12 +1739,15 @@ func renderChatHeader(c *ui.Context, s *chatState, selectedID string, _ ThreadUs
 					renderChatThreadsPopover(c, s)
 				})
 			}
-			IconButton(c, IconButtonProps{Key: "chat-header-new-thread-btn", Icon: IconMessageSquarePlus(), Size: ControlMD, Variant: ButtonGhost,
-				Label: "新建会话 " + shortcutDisplay("⌘N"), OnClick: s.headerNewThread})
+			// Worktree 从侧栏底栏移到这里，排在编排之前；新建会话改为侧栏搜索前的「新建任务」。
+			renderSidebarWorktreeEntry(c, s, getSidebarFooterState(s))
 			renderSwarmHeaderButton(c, s)
 			renderHeaderPermissionCapsule(c, s, selectedID)
 			renderChatHeaderGit(c, s, selectedID)
 			renderChatBranchNav(c, s, selectedID)
+			IconButton(c, IconButtonProps{Key: "chat-header-full-history", Icon: IconClock(), Size: ControlMD,
+				Variant: ButtonGhost, Label: "完整历史", Tooltip: "查看当前会话完整历史",
+				OnClick: func() { s.viewFullHistory() }})
 			renderChatHeaderTitle(c, s, selectedThread)
 		})
 		ui.Row(c.Key("chat-header-right")).Gap(Space2).AlignItems(ui.Center).Shrink(0).Children(func() {

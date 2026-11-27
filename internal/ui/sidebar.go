@@ -307,6 +307,7 @@ type sidebarSnapshotKey struct {
 	projectOrder  []string
 	stewardThread string
 	chatsProjID   string
+	archiveView   bool
 	nowMinute     time.Time
 }
 
@@ -365,6 +366,7 @@ func (s *chatState) currentSidebarSnapshotKey(now time.Time) sidebarSnapshotKey 
 		projectOrder:  sidebarProjectOrder(s),
 		stewardThread: s.stewardThreadID(),
 		chatsProjID:   s.chatsProjectID(),
+		archiveView:   s.sidebarArchiveView,
 		nowMinute:     nowMinute,
 	}
 }
@@ -463,6 +465,21 @@ func (s *chatState) buildSidebarSnapshot(key sidebarSnapshotKey, now time.Time) 
 	if key.chatsProjID != "" {
 		chatsTopThreads, chatsBeesByParent = GroupThreadsByParent(threadsByProj[key.chatsProjID])
 		chatsTopThreads = SortThreads(chatsTopThreads)
+	}
+
+	// 归档视图：把每个项目的会话列表替换成该项目已归档的会话（pigo-mygo 式内联切换）。
+	if s.sidebarArchiveView {
+		byProj := make(map[string][]Thread, len(projects))
+		var allArchived []Thread
+		s.mu.Lock()
+		for _, th := range s.archivedThreads {
+			byProj[th.ProjectID] = append(byProj[th.ProjectID], th)
+			allArchived = append(allArchived, th)
+		}
+		s.mu.Unlock()
+		threadsByProj = byProj
+		threads = SortThreads(allArchived)
+		bulkThreadsByProj = byProj
 	}
 
 	return &sidebarSnapshot{
@@ -619,6 +636,7 @@ func renderSidebar(c *ui.Context, s *chatState) {
 		topBar.Children(func() {
 			searchFocused := false
 			s.mu.Lock()
+			searchExpanded := s.sidebarSearchExpanded
 			if s.searchFocusInput {
 				searchFocused = true
 				s.searchFocusInput = false
@@ -632,24 +650,65 @@ func renderSidebar(c *ui.Context, s *chatState) {
 			}
 			s.mu.Unlock()
 
-			// 搜索输入框（根据标题即时过滤，上下键移动高亮，回车打开会话）
-			SearchField(c.Key("sidebar-search-field"), TextFieldProps{
-				Value:       searchQueryPtr,
-				Placeholder: "搜索对话...",
-				Label:       "搜索对话...",
-				Clearable:   true,
-				Focused:     searchFocused,
-				OnChange: func(val string) {
-					s.mu.Lock()
-					s.searchHighlightIndex = 0
-					s.mu.Unlock()
-					s.invalidate()
-				},
-				// 上下键移动高亮，回车打开高亮会话。
-				OnKeyDown: func(k ui.TextKey) bool {
-					return s.handleSearchKey(k, matchingThreads)
-				},
-			}).Grow(1)
+			IconButton(c.Key("sidebar-archive-view-btn"), IconButtonProps{
+				Icon: IconArchive(), Size: ControlMD, Variant: ButtonGhost,
+				Label: "归档会话", Tooltip: "切换：只看已归档会话 / 查看全部会话",
+				Active:  s.sidebarArchiveView,
+				OnClick: func() { s.toggleArchiveView() },
+			})
+			// 新建任务入口放在搜索之前；顶栏不再重复放一个「+」。
+			IconButton(c.Key("sidebar-new-task-btn"), IconButtonProps{
+				Icon:    IconPlus(),
+				Size:    ControlMD,
+				Variant: ButtonGhost,
+				Label:   "新建任务",
+				Tooltip: "新建任务",
+				OnClick: s.headerNewThread,
+			})
+
+			if !searchExpanded {
+				// 搜索默认收起成一个图标，点击后才展开输入框。
+				IconButton(c.Key("sidebar-search-toggle"), IconButtonProps{
+					Icon:    IconSearch(),
+					Size:    ControlMD,
+					Variant: ButtonGhost,
+					Label:   "搜索对话",
+					Tooltip: "搜索对话",
+					OnClick: func() {
+						s.mu.Lock()
+						s.sidebarSearchExpanded = true
+						s.searchFocusInput = true
+						s.mu.Unlock()
+						s.invalidate()
+					},
+				})
+			} else {
+				// 搜索输入框（根据标题即时过滤，上下键移动高亮，回车打开会话）
+				SearchField(c.Key("sidebar-search-field"), TextFieldProps{
+					Value:       searchQueryPtr,
+					Placeholder: "搜索对话...",
+					Label:       "搜索对话...",
+					Clearable:   true,
+					Focused:     searchFocused,
+					OnChange: func(val string) {
+						s.mu.Lock()
+						s.searchHighlightIndex = 0
+						s.mu.Unlock()
+						s.invalidate()
+					},
+					// 上下键移动高亮，回车打开高亮会话；Esc 收起搜索框。
+					OnKeyDown: func(k ui.TextKey) bool {
+						if k.Key == ui.KeyEscape {
+							s.mu.Lock()
+							s.sidebarSearchExpanded = false
+							s.mu.Unlock()
+							s.invalidate()
+							return true
+						}
+						return s.handleSearchKey(k, matchingThreads)
+					},
+				}).Grow(1)
+			}
 
 			// 动态视图开关：铃铛图标按钮（开启时用强调色高亮底），与 ⌥⌘U 共用入口
 			activityOn := s.activityViewEnabled()
@@ -849,6 +908,17 @@ func renderSidebar(c *ui.Context, s *chatState) {
 						c.WriteClipboard(pVal.Path)
 						s.setToast("已复制路径")
 					}
+
+					// pigo-mygo 式：项目菜单里直接切换「查看已归档 / 查看全部会话」。
+					archivedCount := 0
+					s.mu.Lock()
+					for _, th := range s.archivedThreads {
+						if th.ProjectID == pVal.ID {
+							archivedCount++
+						}
+					}
+					s.mu.Unlock()
+					renderArchiveMenuItems(c, s, m, pVal.ID, archivedCount)
 
 					// 步骤 1：整理会话…
 					if m.Item("整理会话…").Chosen() {
@@ -1113,6 +1183,9 @@ func renderSidebar(c *ui.Context, s *chatState) {
 					})
 
 					renderThreadItem := func(th Thread, isDormant bool, needsYou bool) {
+						if s.sidebarArchiveView && !isDormant {
+							return
+						}
 						// 键盘高亮匹配判定
 						isHighlighted := (searchQuery != "" && len(matchingThreads) > 0 &&
 							s.searchHighlightIndex >= 0 && s.searchHighlightIndex < len(matchingThreads) &&
@@ -1255,7 +1328,7 @@ func renderSidebar(c *ui.Context, s *chatState) {
 						// 2. 已休眠会话折叠分组「已休眠会话（N）」
 						if len(dormantThs) > 0 {
 							s.mu.Lock()
-							isDormantOpen := s.expandedDormantProj[pVal.ID] || lowerQuery != ""
+							isDormantOpen := s.expandedDormantProj[pVal.ID] || lowerQuery != "" || s.sidebarArchiveView
 							s.mu.Unlock()
 
 							dormantGroupLabel := "展开已休眠会话"
@@ -1788,10 +1861,16 @@ func threadContextMenu(c *ui.Context, s *chatState, projectID string, thVal Thre
 			}
 		}
 		m.Separator()
-		// 第四组：危险操作，放在最后。
-		if m.Item(i18n.T("sidebarArchive")).Chosen() {
-			// 单条归档也返回撤销令牌，可从撤销条撤销。
-			s.archiveThreadWithUndo(projectID, thVal.ID)
+		// 第四组：归档/恢复 + 危险操作，放在最后。
+		if s.sidebarArchiveView {
+			if m.Item("取消归档").Chosen() {
+				s.unarchiveFromSidebar(thVal.ID)
+			}
+		} else {
+			if m.Item(i18n.T("sidebarArchive")).Chosen() {
+				// 单条归档也返回撤销令牌，可从撤销条撤销。
+				s.archiveThreadWithUndo(projectID, thVal.ID)
+			}
 		}
 		if m.Item("删除…").Danger().Chosen() {
 			// E-01：删除前确认关闭时跳过确认框，直接删除。

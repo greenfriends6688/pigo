@@ -917,20 +917,6 @@ func settingsPages() []settingsNavDef {
 			},
 		},
 		{
-			id:    "conversation",
-			title: i18n.T("menu.thread"),
-			group: "代理",
-			icon:  IconMessageSquarePlus(),
-			keywords: []string{
-				"conversation", "session", "chat", "thread", "reasoning", "thinking",
-				"compact", "concise", "concise-replies", "verbose", "comments", "replies",
-				"queue", "insert", "finish", "finished", "done", "dormant",
-				"confirm", i18n.T("menu.thread"), i18n.T("settingsChat"), i18n.T("i18nThinking"), "排队", i18n.T("chatCompact"), "限额", i18n.T("modelsFinishEditingCosts"), i18n.T("i18nDelete"),
-				"quick", "reply", "replies", "canned", "snippet", "template", "快捷回复", "常用语", "短语",
-				"archived", "restore", i18n.T("sidebarArchive"), i18n.T("sidebarRestore"),
-			},
-		},
-		{
 			id:    "swarm",
 			title: "编排",
 			group: "代理",
@@ -943,25 +929,22 @@ func settingsPages() []settingsNavDef {
 			},
 		},
 		{
-			id:    "agents",
-			title: i18n.T("commonAgents"),
+			id:    "mcp",
+			title: "MCP 服务",
 			group: "代理",
-			icon:  IconBot(),
+			icon:  IconNetwork(),
 			keywords: []string{
-				"subagent", "subagents", "sub-agents", "agents", "agent", "builtin", "concurrency",
-				"maxConcurrent", "builtInEnabled", "disabledBuiltIns", "settings.json", "pi",
-				i18n.T("commonAgents"), "内置子代理", "并发", "新建 Agent", "子代理会话",
+				"mcp", "model context protocol", "servers", "tools", "connect", "integrations",
+				"MCP 服务", "添加服务", "连接",
 			},
 		},
 		{
 			id:    "extensions",
-			title: i18n.T("chatExtensions"),
+			title: "技能",
 			group: "代理",
 			icon:  IconSparkles(),
 			keywords: []string{
-				"skills", "skill.md", "prompts", "rules", "instructions", "custom skills", "workflows", i18n.T("chatSkills"),
-				"mcp", "model context protocol", "servers", "tools", "connect", "integrations",
-				"github", "playwright", "slack", "context7", "postgres", "browser", i18n.T("sessionContext"),
+				"skills", "skill.md", "prompts", "rules", "instructions", "custom skills", "workflows", i18n.T("chatSkills"), "技能",
 			},
 		},
 		{id: "nowledge", title: i18n.T("menu.memory"), group: "代理", icon: pageNowledge.Icon, keywords: pageNowledge.Keywords},
@@ -991,12 +974,16 @@ func normalizeSettingsPageID(id string) string {
 		return "models"
 	case "openIn":
 		return "workbench"
-	case "quickReplies", "archive":
-		return "conversation"
+	case "quickReplies", "archive", "conversation":
+		return "general"
 	case "shortcuts", "advanced":
 		return "general"
-	case "skills", "mcp":
+	case "agents":
+		return "swarm"
+	case "skills":
 		return "extensions"
+	case "mcp":
+		return "mcp"
 	}
 	return id
 }
@@ -1434,18 +1421,23 @@ func renderSettingsNav(c *ui.Context, st *SettingsState) {
 				}
 				previousGroup = item.group
 				renderSettingsNavItem(c, st, item, hitsByPage[item.id])
+				// 新用户引导紧跟在「关于」下面，并带一个图标。
+				if item.id == "about" && st.chat != nil {
+					Button(c, ButtonOpts{
+						Key: "settings-onboarding", Text: i18n.T("onboarding.cardLabel"),
+						Icon: IconSparkles(), Variant: ButtonGhost,
+						OnClick: func() {
+							if closeSettingsWindowForOwner(st.chat) {
+								openOnboarding(st.chat)
+							}
+						},
+					})
+				}
 			}
 			if len(visible) == 0 {
 				ui.Text(c, "无匹配结果").FontSize(uiFont(TypeFootnote)).TextColor(ThemeSecondaryText(c)).Padding(Space4, Space3)
 			}
 		})
-		if st.chat != nil {
-			Button(c, ButtonOpts{Key: "settings-onboarding", Text: i18n.T("onboarding.cardLabel"), Variant: ButtonGhost, OnClick: func() {
-				if closeSettingsWindowForOwner(st.chat) {
-					openOnboarding(st.chat)
-				}
-			}})
-		}
 	})
 }
 

@@ -188,8 +188,7 @@ func renderChatBranchNav(c *ui.Context, s *chatState, threadID string) {
 		Radius(RadiusSM).
 		Gap(Space2).
 		AlignItems(ui.Center).
-		Border(Hairline, ThemeBorder(c)).
-		Background(ThemeOverlay(c, OverlaySubtle))
+		Background(ui.Transparent)
 	if running {
 		trigger = trigger.Tooltip(i18n.T("i18nBranchesLockedWhileRunning"))
 	} else {
@@ -202,9 +201,6 @@ func renderChatBranchNav(c *ui.Context, s *chatState, threadID string) {
 			}
 			s.invalidate()
 		})
-	}
-	if trigger.Hovered() {
-		trigger.Background(ThemeHover(c))
 	}
 	trigger.Children(func() {
 		if loading {

@@ -229,7 +229,21 @@ var mcpSections = []settingsSection{
 	}},
 }
 
+// MCP 服务单独成页，菜单栏与设置导航都可直达。
+var pageMCP = settingsPage{
+	ID:    "mcp",
+	Title: "MCP 服务",
+	Icon:  IconNetwork(),
+	Keywords: []string{
+		"mcp", "model context protocol", "servers", "tools", "connect", "integrations",
+		"github", "playwright", "slack", "context7", "postgres", "browser",
+		"服务", "添加", "连接",
+	},
+}
+
 func init() {
+	pageMCP.Sections = mcpSections
+	settingsTreePageDefs = append(settingsTreePageDefs, pageMCP)
 	settingsTreeSheetDefs = append(settingsTreeSheetDefs,
 		settingsSheet{ID: "mcp-detail", Title: "MCP 服务", Width: settingsSheetWideWidth, Body: renderMCPDetailSheet},
 		settingsSheet{ID: "mcp-add", Title: "添加服务", Width: settingsSheetWideWidth, Body: renderMCPAddSheet},

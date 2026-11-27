@@ -2,13 +2,17 @@ package remote
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
+	"pigo/internal/models"
 	"pigo/internal/providers/loginenv"
 	"pigo/internal/providers/pi"
 	"pigo/internal/remote/wire"
@@ -182,13 +186,95 @@ func fetchPiModelsWithBinary(ctx context.Context, binary string) ([]wire.Provide
 			env[k] = v
 		}
 	}
-	models, err := pi.ListModels(ctx, bin, env, loginenv.HomeDirectory())
-	if err != nil {
+	fetched, err := pi.ListModels(ctx, bin, env, loginenv.HomeDirectory())
+	// pi 正在跑会话时会锁住 ~/.pi/agent，这时再起一个 `pi --mode rpc` 取目录会
+	// 报 ELOCKED；设置页因此只剩一个「默认」占位行，pi 里加过的模型全都看不见。
+	// 直接读 models.json 兜底（pigo-mygo 也是这么做的），并把 CLI 没上报的条目并进来。
+	configured := localPiModelsFromConfig(env, loginenv.HomeDirectory())
+	if err != nil && len(configured) == 0 {
 		return nil, err
+	}
+	models := fetched
+	seen := make(map[string]bool, len(models)+len(configured))
+	for _, m := range models {
+		seen[m.ID] = true
+	}
+	for _, m := range configured {
+		if seen[m.ID] {
+			continue
+		}
+		seen[m.ID] = true
+		models = append(models, m)
+	}
+	if len(models) == 0 {
+		return nil, errors.New("pi: 模型目录为空")
 	}
 	rows := withDefaultRow(piModelRows(models))
 	startuptrace.Mark("providers: pi models ready")
 	return rows, nil
+}
+
+// localPiModelsFromConfig 从 pi 的 models.json 读回用户自己添加的模型，
+// 只作目录兜底与补全：思考档位、内置 provider 等仍以 pi CLI 的上报为准。
+// id 按 pi 的约定补成 <provider>/<model id>，与收藏里的 key 对得上。
+func localPiModelsFromConfig(env map[string]string, home string) []pi.Model {
+	path := piModelsConfigPath(env, home)
+	if path == "" {
+		return nil
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	var root map[string]any
+	if err := json.Unmarshal(data, &root); err != nil {
+		return nil
+	}
+	var out []pi.Model
+	for _, provider := range models.Providers(root) {
+		if strings.TrimSpace(provider.ID) == "" {
+			continue
+		}
+		for _, model := range provider.Models {
+			id := strings.TrimSpace(model.ID)
+			if id == "" {
+				continue
+			}
+			if !strings.Contains(id, "/") {
+				id = provider.ID + "/" + id
+			}
+			name := strings.TrimSpace(model.Name)
+			if name == "" {
+				name = id
+			}
+			out = append(out, pi.Model{
+				ID:            id,
+				Provider:      provider.ID,
+				Name:          name,
+				ContextWindow: model.ContextWindow,
+			})
+		}
+	}
+	return out
+}
+
+// piModelsConfigPath 取 pi 的 models.json 路径，跟随 PI_CODING_AGENT_DIR。
+func piModelsConfigPath(env map[string]string, home string) string {
+	dir := strings.TrimSpace(env["PI_CODING_AGENT_DIR"])
+	if dir == "" {
+		dir = strings.TrimSpace(os.Getenv("PI_CODING_AGENT_DIR"))
+	}
+	if dir == "" {
+		if strings.TrimSpace(home) == "" {
+			var err error
+			home, err = os.UserHomeDir()
+			if err != nil {
+				return ""
+			}
+		}
+		dir = filepath.Join(home, ".pi", "agent")
+	}
+	return filepath.Join(dir, "models.json")
 }
 
 // piModelRows 把 pi 的模型目录转成协议行：档位原样带过去（Efforts），

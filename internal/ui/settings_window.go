@@ -220,3 +220,16 @@ func currentSettingsWindowState() *SettingsState {
 	}
 	return settingsWindow.state
 }
+
+// openArchiveManager 打开「已归档会话」管理器（设置里的归档页），
+// 提供搜索、批量恢复/删除等完整操作，而不只是侧栏的过滤开关。
+func openArchiveManager(owner *chatState) {
+	openSettingsWindow(owner, "general")
+	st := currentSettingsWindowState()
+	if st == nil {
+		st = getChatSettings(owner)
+	}
+	if st != nil {
+		openSettingsSheet(st, "archive", "")
+	}
+}

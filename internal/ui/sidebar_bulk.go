@@ -647,6 +647,7 @@ func (s *chatState) handleSearchKey(k ui.TextKey, matches []Thread) bool {
 			targetID = matches[idx].ID
 		}
 		s.searchFocusInput = true
+		s.sidebarSearchExpanded = true
 		s.mu.Unlock()
 		if targetID != "" {
 			s.closeWorkspace()
